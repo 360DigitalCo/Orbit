@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Games</title>
+<!-- Orbit's offline games library. Written for Orbit (AGPL-3.0). The games are from github.com/360DigitalCo/360 by 360Digital, Co. -->
+<style>
+  :root { --page: #f2f5fb; --paper: #fff; --line: #cdd7e8; --ink: #1b2433; --soft: #55607a; --faint: #8a94a8; --accent: #1a62e6; --soft-accent: rgba(26,98,230,.12); --shadow: 0 6px 22px rgba(16,32,70,.12); }
+  @media (prefers-color-scheme: dark) { :root { --page: #121722; --paper: #1f2735; --line: #2c3649; --ink: #e8edf7; --soft: #aab4c8; --faint: #7a859b; --accent: #6fa3ff; --soft-accent: rgba(111,163,255,.16); --shadow: 0 6px 22px rgba(0,0,0,.45); } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--ink); font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 36px 24px 60px; }
+  .head { display: flex; align-items: center; gap: 14px; margin-bottom: 6px; }
+  .head svg { width: 34px; height: 34px; color: var(--accent); flex: none; }
+  h1 { margin: 0; font-size: 28px; letter-spacing: -.01em; }
+  .sub { margin: 0 0 22px 48px; color: var(--soft); }
+  input { width: 100%; height: 42px; padding: 0 18px 0 44px; margin-bottom: 20px; border: 2px solid transparent; border-radius: 21px; outline: none; color: inherit; font: inherit; box-shadow: var(--shadow);
+    background: var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%238a94a8' stroke-width='1.6' stroke-linecap='round'%3E%3Ccircle cx='7' cy='7' r='4.5'/%3E%3Cpath d='m10.5 10.5 3.5 3.5'/%3E%3C/svg%3E") no-repeat 16px 50% / 16px 16px; }
+  input:focus { border-color: var(--accent); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+  .g { display: flex; align-items: center; gap: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--paper); color: inherit; text-decoration: none; transition: transform .15s, border-color .15s, background .15s; min-width: 0; }
+  .g:hover { transform: translateY(-2px); border-color: var(--accent); background: var(--soft-accent); }
+  .av { width: 40px; height: 40px; border-radius: 12px; flex: none; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 18px; color: #fff; background: hsl(var(--h), 55%, 46%); }
+  .g b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .none { display: none; padding: 40px; text-align: center; color: var(--faint); }
+  .foot { margin-top: 28px; color: var(--soft); }
+  a { color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7.5h10a4.5 4.5 0 0 1 4.4 5.4l-.7 3.6a2.5 2.5 0 0 1-4.2 1.3L14.5 16h-5l-2 1.8a2.5 2.5 0 0 1-4.2-1.3l-.7-3.6A4.5 4.5 0 0 1 7 7.5z"/><path d="M7.5 10.5v3M6 12h3"/><circle cx="15.5" cy="11" r=".6"/><circle cx="17.5" cy="13" r=".6"/></svg>
+    <h1>Games</h1>
+  </div>
+  <p class="sub">45 games from 360, built into Orbit. They run with no internet connection.</p>
+  <input id="q" type="text" placeholder="Search games" autocomplete="off" spellcheck="false" autofocus>
+  <div class="grid" id="grid">
+      <a class="g" href="BlockBlast.html" data-t="360 — games"><span class="av" style="--h:252">3</span><b>360 — Games</b></a>
+      <a class="g" href="Blockblast.html" data-t="360 — games"><span class="av" style="--h:356">3</span><b>360 — Games</b></a>
+      <a class="g" href="minesweeper.html" data-t="360 — games"><span class="av" style="--h:267">3</span><b>360 — Games</b></a>
+      <a class="g" href="360Drift.html" data-t="360drift"><span class="av" style="--h:97">3</span><b>360Drift</b></a>
+      <a class="g" href="360Fish.html" data-t="360fish"><span class="av" style="--h:310">3</span><b>360Fish</b></a>
+      <a class="g" href="airsoft.html" data-t="airsoft: the long field"><span class="av" style="--h:271">A</span><b>Airsoft: The Long Field</b></a>
+      <a class="g" href="angelrng.html" data-t="angel rng"><span class="av" style="--h:213">A</span><b>Angel RNG</b></a>
+      <a class="g" href="ApexRunner.html" data-t="apex runner — circuit racer"><span class="av" style="--h:255">A</span><b>APEX RUNNER — Circuit Racer</b></a>
+      <a class="g" href="backyardtag.html" data-t="backyard tag"><span class="av" style="--h:264">B</span><b>Backyard Tag</b></a>
+      <a class="g" href="ba.html" data-t="ball arena"><span class="av" style="--h:246">B</span><b>Ball Arena</b></a>
+      <a class="g" href="ballarena.html" data-t="ball arena"><span class="av" style="--h:81">B</span><b>Ball Arena</b></a>
+      <a class="g" href="bp.html" data-t="ball arena"><span class="av" style="--h:81">B</span><b>Ball Arena</b></a>
+      <a class="g" href="BlitzTowerDefense.html" data-t="balloon blitz td — ultimate edition"><span class="av" style="--h:319">B</span><b>Balloon Blitz TD — Ultimate Edition</b></a>
+      <a class="g" href="BlockWars.html" data-t="blockwars"><span class="av" style="--h:199">B</span><b>BLOCKWARS</b></a>
+      <a class="g" href="CQBSIM.html" data-t="cqb sim v5"><span class="av" style="--h:210">C</span><b>CQB SIM v5</b></a>
+      <a class="g" href="CyberBreaker.html" data-t="cyberbreaker // 360"><span class="av" style="--h:28">C</span><b>CyberBreaker // 360</b></a>
+      <a class="g" href="epochera.html" data-t="epochera ultimate"><span class="av" style="--h:314">E</span><b>EpochEra Ultimate</b></a>
+      <a class="g" href="examination.html" data-t="examination: we-30"><span class="av" style="--h:8">E</span><b>Examination: WE-30</b></a>
+      <a class="g" href="FlagRush.html" data-t="flag rush"><span class="av" style="--h:163">F</span><b>FLAG RUSH</b></a>
+      <a class="g" href="hellsector.html" data-t="hellsector"><span class="av" style="--h:120">H</span><b>HELLSECTOR</b></a>
+      <a class="g" href="jjkrng.html" data-t="jjk rng"><span class="av" style="--h:13">J</span><b>JJK RNG</b></a>
+      <a class="g" href="megastore.html" data-t="mega store: overnight"><span class="av" style="--h:10">M</span><b>Mega Store: Overnight</b></a>
+      <a class="g" href="MetroRush.html" data-t="metro rush"><span class="av" style="--h:340">M</span><b>Metro Rush</b></a>
+      <a class="g" href="NightfallRNG.html" data-t="nightfall rng"><span class="av" style="--h:15">N</span><b>Nightfall RNG</b></a>
+      <a class="g" href="nycdreambeta.html" data-t="nyc dream 2.0 — the american hustle"><span class="av" style="--h:162">N</span><b>NYC DREAM 2.0 — The American Hustle</b></a>
+      <a class="g" href="nyc_dream.html" data-t="nyc dream — the american hustle"><span class="av" style="--h:313">N</span><b>NYC DREAM — The American Hustle</b></a>
+      <a class="g" href="StarBlasted.html" data-t="og starblast – neon crt edition"><span class="av" style="--h:12">O</span><b>OG STARBLAST – Neon CRT Edition</b></a>
+      <a class="g" href="overtonight.html" data-t="overtonight"><span class="av" style="--h:324">O</span><b>overtonight</b></a>
+      <a class="g" href="PenguinKnockout.html" data-t="penguin knockout"><span class="av" style="--h:75">P</span><b>Penguin Knockout</b></a>
+      <a class="g" href="spaceGlider.html" data-t="space glider"><span class="av" style="--h:22">S</span><b>Space Glider</b></a>
+      <a class="g" href="SpaceGlider2.html" data-t="space glider 2"><span class="av" style="--h:328">S</span><b>Space Glider 2</b></a>
+      <a class="g" href="SpaceGlider-Remastered.html" data-t="space glider remastered"><span class="av" style="--h:315">S</span><b>Space Glider Remastered</b></a>
+      <a class="g" href="starfallrng.html" data-t="starfall rng"><span class="av" style="--h:119">S</span><b>Starfall RNG</b></a>
+      <a class="g" href="starfallrngultimate.html" data-t="starfall rng - ultimate"><span class="av" style="--h:232">S</span><b>Starfall RNG - Ultimate</b></a>
+      <a class="g" href="StarFallRoyale.html" data-t="starfall royale"><span class="av" style="--h:312">S</span><b>StarFall Royale</b></a>
+      <a class="g" href="STARFALL_Omegajar.html" data-t="starfall_ω // world that never was"><span class="av" style="--h:5">S</span><b>STARFALL_Ω // WORLD THAT NEVER WAS</b></a>
+      <a class="g" href="stargazer.html" data-t="stargazer: a cozy astronomy game"><span class="av" style="--h:94">S</span><b>Stargazer: a cozy astronomy game</b></a>
+      <a class="g" href="TheBackrooms.html" data-t="the backrooms // level 0"><span class="av" style="--h:297">T</span><b>THE BACKROOMS // LEVEL 0</b></a>
+      <a class="g" href="TheftCity.html" data-t="theftcity"><span class="av" style="--h:283">T</span><b>TheftCity</b></a>
+      <a class="g" href="UnwantedProblems.html" data-t="trolley problem: the game"><span class="av" style="--h:249">T</span><b>TROLLEY PROBLEM: THE GAME</b></a>
+      <a class="g" href="UnBlockMe.html" data-t="unblock"><span class="av" style="--h:159">U</span><b>Unblock</b></a>
+      <a class="g" href="untitledMonsterFighter.html" data-t="untitled monster fighter"><span class="av" style="--h:41">U</span><b>Untitled Monster Fighter</b></a>
+      <a class="g" href="untitledMonsterFighter-Remastered.html" data-t="untitled monster fighter: remastered"><span class="av" style="--h:78">U</span><b>Untitled Monster Fighter: Remastered</b></a>
+      <a class="g" href="vrvr.html" data-t="vortex runner 3d â€” tornado intercept"><span class="av" style="--h:119">V</span><b>VORTEX RUNNER 3D â€” Tornado Intercept</b></a>
+      <a class="g" href="VortexRunner.html" data-t="vortex runner — tornado intercept"><span class="av" style="--h:145">V</span><b>VORTEX RUNNER — Tornado Intercept</b></a>
+  </div>
+  <div class="none" id="none">No game matches.</div>
+  <p class="foot">Offline, leaderboards, accounts and cloud saves are unavailable and web fonts fall back to your system fonts. More games and the online features are at <a href="https://360-search.com/games" target="_blank" rel="noopener">360-search.com/games</a>.</p>
+</div>
+<script>
+  var q = document.getElementById('q'), cards = Array.prototype.slice.call(document.querySelectorAll('.g')), none = document.getElementById('none');
+  q.addEventListener('input', function () {
+    var t = q.value.trim().toLowerCase(), n = 0;
+    cards.forEach(function (c) { var show = !t || c.dataset.t.indexOf(t) >= 0; c.style.display = show ? '' : 'none'; if (show) n++; });
+    none.style.display = n ? 'none' : 'block';
+  });
+</script>
+</body>
+</html>
