@@ -1,0 +1,43 @@
+name: Update filter lists
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 5 * * 1"
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  update:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch the lists
+        run: |
+          mkdir -p "$RUNNER_TEMP/lists"
+          git clone --depth 1 https://github.com/easylist/easylist "$RUNNER_TEMP/lists/easylist"
+          git clone --depth 1 https://github.com/uBlockOrigin/uAssets "$RUNNER_TEMP/lists/uassets"
+          git clone --depth 1 https://github.com/ClearURLs/Rules "$RUNNER_TEMP/lists/clearurls"
+
+      - name: Build filter data
+        run: |
+          python3 -I tools/build_filters.py \
+            --easylist "$RUNNER_TEMP/lists/easylist" \
+            --uassets "$RUNNER_TEMP/lists/uassets" \
+            --clearurls "$RUNNER_TEMP/lists/clearurls" \
+            --out src/filters
+
+      - name: Open a pull request
+        uses: peter-evans/create-pull-request@v7
+        with:
+          branch: update-filter-lists
+          commit-message: "Update filter lists"
+          title: "Update filter lists"
+          body: |
+            Regenerated `src/filters/` from the current EasyList, uBlock filters and ClearURLs rules by `tools/build_filters.py`.
+
+            Check `src/filters/sources.json` for the commits used. Credits are in `CREDITS.md`.
+          add-paths: src/filters
