@@ -1,6 +1,6 @@
 # Credits
 
-Orbit bundles the work of other people. Each project keeps its own authors and its own licence. None of them endorse Orbit. The same information is shown inside Orbit at `orbit://credits` (menu, then Credits).
+Orbit is made by 360Digital, Co. It also bundles the work of other people. Each project keeps its own authors and its own licence. None of them endorse Orbit. The same information is shown inside Orbit at `orbit://credits` (menu, then Credits).
 
 ## Interface
 
@@ -9,7 +9,7 @@ Orbit bundles the work of other people. Each project keeps its own authors and i
 | UI templates: ripple button, loading, dropdown, confirmation, docs. [github.com/360DigitalCo/360](https://github.com/360DigitalCo/360), commit `ef186e8` | 360Digital, Co. | GNU AGPL v3.0 | Windows builds only: toolbar ripple buttons, page loading bar, menu, Clear browsing data dialog, the credits page. Copied files are in `src/skins/windows/` with a header naming the source. |
 | Didact Gothic font | Daniel Johnson and The Didact Gothic Project Authors, Copyright 2016 | SIL Open Font License 1.1 (`src/skins/windows/OFL.txt`) | Windows builds only: the interface font. Bundled unmodified. |
 
-The names "360", "360Digital" and "360Digital, Co.", and the 360 logos, icons and branding, are not licensed under the AGPL. Orbit uses the name only for accurate attribution and to link to the 360 website. Orbit does not include any 360 logo.
+The names "360", "360Digital" and "360Digital, Co.", and the 360 logos, icons and branding, belong to 360Digital, Co. and are not licensed under the AGPL. The source does not include any 360 logo.
 
 ## Blocking, hiding and link cleaning
 

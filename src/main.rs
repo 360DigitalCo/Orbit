@@ -93,7 +93,7 @@ mod skin {
         vec![
             font_face(),
             include_str!("skins/windows/360-docs.css").to_string(),
-            "body{font-family:\"Didact Gothic\",system-ui,\"Segoe UI\",sans-serif}".to_string(),
+            "body{font-family:\"Didact Gothic\",system-ui,\"Segoe UI\",sans-serif}\n:root{--green:#1a62e6}\n@media (prefers-color-scheme: dark){:root{--green:#6fa3ff}}\nmain{min-width:0}".to_string(),
         ]
         .join("\n")
     }

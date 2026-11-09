@@ -27,18 +27,18 @@ html, body, button, input {
 /* ripple buttons in the toolbar */
 .nb.c-ripple-btn, #newtab.c-ripple-btn {
   --btn-color-primary: var(--ink-soft);
-  --btn-color-hover-bg: var(--ink);
-  --btn-color-hover-text: var(--paper);
+  --btn-color-hover-bg: var(--accent);
+  --btn-color-hover-text: #fff;
   --btn-ripple-color: rgba(127, 127, 127, 0.35);
   --btn-transition-speed: 0.35s;
   padding: 0;
   font-size: inherit;
   letter-spacing: normal;
   border-color: transparent;
-  border-radius: 3px;
+  border-radius: 50%;
 }
-.nb.c-ripple-btn { width: 30px; height: 30px; }
-#newtab.c-ripple-btn { width: 26px; height: 26px; }
+.nb.c-ripple-btn { width: 32px; height: 32px; }
+#newtab.c-ripple-btn { width: 28px; height: 28px; }
 .nb.c-ripple-btn:hover, #newtab.c-ripple-btn:hover {
   border-color: transparent;
   background: transparent;

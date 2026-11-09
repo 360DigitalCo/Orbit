@@ -5,29 +5,35 @@
 <title>Orbit</title>
 <style>
   :root {
-    --strip: #d8d3c8;
-    --tab: #cbc5b8;
-    --tab-line: #b5ae9f;
-    --paper: #f4f1ea;
-    --field: #fffdf8;
-    --ink: #1f1d1a;
-    --ink-soft: #5a554b;
-    --ink-faint: #8a8478;
-    --accent: #b4442a;
-    --hover: rgba(0, 0, 0, 0.08);
+    --strip: #dee6f3;
+    --tab: transparent;
+    --tab-hover: #eaf0fa;
+    --tab-line: #cdd7e8;
+    --paper: #ffffff;
+    --field: #eef2fa;
+    --ink: #1b2433;
+    --ink-soft: #55607a;
+    --ink-faint: #8a94a8;
+    --accent: #1a62e6;
+    --accent-soft: rgba(26, 98, 230, 0.12);
+    --hover: rgba(27, 36, 51, 0.08);
+    --shadow: 0 8px 28px rgba(16, 32, 70, 0.22);
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --strip: #25231f;
-      --tab: #2f2c27;
-      --tab-line: #46423a;
-      --paper: #35322c;
-      --field: #1f1d1a;
-      --ink: #ece8df;
-      --ink-soft: #b9b3a6;
-      --ink-faint: #8a8478;
-      --accent: #e0694a;
+      --strip: #121722;
+      --tab: transparent;
+      --tab-hover: #1b2230;
+      --tab-line: #2c3649;
+      --paper: #1f2735;
+      --field: #141a26;
+      --ink: #e8edf7;
+      --ink-soft: #aab4c8;
+      --ink-faint: #7a859b;
+      --accent: #6fa3ff;
+      --accent-soft: rgba(111, 163, 255, 0.16);
       --hover: rgba(255, 255, 255, 0.09);
+      --shadow: 0 8px 28px rgba(0, 0, 0, 0.55);
     }
   }
   * { box-sizing: border-box; }
@@ -38,72 +44,87 @@
     -webkit-user-select: none; user-select: none; cursor: default;
   }
   #chrome { position: relative; height: 78px; }
-  #tabs { height: 36px; display: flex; align-items: flex-end; gap: 2px; padding: 0 8px 0 6px; }
-  #mark { width: 28px; height: 30px; display: flex; align-items: center; justify-content: center; flex: none; }
-  #mark svg { width: 18px; height: 18px; }
+  #tabs { height: 36px; display: flex; align-items: flex-end; gap: 0; padding: 0 8px 0 8px; }
+  #mark { width: 30px; height: 30px; margin: 0 4px 3px 0; display: flex; align-items: center; justify-content: center; flex: none; color: var(--accent); }
+  #mark svg { width: 20px; height: 20px; }
   .tab {
-    flex: 0 1 210px; min-width: 56px; height: 30px; padding: 0 6px 0 12px;
-    display: flex; align-items: center; gap: 6px;
+    position: relative; flex: 0 1 220px; min-width: 56px; height: 30px; margin-bottom: 3px; padding: 0 6px 0 12px;
+    display: flex; align-items: center; gap: 8px;
     background: var(--tab); color: var(--ink-soft);
-    border: 1px solid var(--tab-line); border-bottom: none; border-radius: 4px 4px 0 0;
+    border-radius: 8px;
   }
-  .tab:hover { background: var(--paper); }
-  .tab.active { background: var(--paper); color: var(--ink); height: 31px; margin-bottom: -1px; position: relative; z-index: 1; }
+  .tab::after { content: ""; position: absolute; right: -1px; top: 8px; bottom: 8px; width: 1px; background: var(--tab-line); }
+  .tab.active::after, .tab:hover::after { display: none; }
+  .tab:hover { background: var(--tab-hover); }
+  .tab.active {
+    height: 34px; margin-bottom: 0; padding-bottom: 0; background: var(--paper); color: var(--ink);
+    border-radius: 10px 10px 0 0; z-index: 1;
+  }
+  .tab.active::before, .tab.active .flare { content: none; }
   .tab .t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .tab.asleep .t { color: var(--ink-faint); font-style: italic; }
-  .tab .x { width: 18px; height: 18px; padding: 0; border: 0; border-radius: 3px; background: none; color: inherit; display: flex; align-items: center; justify-content: center; flex: none; }
+  .tab .x { width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; display: flex; align-items: center; justify-content: center; flex: none; }
   .tab .x:hover, button.nb:hover { background: var(--hover); }
   svg.i { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
-  #newtab { width: 26px; height: 26px; margin: 0 0 2px 2px; border: 0; border-radius: 3px; background: none; color: var(--ink-soft); display: flex; align-items: center; justify-content: center; flex: none; }
+  #newtab { width: 28px; height: 28px; margin: 0 0 4px 4px; border: 0; border-radius: 50%; background: none; color: var(--ink-soft); display: flex; align-items: center; justify-content: center; flex: none; }
   #newtab:hover { background: var(--hover); }
-  #bar { height: 42px; display: flex; align-items: center; gap: 2px; padding: 0 8px; background: var(--paper); border-top: 1px solid var(--tab-line); border-bottom: 1px solid var(--tab-line); }
-  button.nb { width: 30px; height: 30px; border: 0; border-radius: 3px; background: none; color: var(--ink-soft); display: flex; align-items: center; justify-content: center; flex: none; }
+  #bar { height: 42px; display: flex; align-items: center; gap: 2px; padding: 0 8px; background: var(--paper); border-bottom: 1px solid var(--tab-line); }
+  button.nb { width: 32px; height: 32px; border: 0; border-radius: 50%; background: none; color: var(--ink-soft); display: flex; align-items: center; justify-content: center; flex: none; }
   button.nb svg.i { width: 16px; height: 16px; }
-  #addr { flex: 1; min-width: 0; height: 28px; margin: 0 6px; padding: 0 10px; border: 1px solid var(--tab-line); border-radius: 3px; background: var(--field); color: var(--ink); font: inherit; outline: none; -webkit-user-select: text; user-select: text; cursor: text; }
-  #addr:focus { border-color: var(--accent); }
+  button.nb:disabled { opacity: 0.4; }
+  #addr {
+    flex: 1; min-width: 0; height: 32px; margin: 0 6px; padding: 0 16px 0 38px;
+    border: 2px solid transparent; border-radius: 16px; background-color: var(--field); color: var(--ink);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%238a94a8' stroke-width='1.6' stroke-linecap='round'%3E%3Ccircle cx='7' cy='7' r='4.5'/%3E%3Cpath d='m10.5 10.5 3.5 3.5'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: 14px 50%; background-size: 14px 14px;
+    font: inherit; outline: none; -webkit-user-select: text; user-select: text; cursor: text;
+  }
+  #addr:hover { background-color: var(--hover); }
+  #addr:focus { border-color: var(--accent); background-color: var(--paper); box-shadow: 0 0 0 3px var(--accent-soft); }
 
   /* loading bar: only shown by the Windows skin */
   #loadbar { display: none; position: absolute; left: 0; right: 0; top: 75px; height: 3px; pointer-events: none; }
 
   /* overlay (menu and confirmation) */
-  #scrim { display: none; position: fixed; top: 78px; left: 0; right: 0; bottom: 0; background: rgba(0, 0, 0, 0.16); }
+  #scrim { display: none; position: fixed; top: 78px; left: 0; right: 0; bottom: 0; background: rgba(10, 20, 40, 0.2); }
   body.overlay #scrim { display: block; }
-  #menuwrap { position: absolute; top: 78px; right: 8px; width: 268px; height: 0; z-index: 5; }
+  #menuwrap { position: absolute; top: 78px; right: 10px; width: 272px; height: 0; z-index: 5; }
   .c-dropdown { position: relative; }
   .c-dropdown__menu {
-    position: absolute; top: calc(100% + 8px); left: 0; right: 0;
-    max-height: calc(100vh - 100px); overflow: auto; padding: 5px;
-    border: 1px solid var(--tab-line); border-radius: 4px; background: var(--paper);
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+    position: absolute; top: calc(100% + 4px); left: 0; right: 0;
+    max-height: calc(100vh - 100px); overflow: auto; padding: 6px;
+    border: 1px solid var(--tab-line); border-radius: 12px; background: var(--paper);
+    box-shadow: var(--shadow);
     opacity: 0; visibility: hidden;
   }
   .c-dropdown[data-open="true"] .c-dropdown__menu { opacity: 1; visibility: visible; }
   .c-dropdown__item {
-    display: block; width: 100%; padding: 8px 10px; border: 0; border-radius: 3px;
+    display: block; width: 100%; padding: 8px 12px; border: 0; border-radius: 8px;
     background: none; color: var(--ink); font: inherit; text-align: left; cursor: default;
   }
-  .c-dropdown__item:hover, .c-dropdown__item:focus-visible { background: var(--hover); outline: none; }
-  .menu-label { padding: 8px 10px 4px; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-faint); }
-  .menu-sep { height: 1px; margin: 5px 4px; background: var(--tab-line); }
+  .c-dropdown__item:hover, .c-dropdown__item:focus-visible { background: var(--accent-soft); color: var(--accent); outline: none; }
+  .menu-label { padding: 8px 12px 4px; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+  .menu-sep { height: 1px; margin: 6px 4px; background: var(--tab-line); }
 
   .confirm-modal {
     position: fixed; inset: 0; z-index: 10000; display: flex; align-items: center; justify-content: center;
-    padding: 20px; background: rgba(0, 0, 0, 0.45); opacity: 0; visibility: hidden; pointer-events: none;
+    padding: 20px; background: rgba(10, 20, 40, 0.5); opacity: 0; visibility: hidden; pointer-events: none;
   }
   .confirm-modal.open { opacity: 1; visibility: visible; pointer-events: auto; }
-  .confirm-box { width: min(100%, 340px); padding: 18px; background: var(--paper); border: 1px solid var(--tab-line); border-radius: 4px; text-align: center; }
-  .confirm-title { margin-bottom: 8px; font-size: 15px; font-weight: 600; }
+  .confirm-box { width: min(100%, 360px); padding: 22px; background: var(--paper); border: 1px solid var(--tab-line); border-radius: 16px; box-shadow: var(--shadow); text-align: center; }
+  .confirm-title { margin-bottom: 8px; font-size: 16px; font-weight: 600; }
   .confirm-message { margin-bottom: 14px; color: var(--ink-soft); line-height: 1.5; }
   .confirm-type-label { display: block; margin-bottom: 6px; text-align: left; font-size: 12px; color: var(--ink-soft); }
   .confirm-required { font-family: ui-monospace, Consolas, monospace; font-weight: 700; color: var(--ink); }
-  .confirm-input { width: 100%; height: 30px; padding: 0 10px; border: 1px solid var(--tab-line); border-radius: 3px; background: var(--field); color: var(--ink); font: inherit; outline: none; -webkit-user-select: text; user-select: text; cursor: text; }
+  .confirm-input { width: 100%; height: 34px; padding: 0 12px; border: 2px solid transparent; border-radius: 10px; background: var(--field); color: var(--ink); font: inherit; outline: none; -webkit-user-select: text; user-select: text; cursor: text; }
   .confirm-input:focus { border-color: var(--accent); }
-  .confirm-input.valid { border-color: #3d8b5a; }
+  .confirm-input.valid { border-color: #2e9d62; }
   .confirm-hint { min-height: 16px; margin-top: 6px; text-align: left; font-size: 11px; color: var(--ink-faint); }
-  .confirm-actions { display: flex; justify-content: center; gap: 10px; margin-top: 12px; }
-  .confirm-button { padding: 7px 14px; border: 1px solid var(--tab-line); border-radius: 3px; background: none; color: var(--ink); font: inherit; }
-  .confirm-button:hover { background: var(--hover); }
+  .confirm-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+  .confirm-button { padding: 8px 18px; border: 1px solid var(--tab-line); border-radius: 18px; background: none; color: var(--accent); font: inherit; font-weight: 600; }
+  .confirm-button:hover { background: var(--accent-soft); }
   .confirm-button.danger { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .confirm-button.danger:hover { filter: brightness(1.08); }
   .confirm-button.danger:disabled { opacity: 0.4; }
 </style>
 <style id="skin">/*__SKIN_CSS__*/</style>
@@ -112,7 +133,7 @@
 <div id="chrome">
   <div id="tabs">
     <div id="mark" title="Orbit">
-      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="#b4442a" stroke-width="2.4"/><circle cx="19" cy="6.5" r="2.7" fill="#b4442a"/></svg>
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="19" cy="6.5" r="2.7" fill="currentColor"/></svg>
     </div>
     <div id="strip" style="display:contents"></div>
     <button id="newtab" title="New tab"><svg class="i" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></svg></button>

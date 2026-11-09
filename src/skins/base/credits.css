@@ -1,20 +1,20 @@
 /* Orbit's plain credits page style, used on every platform except Windows. */
 :root {
-  --bg: #f4f1ea;
-  --sidebar: #ece8df;
-  --border: #c9c3b6;
-  --text: #1f1d1a;
-  --muted: #5a554b;
-  --green: #b4442a;
+  --bg: #ffffff;
+  --sidebar: #eef2fa;
+  --border: #d3dcec;
+  --text: #1b2433;
+  --muted: #55607a;
+  --green: #1a62e6;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #2b2925;
-    --sidebar: #25231f;
-    --border: #46423a;
-    --text: #ece8df;
-    --muted: #b9b3a6;
-    --green: #e0694a;
+    --bg: #1a212d;
+    --sidebar: #141a26;
+    --border: #2c3649;
+    --text: #e8edf7;
+    --muted: #aab4c8;
+    --green: #6fa3ff;
   }
 }
 * { margin: 0; padding: 0; box-sizing: border-box; }
