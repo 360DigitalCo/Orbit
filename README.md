@@ -22,6 +22,7 @@ Orbit is licensed under the **GNU AGPL v3.0**. It bundles work by 360Digital, Co
 | Private window | Menu, or Ctrl/Cmd + Shift + N. A separate Orbit window (its own process) that starts without your bookmarks and history, saves nothing of its own to disk, and uses the web engine's private mode for cookies and cache. |
 | Themes | Menu, then Theme: Blue (default), Teal, Violet, Rose, Amber, Graphite. Each follows your system light or dark setting. |
 | Tab groups | Right-click a tab, then Add to new group. Click a group's chip to collapse it; right-click it to rename, recolor, ungroup or close. |
+| Games, offline | `orbit://games` opens 45 of the 360 games, built into Orbit, no internet needed. Leaderboards, accounts and cloud saves need the online site. |
 | New tab page | SVG icons, search box, 360 apps, bookmarks, clock, calculator and a to-do list (saved on your computer). |
 
 ### Your own scripts
@@ -38,6 +39,10 @@ document.title = "Hello from Orbit";
 Scripts apply to tabs opened or woken after you add or switch them.
 
 Bookmarks, history, downloads, the theme and your to-dos are stored in `data.json` next to `settings.json`.
+
+### How the games work
+
+The games are compiled into the program (`src/games/`, about 26 MB, built by `tools/vendor_games.py`). Orbit runs a small web server on `127.0.0.1` (this computer only, a random free port, GET and HEAD only, bundled files only) and shows the games as `orbit://games/...`. Nothing is written to disk. To refresh them from 360, run `tools/vendor_games.py` (usage is at the top of the file). `dr.html` is left out because it needs the Rapier physics engine from a CDN. Offline, Google Fonts fall back to your system fonts and the games' online sound effects (a few load from mixkit.co) stay silent.
 
 ## Windows-only look
 
@@ -102,7 +107,7 @@ macOS and Linux get the same features with Orbit's plain styling. The 360 files 
 |---|---|
 | Ctrl/Cmd + T | New tab |
 | Ctrl/Cmd + W | Close tab |
-| Ctrl/Cmd + L | Focus the address bar |
+| Ctrl/Cmd + E | Focus the address bar |
 | Ctrl/Cmd + D | Bookmark this page |
 | Ctrl/Cmd + H | History |
 | Ctrl/Cmd + J | Downloads |

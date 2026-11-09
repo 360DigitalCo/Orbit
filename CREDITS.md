@@ -8,6 +8,7 @@ Orbit is made by 360Digital, Co. It also bundles the work of other people. Each 
 |---|---|---|---|
 | UI templates: ripple button, loading, dropdown, confirmation, docs. [github.com/360DigitalCo/360](https://github.com/360DigitalCo/360), commit `ef186e8` | 360Digital, Co. | GNU AGPL v3.0 | Windows builds only: toolbar ripple buttons, page loading bar, menu, Clear browsing data dialog, the credits page. Copied files are in `src/skins/windows/` with a header naming the source. |
 | New tab page template (`new-tab.html`), same repository and commit | 360Digital, Co. | GNU AGPL v3.0 | All platforms: `orbit://newtab`. Layout, cards, clock, calculator and to-do ideas, reworked with SVG icons and no network requests (`src/pages/newtab.html`). |
+| 45 browser games, `src/games/`. Same repository and commit. Patched for offline use by `tools/vendor_games.py` (CDN addresses changed to local copies, web fonts and the analytics beacon removed; nothing else is changed) | 360Digital, Co. | GNU AGPL v3.0 | All platforms: Games library at `orbit://games`, served from inside the browser. The 360 games that need the Rapier physics engine from a CDN (`dr.html`) are not included. |
 | Didact Gothic font | Daniel Johnson and The Didact Gothic Project Authors, Copyright 2016 | SIL Open Font License 1.1 (`src/skins/windows/OFL.txt`) | Windows builds only: the interface font. Bundled unmodified. |
 
 The names "360", "360Digital" and "360Digital, Co.", and the 360 logos, icons and branding, belong to 360Digital, Co. and are not licensed under the AGPL. The source does not include any 360 logo.
@@ -27,6 +28,7 @@ Commit hashes are the versions used for the data currently in `src/filters/`. Th
 
 ## Libraries
 
+- [three.js](https://github.com/mrdoob/three.js) r128, r160 and r180, copied unmodified into `src/games/_vendor/` for the games. The three.js authors. MIT (`src/games/_vendor/three-LICENSE`).
 - [wry](https://github.com/tauri-apps/wry), the web view layer. Tauri Programme within The Commons Conservancy and contributors. Apache-2.0 or MIT.
 - [winit](https://github.com/rust-windowing/winit), windowing. The winit contributors. Apache-2.0.
 - [gtk-rs](https://gtk-rs.org/), GTK bindings on Linux. The gtk-rs contributors. MIT.
