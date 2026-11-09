@@ -16,7 +16,11 @@ use std::{
     time::{Duration, Instant},
 };
 
+mod store;
+mod userscripts;
+
 use serde::{Deserialize, Serialize};
+use store::Store;
 use url::Url;
 use winit::{
     application::ApplicationHandler,
@@ -49,7 +53,24 @@ const SOURCES_JSON: &str = include_str!("filters/sources.json");
 /// Height of the tab strip plus toolbar, in logical pixels. Matches ui.html.
 const UI_HEIGHT: f64 = 78.0;
 
+const NEWTAB_HTML: &str = include_str!("pages/newtab.html");
+const BOOKMARKS_HTML: &str = include_str!("pages/bookmarks.html");
+const HISTORY_HTML: &str = include_str!("pages/history.html");
+const DOWNLOADS_HTML: &str = include_str!("pages/downloads.html");
+const EXTENSIONS_HTML: &str = include_str!("pages/extensions.html");
+const PAGE_CSS: &str = include_str!("pages/common.css");
+const PAGE_JS: &str = include_str!("pages/common.js");
+const THEME_CSS: &str = include_str!("theme.css");
+
 const CREDITS_URL: &str = "orbit://credits";
+const NEWTAB_URL: &str = "orbit://newtab";
+const BOOKMARKS_URL: &str = "orbit://bookmarks";
+const HISTORY_URL: &str = "orbit://history";
+const DOWNLOADS_URL: &str = "orbit://downloads";
+const EXTENSIONS_URL: &str = "orbit://extensions";
+
+const THEME_IDS: [&str; 6] = ["blue", "teal", "violet", "rose", "amber", "graphite"];
+const GROUP_COLORS: u32 = 8;
 
 // ---------------------------------------------------------------------------
 // Windows-only skin: Didact Gothic, 360 ripple buttons, loading bar, menu,
@@ -89,6 +110,13 @@ mod skin {
         .join("\n")
     }
 
+    pub fn page_css() -> String {
+        format!(
+            "{}\nbody,button,input{{font-family:\"Didact Gothic\",system-ui,\"Segoe UI\",sans-serif}}",
+            font_face()
+        )
+    }
+
     pub fn credits_css() -> String {
         vec![
             font_face(),
@@ -106,6 +134,10 @@ mod skin {
     }
 
     pub fn ui_js() -> String {
+        String::new()
+    }
+
+    pub fn page_css() -> String {
         String::new()
     }
 
@@ -130,18 +162,20 @@ struct Settings {
     hide_cookie_banners: bool,
     strip_tracking_params: bool,
     clear_data_on_exit: bool,
+    save_history: bool,
 }
 
 impl Default for Settings {
     fn default() -> Self {
         Settings {
             search_url: "https://360-search.com/search?q=%s".into(),
-            homepage: "https://360-search.com/".into(),
+            homepage: "orbit://newtab".into(),
             sleep_after_minutes: 15,
             block_trackers: true,
             hide_cookie_banners: true,
             strip_tracking_params: true,
             clear_data_on_exit: false,
+            save_history: true,
         }
     }
 }
@@ -177,6 +211,19 @@ fn load_settings() -> Settings {
         s.search_url = Settings::default().search_url;
     }
     s
+}
+
+/// Switches changed on the Extensions page win over settings.json.
+fn apply_overrides(s: &mut Settings, o: &HashMap<String, bool>) {
+    if let Some(v) = o.get("block_trackers") {
+        s.block_trackers = *v;
+    }
+    if let Some(v) = o.get("hide_cookie_banners") {
+        s.hide_cookie_banners = *v;
+    }
+    if let Some(v) = o.get("strip_tracking_params") {
+        s.strip_tracking_params = *v;
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -374,8 +421,50 @@ fn credits_html() -> String {
         .replace("<!--__LISTS__-->", &lists_html())
 }
 
+fn internal_title(url: &str) -> &'static str {
+    match url {
+        CREDITS_URL => "Credits",
+        BOOKMARKS_URL => "Bookmarks",
+        HISTORY_URL => "History",
+        DOWNLOADS_URL => "Downloads",
+        EXTENSIONS_URL => "Extensions",
+        _ => "New tab",
+    }
+}
+
+/// Maps something typed or clicked to one of Orbit's own pages.
+fn normalize_internal(t: &str) -> Option<&'static str> {
+    let t = t.trim().to_ascii_lowercase();
+    match t.trim_end_matches('/') {
+        "orbit://credits" => Some(CREDITS_URL),
+        "orbit://newtab" => Some(NEWTAB_URL),
+        "orbit://bookmarks" => Some(BOOKMARKS_URL),
+        "orbit://history" => Some(HISTORY_URL),
+        "orbit://downloads" => Some(DOWNLOADS_URL),
+        "orbit://extensions" => Some(EXTENSIONS_URL),
+        _ => None,
+    }
+}
+
+fn page_html(url: &str) -> String {
+    let tpl = match url {
+        CREDITS_URL => return credits_html(),
+        NEWTAB_URL => NEWTAB_HTML,
+        BOOKMARKS_URL => BOOKMARKS_HTML,
+        HISTORY_URL => HISTORY_HTML,
+        DOWNLOADS_URL => DOWNLOADS_HTML,
+        EXTENSIONS_URL => EXTENSIONS_HTML,
+        _ => return "<!doctype html><title>Orbit</title><p>Unknown page.</p>".to_string(),
+    };
+    tpl.replace("/*__COMMON_CSS__*/", PAGE_CSS)
+        .replace("/*__THEME_CSS__*/", THEME_CSS)
+        .replace("/*__SKIN_PAGE_CSS__*/", &skin::page_css())
+        .replace("/*__COMMON_JS__*/", PAGE_JS)
+}
+
 fn ui_html() -> String {
     UI_HTML
+        .replace("/*__THEME_CSS__*/", THEME_CSS)
         .replace("/*__SKIN_CSS__*/", &skin::ui_css())
         .replace("/*__SKIN_JS__*/", &skin::ui_js())
 }
@@ -414,8 +503,8 @@ fn resolve_input(text: &str, s: &Settings) -> String {
     if t.is_empty() {
         return s.homepage.clone();
     }
-    if t.to_ascii_lowercase().trim_end_matches('/') == CREDITS_URL {
-        return CREDITS_URL.to_string();
+    if let Some(u) = normalize_internal(t) {
+        return u.to_string();
     }
     if let Ok(u) = Url::parse(t) {
         if matches!(u.scheme(), "http" | "https" | "file" | "about") {
@@ -467,6 +556,84 @@ fn content_rect(window: &Window) -> Rect {
 }
 
 // ---------------------------------------------------------------------------
+// Files and folders
+// ---------------------------------------------------------------------------
+
+fn download_dir() -> PathBuf {
+    let dir = directories::UserDirs::new()
+        .and_then(|d| d.download_dir().map(|p| p.to_path_buf()))
+        .unwrap_or_else(std::env::temp_dir);
+    let _ = fs::create_dir_all(&dir);
+    dir
+}
+
+/// "name.ext", then "name (1).ext", "name (2).ext" and so on, so a download never overwrites a file.
+fn unique_path(path: PathBuf) -> PathBuf {
+    if !path.exists() {
+        return path;
+    }
+    let stem = path
+        .file_stem()
+        .map(|s| s.to_string_lossy().into_owned())
+        .unwrap_or_else(|| "download".into());
+    let ext = path
+        .extension()
+        .map(|e| format!(".{}", e.to_string_lossy()))
+        .unwrap_or_default();
+    let dir = path.parent().map(|p| p.to_path_buf()).unwrap_or_default();
+    for n in 1..1000 {
+        let candidate = dir.join(format!("{stem} ({n}){ext}"));
+        if !candidate.exists() {
+            return candidate;
+        }
+    }
+    path
+}
+
+fn show_in_folder(path: &std::path::Path) {
+    #[cfg(windows)]
+    {
+        let _ = std::process::Command::new("explorer")
+            .arg(format!("/select,{}", path.display()))
+            .spawn();
+    }
+    #[cfg(target_os = "macos")]
+    {
+        let _ = std::process::Command::new("open")
+            .arg("-R")
+            .arg(path)
+            .spawn();
+    }
+    #[cfg(not(any(windows, target_os = "macos")))]
+    {
+        let dir = path.parent().unwrap_or(path);
+        let _ = std::process::Command::new("xdg-open").arg(dir).spawn();
+    }
+}
+
+fn open_folder(dir: &std::path::Path) {
+    #[cfg(windows)]
+    {
+        let _ = std::process::Command::new("explorer").arg(dir).spawn();
+    }
+    #[cfg(target_os = "macos")]
+    {
+        let _ = std::process::Command::new("open").arg(dir).spawn();
+    }
+    #[cfg(not(any(windows, target_os = "macos")))]
+    {
+        let _ = std::process::Command::new("xdg-open").arg(dir).spawn();
+    }
+}
+
+/// A private window is a second Orbit process. It keeps nothing on disk.
+fn open_private_window() {
+    if let Ok(exe) = std::env::current_exe() {
+        let _ = std::process::Command::new(exe).arg("--private").spawn();
+    }
+}
+
+// ---------------------------------------------------------------------------
 // Browser state
 // ---------------------------------------------------------------------------
 
@@ -481,6 +648,10 @@ enum UserEvent {
     /// Page load progress: tab id, url, whether the load just started.
     Loaded(u32, String, bool),
     NewTab(String),
+    /// A message from one of Orbit's own pages, tagged with its tab id.
+    Page(u32, String),
+    DownloadStarted(String, String),
+    DownloadDone(String, Option<String>, bool),
 }
 
 #[derive(Deserialize)]
@@ -489,9 +660,22 @@ struct UiMsg {
     #[serde(default)]
     text: String,
     #[serde(default)]
+    value: String,
+    #[serde(default)]
     id: u32,
     #[serde(default)]
+    gid: u32,
+    #[serde(default)]
+    n: u32,
+    #[serde(default)]
     open: bool,
+}
+
+struct Group {
+    id: u32,
+    name: String,
+    color: u32,
+    collapsed: bool,
 }
 
 struct Tab {
@@ -503,6 +687,7 @@ struct Tab {
     /// reloaded from `url` the next time the tab is selected.
     view: Option<WebView>,
     last_active: Instant,
+    group: Option<u32>,
 }
 
 struct App {
@@ -516,12 +701,23 @@ struct App {
     next_id: u32,
     overlay: bool,
     last_sweep: Instant,
+    store: Store,
+    private: bool,
+    groups: Vec<Group>,
+    next_group: u32,
+    scripts_js: Vec<String>,
 }
 
 impl App {
-    fn new(proxy: EventLoopProxy<UserEvent>, settings: Settings) -> Self {
+    fn new(
+        proxy: EventLoopProxy<UserEvent>,
+        mut settings: Settings,
+        store: Store,
+        private: bool,
+    ) -> Self {
+        apply_overrides(&mut settings, &store.data.overrides);
         let inject = build_inject(&settings);
-        App {
+        let mut app = App {
             proxy,
             settings: Arc::new(settings),
             inject,
@@ -532,6 +728,33 @@ impl App {
             next_id: 1,
             overlay: false,
             last_sweep: Instant::now(),
+            store,
+            private,
+            groups: Vec::new(),
+            next_group: 1,
+            scripts_js: Vec::new(),
+        };
+        app.reload_scripts();
+        app
+    }
+
+    /// Re-reads the scripts folder. Scripts apply to tabs opened or woken afterwards.
+    fn reload_scripts(&mut self) {
+        let off = &self.store.data.scripts_off;
+        self.scripts_js = userscripts::scan()
+            .iter()
+            .filter(|s| !off.contains(&s.file))
+            .filter_map(|s| s.wrapped())
+            .collect();
+    }
+
+    fn theme_id(&self) -> &str {
+        if self.private {
+            "private"
+        } else if THEME_IDS.contains(&self.store.data.theme.as_str()) {
+            &self.store.data.theme
+        } else {
+            "blue"
         }
     }
 
@@ -544,9 +767,12 @@ impl App {
         let p_title = self.proxy.clone();
         let p_load = self.proxy.clone();
         let p_key = self.proxy.clone();
-        WebViewBuilder::new()
+        let p_dl = self.proxy.clone();
+        let p_done = self.proxy.clone();
+        let mut builder = WebViewBuilder::new()
             .with_bounds(content_rect(window))
             .with_url(url)
+            .with_incognito(self.private)
             .with_initialization_script(self.inject.as_str())
             .with_navigation_handler(move |u| allow_navigation(&u, block))
             .with_new_window_req_handler(move |u, _| {
@@ -560,6 +786,24 @@ impl App {
                 let started = matches!(ev, PageLoadEvent::Started);
                 let _ = p_load.send_event(UserEvent::Loaded(id, u, started));
             })
+            .with_download_started_handler(move |u, path| {
+                // Always save into the Downloads folder, under the suggested file name only.
+                if let Some(name) = path.file_name().map(|n| n.to_owned()) {
+                    *path = unique_path(download_dir().join(name));
+                }
+                let _ = p_dl.send_event(UserEvent::DownloadStarted(
+                    u,
+                    path.to_string_lossy().into_owned(),
+                ));
+                true
+            })
+            .with_download_completed_handler(move |u, path, ok| {
+                let _ = p_done.send_event(UserEvent::DownloadDone(
+                    u,
+                    path.map(|p| p.to_string_lossy().into_owned()),
+                    ok,
+                ));
+            })
             .with_ipc_handler(move |req| {
                 let body = req.body();
                 if let Some(host) = body.strip_prefix("cosmetic:") {
@@ -567,22 +811,22 @@ impl App {
                 } else {
                     let _ = p_key.send_event(UserEvent::TabKey(id, body.clone()));
                 }
-            })
-            .build_as_child(window)
+            });
+        for js in &self.scripts_js {
+            builder = builder.with_initialization_script(js.as_str());
+        }
+        builder.build_as_child(window)
     }
 
-    /// Pages Orbit draws itself (orbit://credits). They cannot navigate away;
-    /// links in them open in a new tab.
+    /// Pages Orbit draws itself (orbit://...). They cannot navigate away;
+    /// links in them open in a new tab. They talk to the browser over IPC.
     fn make_internal_view(&self, window: &Window, id: u32, url: &str) -> wry::Result<WebView> {
-        let html = match url {
-            CREDITS_URL => credits_html(),
-            _ => "<!doctype html><title>Orbit</title><p>Unknown page.</p>".to_string(),
-        };
         let p_window = self.proxy.clone();
         let p_title = self.proxy.clone();
+        let p_page = self.proxy.clone();
         WebViewBuilder::new()
             .with_bounds(content_rect(window))
-            .with_html(html)
+            .with_html(page_html(url))
             .with_navigation_handler(|u| {
                 u.starts_with("about:") || u.starts_with("data:") || u.contains("wry.localhost")
             })
@@ -592,6 +836,9 @@ impl App {
             })
             .with_document_title_changed_handler(move |t| {
                 let _ = p_title.send_event(UserEvent::Title(id, t));
+            })
+            .with_ipc_handler(move |req| {
+                let _ = p_page.send_event(UserEvent::Page(id, req.body().clone()));
             })
             .build_as_child(window)
     }
@@ -603,6 +850,7 @@ impl App {
             .iter()
             .enumerate()
             .map(|(i, t)| {
+                let web = t.url.starts_with("http://") || t.url.starts_with("https://");
                 serde_json::json!({
                     "id": t.id,
                     "title": t.title,
@@ -610,10 +858,30 @@ impl App {
                     "asleep": t.view.is_none(),
                     "loading": t.loading,
                     "active": i == self.active,
+                    "group": t.group,
+                    "bookmarkable": web,
+                    "bookmarked": web && self.store.is_bookmarked(&t.url),
                 })
             })
             .collect();
-        let payload = serde_json::json!({ "tabs": tabs });
+        let groups: Vec<serde_json::Value> = self
+            .groups
+            .iter()
+            .map(|g| {
+                serde_json::json!({
+                    "id": g.id,
+                    "name": g.name,
+                    "color": g.color,
+                    "collapsed": g.collapsed,
+                })
+            })
+            .collect();
+        let payload = serde_json::json!({
+            "tabs": tabs,
+            "groups": groups,
+            "theme": self.theme_id(),
+            "private": self.private,
+        });
         let _ = ui.evaluate_script(&format!("window.orbit&&window.orbit.set({payload});"));
     }
 
@@ -677,6 +945,11 @@ impl App {
         if idx >= self.tabs.len() {
             return;
         }
+        if let Some(gid) = self.tabs[idx].group {
+            if let Some(g) = self.groups.iter_mut().find(|g| g.id == gid) {
+                g.collapsed = false;
+            }
+        }
         self.active = idx;
         for (i, t) in self.tabs.iter().enumerate() {
             if i != idx {
@@ -703,18 +976,14 @@ impl App {
     fn open_tab(&mut self, url: &str, focus_addr: bool) {
         let id = self.next_id;
         self.next_id += 1;
-        let title = if url == CREDITS_URL {
-            "Credits"
-        } else {
-            "New tab"
-        };
         self.tabs.push(Tab {
             id,
-            title: title.into(),
+            title: internal_title(url).into(),
             url: url.into(),
             loading: false,
             view: None,
             last_active: Instant::now(),
+            group: None,
         });
         let last = self.tabs.len() - 1;
         self.activate(last);
@@ -732,6 +1001,7 @@ impl App {
             return true;
         }
         self.tabs.remove(idx);
+        self.prune_groups();
         let next = if idx < self.active {
             self.active - 1
         } else if idx == self.active {
@@ -754,17 +1024,255 @@ impl App {
         t.url = url.to_string();
         if rebuild {
             t.view = None;
-            t.title = if url == CREDITS_URL {
-                "Credits".into()
-            } else {
-                "New tab".into()
-            };
+            t.title = internal_title(url).into();
             self.activate(idx);
             return;
         }
         if let Some(v) = &t.view {
             let _ = v.load_url(url);
         }
+        self.push_state();
+    }
+
+    /// Opens one of Orbit's pages, or switches to it when it is already open.
+    fn open_internal(&mut self, url: &str) {
+        if let Some(i) = self.tabs.iter().position(|t| t.url == url) {
+            self.activate(i);
+        } else {
+            self.open_tab(url, false);
+        }
+    }
+
+    // ----- bookmarks, pages ------------------------------------------------
+
+    fn toggle_bookmark(&mut self) {
+        let Some(t) = self.tabs.get(self.active) else {
+            return;
+        };
+        if !(t.url.starts_with("http://") || t.url.starts_with("https://")) {
+            return;
+        }
+        let (url, title) = (t.url.clone(), t.title.clone());
+        self.store.toggle_bookmark(&url, &title);
+        self.push_state();
+        self.push_pages();
+    }
+
+    fn page_data(&self, url: &str) -> serde_json::Value {
+        let d = &self.store.data;
+        let mut v = serde_json::json!({
+            "theme": self.theme_id(),
+            "private": self.private,
+            "bookmarks": d.bookmarks,
+            "downloads": d.downloads,
+            "kv": d.kv,
+        });
+        match url {
+            HISTORY_URL => {
+                v["history"] = serde_json::json!(d.history);
+            }
+            EXTENSIONS_URL => {
+                v["features"] = serde_json::json!({
+                    "block_trackers": self.settings.block_trackers,
+                    "hide_cookie_banners": self.settings.hide_cookie_banners,
+                    "strip_tracking_params": self.settings.strip_tracking_params,
+                });
+                let scripts: Vec<serde_json::Value> = userscripts::scan()
+                    .iter()
+                    .map(|s| {
+                        serde_json::json!({
+                            "file": s.file,
+                            "name": s.name,
+                            "matches": s.matches,
+                            "enabled": !d.scripts_off.contains(&s.file),
+                        })
+                    })
+                    .collect();
+                v["scripts"] = serde_json::json!(scripts);
+            }
+            _ => {}
+        }
+        v
+    }
+
+    fn push_page(&self, id: u32) {
+        let Some(t) = self.tabs.iter().find(|t| t.id == id) else {
+            return;
+        };
+        let Some(v) = &t.view else { return };
+        if !is_internal(&t.url) || t.url == CREDITS_URL {
+            return;
+        }
+        let data = self.page_data(&t.url);
+        let _ = v.evaluate_script(&format!("window.orbitData&&window.orbitData({data});"));
+    }
+
+    fn push_pages(&self) {
+        for t in &self.tabs {
+            if t.view.is_some() {
+                self.push_page(t.id);
+            }
+        }
+    }
+
+    fn set_feature(&mut self, key: &str, on: bool) {
+        if !matches!(
+            key,
+            "block_trackers" | "hide_cookie_banners" | "strip_tracking_params"
+        ) {
+            return;
+        }
+        self.store.set_override(key, on);
+        let mut s = (*self.settings).clone();
+        apply_overrides(&mut s, &self.store.data.overrides);
+        self.inject = build_inject(&s);
+        self.settings = Arc::new(s);
+        self.push_pages();
+    }
+
+    // ----- tab groups ------------------------------------------------------
+
+    fn tab_index(&self, id: u32) -> Option<usize> {
+        self.tabs.iter().position(|t| t.id == id)
+    }
+
+    fn move_tab(&mut self, from: usize, to: usize) {
+        let active_id = self.tabs.get(self.active).map(|t| t.id);
+        let tab = self.tabs.remove(from);
+        let to = to.min(self.tabs.len());
+        self.tabs.insert(to, tab);
+        if let Some(id) = active_id {
+            if let Some(i) = self.tab_index(id) {
+                self.active = i;
+            }
+        }
+    }
+
+    fn prune_groups(&mut self) {
+        let tabs = &self.tabs;
+        self.groups
+            .retain(|g| tabs.iter().any(|t| t.group == Some(g.id)));
+    }
+
+    /// Puts the tab at `from` directly after the last other tab of group `gid`.
+    fn move_next_to_group(&mut self, from: usize, gid: u32) {
+        let last = self
+            .tabs
+            .iter()
+            .enumerate()
+            .filter(|(i, t)| *i != from && t.group == Some(gid))
+            .map(|(i, _)| i)
+            .max();
+        if let Some(l) = last {
+            let to = if from < l { l } else { l + 1 };
+            self.move_tab(from, to);
+        }
+    }
+
+    fn group_new(&mut self, tab_id: u32) {
+        let Some(i) = self.tab_index(tab_id) else {
+            return;
+        };
+        let old = self.tabs[i].group;
+        let gid = self.next_group;
+        self.next_group += 1;
+        self.groups.push(Group {
+            id: gid,
+            name: String::new(),
+            color: (gid - 1) % GROUP_COLORS,
+            collapsed: false,
+        });
+        self.tabs[i].group = Some(gid);
+        if let Some(old) = old {
+            self.move_next_to_group(i, old);
+        }
+        self.prune_groups();
+        self.push_state();
+    }
+
+    fn group_add(&mut self, tab_id: u32, gid: u32) {
+        let Some(i) = self.tab_index(tab_id) else {
+            return;
+        };
+        if !self.groups.iter().any(|g| g.id == gid) || self.tabs[i].group == Some(gid) {
+            return;
+        }
+        self.tabs[i].group = Some(gid);
+        self.move_next_to_group(i, gid);
+        self.prune_groups();
+        self.push_state();
+    }
+
+    fn group_remove(&mut self, tab_id: u32) {
+        let Some(i) = self.tab_index(tab_id) else {
+            return;
+        };
+        let Some(gid) = self.tabs[i].group else {
+            return;
+        };
+        self.tabs[i].group = None;
+        self.move_next_to_group(i, gid);
+        self.prune_groups();
+        self.push_state();
+    }
+
+    fn group_toggle(&mut self, gid: u32) {
+        let collapsed = match self.groups.iter().find(|g| g.id == gid) {
+            Some(g) => g.collapsed,
+            None => return,
+        };
+        if !collapsed {
+            let active_inside = self
+                .tabs
+                .get(self.active)
+                .map(|t| t.group == Some(gid))
+                .unwrap_or(false);
+            if active_inside {
+                // Move to a tab outside the group first. With none, the group stays open.
+                let Some(other) = self.tabs.iter().position(|t| t.group != Some(gid)) else {
+                    return;
+                };
+                if let Some(g) = self.groups.iter_mut().find(|g| g.id == gid) {
+                    g.collapsed = true;
+                }
+                self.activate(other);
+                return;
+            }
+        }
+        if let Some(g) = self.groups.iter_mut().find(|g| g.id == gid) {
+            g.collapsed = !collapsed;
+        }
+        self.push_state();
+    }
+
+    fn group_ungroup(&mut self, gid: u32) {
+        for t in self.tabs.iter_mut() {
+            if t.group == Some(gid) {
+                t.group = None;
+            }
+        }
+        self.prune_groups();
+        self.push_state();
+    }
+
+    fn group_close(&mut self, gid: u32) {
+        let ids: Vec<u32> = self
+            .tabs
+            .iter()
+            .filter(|t| t.group == Some(gid))
+            .map(|t| t.id)
+            .collect();
+        if ids.is_empty() {
+            return;
+        }
+        if ids.len() == self.tabs.len() {
+            let home = self.settings.homepage.clone();
+            self.open_tab(&home, false);
+        }
+        for id in ids {
+            self.close_tab(id);
+        }
+        self.prune_groups();
         self.push_state();
     }
 
@@ -807,6 +1315,38 @@ impl App {
         el.exit();
     }
 
+    /// Keyboard shortcuts, from the toolbar, a web page or one of Orbit's pages.
+    fn handle_key(&mut self, el: &ActiveEventLoop, key: &str) {
+        match key {
+            "newtab" => {
+                let u = self.settings.homepage.clone();
+                self.open_tab(&u, true);
+            }
+            "closetab" => {
+                if let Some(id) = self.tabs.get(self.active).map(|t| t.id) {
+                    if self.close_tab(id) {
+                        self.shutdown(el);
+                    }
+                }
+            }
+            "focus_addr" => self.focus_addr(),
+            "reload" => self.with_active(|v| {
+                let _ = v.reload();
+            }),
+            "back" => self.with_active(|v| {
+                let _ = v.go_back();
+            }),
+            "forward" => self.with_active(|v| {
+                let _ = v.go_forward();
+            }),
+            "bookmark" => self.toggle_bookmark(),
+            "history" => self.open_internal(HISTORY_URL),
+            "downloads" => self.open_internal(DOWNLOADS_URL),
+            "private" => open_private_window(),
+            _ => {}
+        }
+    }
+
     fn on_ui(&mut self, el: &ActiveEventLoop, raw: &str) {
         let Ok(m) = serde_json::from_str::<UiMsg>(raw) else {
             return;
@@ -822,31 +1362,45 @@ impl App {
                 let u = self.settings.homepage.clone();
                 self.navigate(&u);
             }
-            "back" => self.with_active(|v| {
-                let _ = v.go_back();
-            }),
-            "forward" => self.with_active(|v| {
-                let _ = v.go_forward();
-            }),
-            "reload" => self.with_active(|v| {
-                let _ = v.reload();
-            }),
-            "newtab" => {
-                let u = self.settings.homepage.clone();
-                self.open_tab(&u, true);
-            }
+            "back" => self.handle_key(el, "back"),
+            "forward" => self.handle_key(el, "forward"),
+            "reload" => self.handle_key(el, "reload"),
+            "newtab" => self.handle_key(el, "newtab"),
+            "private" => open_private_window(),
             "open" => {
-                // Only the 360 site and Orbit's own pages open from the menu.
-                if m.text == CREDITS_URL {
-                    if let Some(i) = self.tabs.iter().position(|t| t.url == CREDITS_URL) {
-                        self.activate(i);
-                    } else {
-                        self.open_tab(CREDITS_URL, false);
-                    }
+                // Only Orbit's own pages and the 360 site open from the menu.
+                if let Some(u) = normalize_internal(&m.text) {
+                    self.open_internal(u);
                 } else if m.text.starts_with("https://360-search.com/") {
                     self.open_tab(&m.text, false);
                 }
             }
+            "bookmark_toggle" => self.toggle_bookmark(),
+            "theme" => {
+                if THEME_IDS.contains(&m.text.as_str()) {
+                    self.store.set_theme(&m.text);
+                    self.push_state();
+                    self.push_pages();
+                }
+            }
+            "tab_group_new" => self.group_new(m.id),
+            "tab_group_add" => self.group_add(m.id, m.gid),
+            "tab_group_remove" => self.group_remove(m.id),
+            "group_toggle" => self.group_toggle(m.gid),
+            "group_rename" => {
+                if let Some(g) = self.groups.iter_mut().find(|g| g.id == m.gid) {
+                    g.name = m.text.trim().chars().take(30).collect();
+                    self.push_state();
+                }
+            }
+            "group_color" => {
+                if let Some(g) = self.groups.iter_mut().find(|g| g.id == m.gid) {
+                    g.color = m.n % GROUP_COLORS;
+                    self.push_state();
+                }
+            }
+            "group_ungroup" => self.group_ungroup(m.gid),
+            "group_close" => self.group_close(m.gid),
             "clear_data" => self.clear_browsing_data(),
             "quit" => self.shutdown(el),
             "closetab" => {
@@ -864,6 +1418,79 @@ impl App {
             _ => {}
         }
     }
+
+    /// Messages from Orbit's own pages (new tab, bookmarks, history, downloads, extensions).
+    fn on_page(&mut self, el: &ActiveEventLoop, id: u32, raw: &str) {
+        let Ok(m) = serde_json::from_str::<UiMsg>(raw) else {
+            return;
+        };
+        let Some(url) = self.tabs.iter().find(|t| t.id == id).map(|t| t.url.clone()) else {
+            return;
+        };
+        if !is_internal(&url) {
+            return;
+        }
+        let visible = !self.overlay && self.tabs.get(self.active).map(|t| t.id) == Some(id);
+        match m.cmd.as_str() {
+            "ready" => {
+                if url == EXTENSIONS_URL {
+                    self.reload_scripts();
+                }
+                self.push_page(id);
+            }
+            "key" => {
+                if visible {
+                    self.handle_key(el, &m.text);
+                }
+            }
+            "go" => {
+                if visible {
+                    let u = resolve_input(&m.text, &self.settings);
+                    self.navigate(&u);
+                }
+            }
+            "kv_set" => self.store.kv_set(&m.text, &m.value),
+            "bookmark_remove" => {
+                self.store.remove_bookmark(&m.text);
+                self.push_state();
+                self.push_pages();
+            }
+            "history_remove" => {
+                self.store.remove_history(&m.text, u64::from(m.id));
+                self.push_pages();
+            }
+            "history_clear" => {
+                self.store.clear_history();
+                self.push_pages();
+            }
+            "download_remove" => {
+                self.store.remove_download(m.id);
+                self.push_pages();
+            }
+            "downloads_clear" => {
+                self.store.clear_downloads();
+                self.push_pages();
+            }
+            "download_reveal" => {
+                if let Some(p) = self.store.download_path(m.id) {
+                    show_in_folder(std::path::Path::new(&p));
+                }
+            }
+            "feature" => self.set_feature(&m.text, m.open),
+            "script" => {
+                self.store.set_script_enabled(&m.text, m.open);
+                self.reload_scripts();
+                self.push_pages();
+            }
+            "scripts_folder" => {
+                if let Some(dir) = store::scripts_dir() {
+                    let _ = fs::create_dir_all(&dir);
+                    open_folder(&dir);
+                }
+            }
+            _ => {}
+        }
+    }
 }
 
 impl ApplicationHandler<UserEvent> for App {
@@ -872,7 +1499,11 @@ impl ApplicationHandler<UserEvent> for App {
             return;
         }
         let attrs = Window::default_attributes()
-            .with_title("Orbit")
+            .with_title(if self.private {
+                "Orbit (Private)"
+            } else {
+                "Orbit"
+            })
             .with_inner_size(WinSize::new(1280.0, 820.0))
             .with_min_inner_size(WinSize::new(480.0, 320.0));
         let window = Arc::new(
@@ -905,28 +1536,16 @@ impl ApplicationHandler<UserEvent> for App {
                 if self.overlay || self.tabs.get(self.active).map(|t| t.id) != Some(id) {
                     return;
                 }
-                match key.as_str() {
-                    "newtab" => {
-                        let u = self.settings.homepage.clone();
-                        self.open_tab(&u, true);
-                    }
-                    "closetab" => {
-                        if self.close_tab(id) {
-                            self.shutdown(el);
-                        }
-                    }
-                    "focus_addr" => self.focus_addr(),
-                    "reload" => self.with_active(|v| {
-                        let _ = v.reload();
-                    }),
-                    "back" => self.with_active(|v| {
-                        let _ = v.go_back();
-                    }),
-                    "forward" => self.with_active(|v| {
-                        let _ = v.go_forward();
-                    }),
-                    _ => {}
-                }
+                self.handle_key(el, &key);
+            }
+            UserEvent::Page(id, raw) => self.on_page(el, id, &raw),
+            UserEvent::DownloadStarted(url, path) => {
+                self.store.start_download(&url, &path);
+                self.push_pages();
+            }
+            UserEvent::DownloadDone(url, path, ok) => {
+                self.store.finish_download(&url, path.as_deref(), ok);
+                self.push_pages();
             }
             UserEvent::Cosmetic(id, host) => {
                 if host.is_empty() || host.len() > 253 {
@@ -944,20 +1563,46 @@ impl ApplicationHandler<UserEvent> for App {
                 }
             }
             UserEvent::Title(id, title) => {
+                let mut history_url = None;
                 if let Some(t) = self.tabs.iter_mut().find(|t| t.id == id) {
                     if !title.trim().is_empty() {
-                        t.title = title;
+                        if !is_internal(&t.url) {
+                            history_url = Some(t.url.clone());
+                        }
+                        t.title = title.clone();
                         self.push_state();
+                    }
+                }
+                if let Some(url) = history_url {
+                    if self.settings.save_history {
+                        self.store.set_history_title(&url, &title);
                     }
                 }
             }
             UserEvent::Loaded(id, url, started) => {
+                let mut record = None;
                 if let Some(t) = self.tabs.iter_mut().find(|t| t.id == id) {
                     if !is_internal(&t.url) {
                         t.url = url;
+                        if !started
+                            && (t.url.starts_with("http://") || t.url.starts_with("https://"))
+                        {
+                            let title = if t.title == "New tab" {
+                                t.url.clone()
+                            } else {
+                                t.title.clone()
+                            };
+                            record = Some((title, t.url.clone()));
+                        }
                     }
                     t.loading = started;
                     self.push_state();
+                }
+                if let Some((title, url)) = record {
+                    if self.settings.save_history {
+                        self.store.add_history(&title, &url);
+                        self.push_pages();
+                    }
                 }
             }
             UserEvent::NewTab(url) => {
@@ -1008,6 +1653,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
 
     let settings = load_settings();
+    let private = std::env::args().any(|a| a == "--private");
+    let store = Store::open(private);
 
     #[allow(unused_mut)]
     let mut builder = EventLoop::<UserEvent>::with_user_event();
@@ -1019,7 +1666,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let event_loop = builder.build()?;
     let proxy = event_loop.create_proxy();
 
-    let mut app = App::new(proxy, settings);
+    let mut app = App::new(proxy, settings, store, private);
     event_loop.run_app(&mut app)?;
     Ok(())
 }

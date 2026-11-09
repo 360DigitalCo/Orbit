@@ -7,9 +7,37 @@ Orbit is licensed under the **GNU AGPL v3.0**. It bundles work by 360Digital, Co
 ## 360
 
 - Search engine: `https://360-search.com/search?q=%s`
-- Homepage and new tab: `https://360-search.com/`
+- Homepage and new tab: Orbit's own new tab page (`orbit://newtab`, SVG icons). Whatever you type in its search box, or in the address bar, is searched with `https://360-search.com/search?q=%s`.
 - The menu (the three dots) links to the 360 apps listed in the 360 README: Search, News, Weather, Stocks, Translator, URL shortener, Games, Chat, AI and All apps.
 - On Windows, the interface uses the UI templates from [360DigitalCo/360](https://github.com/360DigitalCo/360) and the Didact Gothic font (see below).
+
+## Browser features
+
+| Feature | How |
+|---|---|
+| Bookmarks | Star in the address bar, Ctrl/Cmd + D. Page: `orbit://bookmarks`. Saved bookmarks also show on the new tab page. |
+| History | Saved locally, `orbit://history` (Ctrl/Cmd + H). Search it, remove entries, clear it. `save_history: false` turns it off. |
+| Downloads | Files go to your Downloads folder and never overwrite an existing file. Manager at `orbit://downloads` (Ctrl/Cmd + J) with Show in folder. |
+| Extensions | `orbit://extensions`. Switch the built-in blocker, cookie banner hiding and link cleaner on or off, and run your own scripts (below). Orbit cannot load Chrome extensions. |
+| Private window | Menu, or Ctrl/Cmd + Shift + N. A separate Orbit window (its own process) that starts without your bookmarks and history, saves nothing of its own to disk, and uses the web engine's private mode for cookies and cache. |
+| Themes | Menu, then Theme: Blue (default), Teal, Violet, Rose, Amber, Graphite. Each follows your system light or dark setting. |
+| Tab groups | Right-click a tab, then Add to new group. Click a group's chip to collapse it; right-click it to rename, recolor, ungroup or close. |
+| New tab page | SVG icons, search box, 360 apps, bookmarks, clock, calculator and a to-do list (saved on your computer). |
+
+### Your own scripts
+
+Put `.js` files in `scripts/` next to `settings.json` (the Extensions page has an Open scripts folder button). A script runs only on sites named in its `// @match` lines and only in the top frame:
+
+```js
+// @name   Example
+// @match  https://example.com/*
+// @match  *://*.example.org/*
+document.title = "Hello from Orbit";
+```
+
+Scripts apply to tabs opened or woken after you add or switch them.
+
+Bookmarks, history, downloads, the theme and your to-dos are stored in `data.json` next to `settings.json`.
 
 ## Windows-only look
 
@@ -56,12 +84,13 @@ macOS and Linux get the same features with Orbit's plain styling. The 360 files 
 ```json
 {
   "search_url": "https://360-search.com/search?q=%s",
-  "homepage": "https://360-search.com/",
+  "homepage": "orbit://newtab",
   "sleep_after_minutes": 15,
   "block_trackers": true,
   "hide_cookie_banners": true,
   "strip_tracking_params": true,
-  "clear_data_on_exit": false
+  "clear_data_on_exit": false,
+  "save_history": true
 }
 ```
 
@@ -74,6 +103,10 @@ macOS and Linux get the same features with Orbit's plain styling. The 360 files 
 | Ctrl/Cmd + T | New tab |
 | Ctrl/Cmd + W | Close tab |
 | Ctrl/Cmd + L | Focus the address bar |
+| Ctrl/Cmd + D | Bookmark this page |
+| Ctrl/Cmd + H | History |
+| Ctrl/Cmd + J | Downloads |
+| Ctrl/Cmd + Shift + N | New private window |
 | Ctrl/Cmd + R | Reload |
 | Alt + Left / Right | Back / Forward |
 | Esc | Close the menu or a dialog |
@@ -106,5 +139,7 @@ Treat it as a solid baseline, not a replacement for uBlock Origin.
 ## Other limits
 
 - A sleeping tab also stops background audio. Keep a tab you are listening to selected, or set `sleep_after_minutes` to `0`.
-- No bookmarks, history page, downloads manager, extensions or private windows yet.
+- Settings are still edited in `settings.json`, there is no settings page yet. `settings.json` is written once and never overwritten, so an older file keeps its old `homepage`; set it to `orbit://newtab` to get the new tab page.
+- Switches on the Extensions page override `settings.json` for the three built-in features.
+- No bookmark folders or import from other browsers yet. Tab groups last for the session.
 - Third-party iframes can call the browser's tab shortcuts (new tab, close tab, reload). Only the visible tab is honoured.

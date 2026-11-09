@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Downloads</title>
+<style>/*__COMMON_CSS__*/
+/*__SKIN_PAGE_CSS__*/</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v10m0 0-4-4m4 4 4-4M5 19h14"/></svg>
+    <h1>Downloads</h1>
+    <button class="btn" id="clear">Clear list</button>
+  </div>
+  <div class="card list" id="list"></div>
+  <p class="note">Files are saved to your Downloads folder. Clearing the list does not delete any files.</p>
+</div>
+<script>/*__COMMON_JS__*/</script>
+<script>
+window.render = function (d) {
+  var list = $('list'); list.textContent = '';
+  if (!d.downloads.length) { list.appendChild(el('div', 'empty', 'No downloads yet.')); return; }
+  d.downloads.forEach(function (f) {
+    var row = el('div', 'row'); row.style.cursor = 'default';
+    var t = el('div', 'rt'); t.appendChild(el('b', '', f.name)); t.appendChild(el('span', '', host(f.url) + '  ·  ' + f.path));
+    var st = el('span', 'pill ' + (f.state === 'done' ? 'good' : f.state === 'failed' ? 'bad' : ''), f.state === 'done' ? 'Done' : f.state === 'failed' ? 'Failed' : 'Downloading…');
+    row.appendChild(avatar(f.name, f.url)); row.appendChild(t); row.appendChild(st);
+    if (f.state === 'done') {
+      var b = el('button', 'btn', 'Show in folder');
+      b.addEventListener('click', function () { send({ cmd: 'download_reveal', id: f.id }); });
+      row.appendChild(b);
+    }
+    row.appendChild(xButton('Remove from list', function () { send({ cmd: 'download_remove', id: f.id }); }));
+    list.appendChild(row);
+  });
+};
+$('clear').addEventListener('click', function () { send({ cmd: 'downloads_clear' }); });
+</script>
+</body>
+</html>

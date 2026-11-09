@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Extensions</title>
+<style>/*__COMMON_CSS__*/
+/*__SKIN_PAGE_CSS__*/</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M9 3.5h3a1.5 1.5 0 0 1 3 0h3.5V8a1.5 1.5 0 0 0 0 3v4.5H15a1.5 1.5 0 0 0-3 0H8.5V12a1.5 1.5 0 0 1 0-3z" transform="translate(0 1)"/></svg>
+    <h1>Extensions</h1>
+  </div>
+  <div class="sub" style="margin-top:0">Built in</div>
+  <div class="card list" id="builtin"></div>
+  <p class="note">Switches apply to tabs you open or wake from now on. Reload a page to apply them to it. Authors and licences are on the <a href="#" id="credits">credits page</a>.</p>
+  <div class="sub">Your scripts</div>
+  <div class="card list" id="scripts"></div>
+  <p class="note">Orbit cannot load Chrome extensions. It does run your own JavaScript files: put <span class="mono">.js</span> files in the scripts folder and add a <span class="mono">// @match</span> line (for example <span class="mono">// @match https://example.com/*</span>, or <span class="mono">*</span> for every site). Scripts run in the top frame of matching pages, and only scripts you put there run.</p>
+  <button class="btn" id="folder">Open scripts folder</button>
+</div>
+<script>/*__COMMON_JS__*/</script>
+<script>
+var BUILTIN = [
+  ['block_trackers', 'Ad and tracker blocker', 'Blocks known ad and tracker hosts and hides ad elements. Lists by EasyList, uBlock filters (Raymond Hill and contributors).'],
+  ['hide_cookie_banners', 'Cookie banner hiding', 'Hides cookie and consent banners. Lists by the EasyList Cookie List authors and uBlock filters.'],
+  ['strip_tracking_params', 'Tracking link cleaner', 'Removes tracking parameters from links and addresses. Rules by ClearURLs (Kevin Röbert and contributors).']
+];
+function toggle(on, fn) {
+  var b = el('button', 'sw'); b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', on ? 'true' : 'false');
+  b.addEventListener('click', function () { fn(b.getAttribute('aria-checked') !== 'true'); });
+  return b;
+}
+window.render = function (d) {
+  var bl = $('builtin'); bl.textContent = '';
+  BUILTIN.forEach(function (x) {
+    var row = el('div', 'row'); row.style.cursor = 'default';
+    var t = el('div', 'rt'); t.appendChild(el('b', '', x[1])); var s = el('span', '', x[2]); s.style.whiteSpace = 'normal'; t.appendChild(s);
+    row.appendChild(t);
+    row.appendChild(toggle(d.features[x[0]], function (on) { send({ cmd: 'feature', text: x[0], open: on }); }));
+    bl.appendChild(row);
+  });
+  var sc = $('scripts'); sc.textContent = '';
+  if (!d.scripts.length) sc.appendChild(el('div', 'empty', 'No scripts found.'));
+  d.scripts.forEach(function (s) {
+    var row = el('div', 'row'); row.style.cursor = 'default';
+    var t = el('div', 'rt'); t.appendChild(el('b', '', s.name)); t.appendChild(el('span', '', s.file + '  ·  ' + (s.matches.length ? s.matches.join(', ') : 'no @match line, never runs')));
+    row.appendChild(t);
+    row.appendChild(toggle(s.enabled, function (on) { send({ cmd: 'script', text: s.file, open: on }); }));
+    sc.appendChild(row);
+  });
+};
+$('folder').addEventListener('click', function () { send({ cmd: 'scripts_folder' }); });
+$('credits').addEventListener('click', function (e) { e.preventDefault(); send({ cmd: 'go', text: 'orbit://credits' }); });
+</script>
+</body>
+</html>

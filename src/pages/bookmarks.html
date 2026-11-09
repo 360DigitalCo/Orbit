@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bookmarks</title>
+<style>/*__COMMON_CSS__*/
+/*__SKIN_PAGE_CSS__*/</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M6 3.5h12v17l-6-4.2-6 4.2z"/></svg>
+    <h1>Bookmarks</h1>
+  </div>
+  <input class="filter" id="q" type="text" placeholder="Search bookmarks" autocomplete="off" spellcheck="false">
+  <div class="card list" id="list"></div>
+  <p class="note">Save the page you are on with the star in the address bar, or press Ctrl/Cmd + D.</p>
+</div>
+<script>/*__COMMON_JS__*/</script>
+<script>
+var all = [];
+function draw() {
+  var q = $('q').value.trim().toLowerCase();
+  var list = $('list'); list.textContent = '';
+  var shown = all.filter(function (b) { return !q || (b.title + ' ' + b.url).toLowerCase().indexOf(q) >= 0; });
+  if (!shown.length) { list.appendChild(el('div', 'empty', all.length ? 'Nothing matches.' : 'No bookmarks yet.')); return; }
+  shown.forEach(function (b) {
+    var row = el('div', 'row');
+    var t = el('div', 'rt'); t.appendChild(el('b', '', b.title)); t.appendChild(el('span', '', b.url));
+    row.appendChild(avatar(b.title, b.url)); row.appendChild(t);
+    row.appendChild(xButton('Remove bookmark', function () { send({ cmd: 'bookmark_remove', text: b.url }); }));
+    row.addEventListener('click', function () { send({ cmd: 'go', text: b.url }); });
+    list.appendChild(row);
+  });
+}
+window.render = function (d) { all = d.bookmarks; draw(); };
+$('q').addEventListener('input', draw);
+</script>
+</body>
+</html>

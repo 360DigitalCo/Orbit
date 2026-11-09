@@ -36,6 +36,7 @@
       --shadow: 0 8px 28px rgba(0, 0, 0, 0.55);
     }
   }
+  /*__THEME_CSS__*/
   * { box-sizing: border-box; }
   html, body {
     margin: 0; height: 100%; overflow: hidden;
@@ -72,8 +73,15 @@
   button.nb { width: 32px; height: 32px; border: 0; border-radius: 50%; background: none; color: var(--ink-soft); display: flex; align-items: center; justify-content: center; flex: none; }
   button.nb svg.i { width: 16px; height: 16px; }
   button.nb:disabled { opacity: 0.4; }
+  #omni { position: relative; flex: 1; min-width: 0; margin: 0 6px; }
+  #star { position: absolute; right: 4px; top: 2px; width: 28px; height: 28px; border: 0; border-radius: 50%; background: none; color: var(--ink-soft); display: flex; align-items: center; justify-content: center; }
+  #star:hover { background: var(--hover); }
+  #star svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; }
+  #star.on { color: var(--accent); }
+  #star.on svg { fill: currentColor; }
+  #star[hidden] { display: none; }
   #addr {
-    flex: 1; min-width: 0; height: 32px; margin: 0 6px; padding: 0 16px 0 38px;
+    width: 100%; height: 32px; margin: 0; padding: 0 38px 0 38px;
     border: 2px solid transparent; border-radius: 16px; background-color: var(--field); color: var(--ink);
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%238a94a8' stroke-width='1.6' stroke-linecap='round'%3E%3Ccircle cx='7' cy='7' r='4.5'/%3E%3Cpath d='m10.5 10.5 3.5 3.5'/%3E%3C/svg%3E");
     background-repeat: no-repeat; background-position: 14px 50%; background-size: 14px 14px;
@@ -81,6 +89,24 @@
   }
   #addr:hover { background-color: var(--hover); }
   #addr:focus { border-color: var(--accent); background-color: var(--paper); box-shadow: 0 0 0 3px var(--accent-soft); }
+
+  .tab.grouped { box-shadow: inset 0 -2px 0 var(--g); }
+  .gchip { flex: none; align-self: center; margin: 0 3px 3px 5px; padding: 0 10px; height: 22px; max-width: 120px; border-radius: 11px; background: var(--g); color: #fff; font-size: 12px; font-weight: 600; line-height: 22px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .gchip.dot { width: 22px; padding: 0; }
+  .gchip.collapsed { opacity: 0.85; }
+  #privtag { display: none; margin: 0 8px 4px 0; padding: 0 10px; height: 22px; line-height: 22px; border-radius: 11px; background: var(--accent-soft); color: var(--accent); font-size: 12px; font-weight: 600; align-self: center; flex: none; }
+  body.private #privtag { display: block; }
+  #tabs .grow { flex: 1; }
+  .ctx { display: none; position: fixed; z-index: 20; min-width: 210px; max-width: 300px; padding: 6px; border: 1px solid var(--tab-line); border-radius: 12px; background: var(--paper); box-shadow: var(--shadow); }
+  .ctx.open { display: block; }
+  .ctx button { display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 12px; border: 0; border-radius: 8px; background: none; color: var(--ink); font: inherit; text-align: left; }
+  .ctx button:hover { background: var(--accent-soft); color: var(--accent); }
+  .ctx .dot { width: 12px; height: 12px; border-radius: 50%; flex: none; background: var(--g); }
+  .ctx .sep { height: 1px; margin: 5px 4px; background: var(--tab-line); }
+  .menu-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 4px; }
+  .swatches { display: flex; gap: 10px; padding: 6px 12px 8px; }
+  .swatches button { width: 24px; height: 24px; padding: 0; border: 2px solid transparent; border-radius: 50%; background: var(--sw); box-shadow: 0 0 0 1px var(--tab-line); }
+  .swatches button[aria-checked="true"] { box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--sw); }
 
   /* loading bar: only shown by the Windows skin */
   #loadbar { display: none; position: absolute; left: 0; right: 0; top: 75px; height: 3px; pointer-events: none; }
@@ -137,13 +163,18 @@
     </div>
     <div id="strip" style="display:contents"></div>
     <button id="newtab" title="New tab"><svg class="i" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></svg></button>
+    <div class="grow"></div>
+    <div id="privtag">Private</div>
   </div>
   <div id="bar">
     <button class="nb" id="back" title="Back"><svg class="i" viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg></button>
     <button class="nb" id="fwd" title="Forward"><svg class="i" viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></button>
     <button class="nb" id="reload" title="Reload"><svg class="i" viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.8-3.8"/><path d="M13 2.5v3h-3"/></svg></button>
     <button class="nb" id="home" title="Home"><svg class="i" viewBox="0 0 16 16"><path d="M2.5 8 8 3l5.5 5M4 7v6h8V7"/></svg></button>
-    <input id="addr" type="text" spellcheck="false" autocomplete="off" placeholder="Search or enter address">
+    <div id="omni">
+      <input id="addr" type="text" spellcheck="false" autocomplete="off" placeholder="Search 360 or type an address">
+      <button id="star" title="Bookmark this page (Ctrl+D)" hidden><svg viewBox="0 0 16 16"><path d="M8 1.8l1.9 3.9 4.3.6-3.1 3 .7 4.3L8 11.6l-3.8 2 .7-4.3-3.1-3 4.3-.6z"/></svg></button>
+    </div>
     <button class="nb" id="menu" title="Menu" aria-haspopup="menu"><svg class="i" viewBox="0 0 16 16"><circle cx="8" cy="3.5" r="1.25" fill="currentColor" stroke="none"/><circle cx="8" cy="8" r="1.25" fill="currentColor" stroke="none"/><circle cx="8" cy="12.5" r="1.25" fill="currentColor" stroke="none"/></svg></button>
   </div>
   <div id="loadbar" aria-hidden="true"><div class="loading-progress"></div></div>
@@ -154,19 +185,31 @@
 <div id="menuwrap">
   <div class="c-dropdown" id="dropdown" data-open="false">
     <div class="c-dropdown__menu" role="menu" aria-label="Orbit menu">
-      <div class="menu-label">360</div>
-      <button class="c-dropdown__item" role="menuitem" data-open="https://360-search.com/">Search</button>
-      <button class="c-dropdown__item" role="menuitem" data-open="https://360-search.com/news">News</button>
-      <button class="c-dropdown__item" role="menuitem" data-open="https://360-search.com/weather">Weather</button>
-      <button class="c-dropdown__item" role="menuitem" data-open="https://360-search.com/stocks">Stocks</button>
-      <button class="c-dropdown__item" role="menuitem" data-open="https://360-search.com/translator">Translator</button>
-      <button class="c-dropdown__item" role="menuitem" data-open="https://360-search.com/url-shortener">URL shortener</button>
-      <button class="c-dropdown__item" role="menuitem" data-open="https://360-search.com/games">Games</button>
-      <button class="c-dropdown__item" role="menuitem" data-open="https://360-search.com/chat">Chat</button>
-      <button class="c-dropdown__item" role="menuitem" data-open="https://360-search.com/ai">AI</button>
-      <button class="c-dropdown__item" role="menuitem" data-open="https://360-search.com/apps">All apps</button>
-      <div class="menu-sep"></div>
       <button class="c-dropdown__item" role="menuitem" data-cmd="newtab">New tab</button>
+      <button class="c-dropdown__item" role="menuitem" data-cmd="private">New private window</button>
+      <div class="menu-sep"></div>
+      <button class="c-dropdown__item" role="menuitem" data-open="orbit://bookmarks">Bookmarks</button>
+      <button class="c-dropdown__item" role="menuitem" data-open="orbit://history">History</button>
+      <button class="c-dropdown__item" role="menuitem" data-open="orbit://downloads">Downloads</button>
+      <button class="c-dropdown__item" role="menuitem" data-open="orbit://extensions">Extensions</button>
+      <div class="menu-sep"></div>
+      <div class="menu-label">Theme</div>
+      <div class="swatches" id="swatches" role="radiogroup" aria-label="Theme"></div>
+      <div class="menu-sep"></div>
+      <div class="menu-label">360</div>
+      <div class="menu-grid">
+        <button class="c-dropdown__item" role="menuitem" data-open="https://360-search.com/">Search</button>
+        <button class="c-dropdown__item" role="menuitem" data-open="https://360-search.com/news">News</button>
+        <button class="c-dropdown__item" role="menuitem" data-open="https://360-search.com/weather">Weather</button>
+        <button class="c-dropdown__item" role="menuitem" data-open="https://360-search.com/stocks">Stocks</button>
+        <button class="c-dropdown__item" role="menuitem" data-open="https://360-search.com/translator">Translator</button>
+        <button class="c-dropdown__item" role="menuitem" data-open="https://360-search.com/url-shortener">URL shortener</button>
+        <button class="c-dropdown__item" role="menuitem" data-open="https://360-search.com/games">Games</button>
+        <button class="c-dropdown__item" role="menuitem" data-open="https://360-search.com/chat">Chat</button>
+        <button class="c-dropdown__item" role="menuitem" data-open="https://360-search.com/ai">AI</button>
+        <button class="c-dropdown__item" role="menuitem" data-open="https://360-search.com/apps">All apps</button>
+      </div>
+      <div class="menu-sep"></div>
       <button class="c-dropdown__item" role="menuitem" data-cmd="clear">Clear browsing data…</button>
       <button class="c-dropdown__item" role="menuitem" data-open="orbit://credits">Credits</button>
       <button class="c-dropdown__item" role="menuitem" data-cmd="quit">Quit Orbit</button>
@@ -188,10 +231,23 @@
   </div>
 </div>
 
+<div class="ctx" id="ctx" role="menu"></div>
+
+<div class="confirm-modal" id="renameModal" aria-hidden="true">
+  <div class="confirm-box" role="dialog" aria-modal="true" aria-labelledby="renameTitle">
+    <div class="confirm-title" id="renameTitle">Name this group</div>
+    <input class="confirm-input" id="renameInput" type="text" maxlength="30" autocomplete="off" spellcheck="false" placeholder="Group name">
+    <div class="confirm-actions">
+      <button class="confirm-button" id="renameCancel" type="button">Cancel</button>
+      <button class="confirm-button danger" id="renameSave" type="button">Save</button>
+    </div>
+  </div>
+</div>
+
 <script>/*__SKIN_JS__*/</script>
 <script>
 (function () {
-  var state = { tabs: [] };
+  var state = { tabs: [], groups: [], theme: 'blue', private: false };
   var strip = document.getElementById('strip');
   var addr = document.getElementById('addr');
   var dropdown = document.getElementById('dropdown');
@@ -199,6 +255,14 @@
   var modal = document.getElementById('confirmModal');
   var cInput = document.getElementById('confirmInput');
   var cAccept = document.getElementById('confirmAccept');
+  var star = document.getElementById('star');
+  var ctx = document.getElementById('ctx');
+  var rModal = document.getElementById('renameModal');
+  var rInput = document.getElementById('renameInput');
+  var swatches = document.getElementById('swatches');
+  var GROUP_COLORS = [['Blue', '#4a86f0'], ['Red', '#e5534b'], ['Yellow', '#d99a1f'], ['Green', '#2ea06b'], ['Purple', '#a66bd6'], ['Pink', '#e06aa0'], ['Cyan', '#25a8b6'], ['Grey', '#7d879b']];
+  var THEMES = [['blue', 'Blue', '#1a62e6'], ['teal', 'Teal', '#049a8b'], ['violet', 'Violet', '#6e2fda'], ['rose', 'Rose', '#d11a57'], ['amber', 'Amber', '#c26c0a'], ['graphite', 'Graphite', '#4c5361']];
+  var renameGid = 0;
   var REQUIRED = 'CLEAR';
   var overlay = false;
 
@@ -214,11 +278,39 @@
     return s;
   }
 
+  function groupById(id) {
+    var list = state.groups || [];
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+    return null;
+  }
+  function gcolor(g) { return GROUP_COLORS[g.color % GROUP_COLORS.length][1]; }
+  function gname(g) { return g.name || (GROUP_COLORS[g.color % GROUP_COLORS.length][0] + ' group'); }
+
   function render() {
+    document.documentElement.dataset.theme = state.private ? 'private' : (state.theme || 'blue');
+    document.body.classList.toggle('private', !!state.private);
+    Array.prototype.forEach.call(swatches.children, function (b) {
+      b.setAttribute('aria-checked', b.dataset.theme === (state.theme || 'blue') ? 'true' : 'false');
+    });
     strip.textContent = '';
+    var prev = null;
     state.tabs.forEach(function (t) {
+      var g = t.group ? groupById(t.group) : null;
+      if (g && g.id !== prev) {
+        var chip = document.createElement('div');
+        chip.className = 'gchip' + (g.name ? '' : ' dot') + (g.collapsed ? ' collapsed' : '');
+        chip.style.setProperty('--g', gcolor(g));
+        chip.textContent = g.name || '';
+        chip.title = gname(g);
+        chip.addEventListener('click', function () { send({ cmd: 'group_toggle', gid: g.id }); });
+        chip.addEventListener('contextmenu', function (e) { e.preventDefault(); groupMenu(g, e.clientX, e.clientY); });
+        strip.appendChild(chip);
+      }
+      prev = g ? g.id : null;
+      if (g && g.collapsed) return;
       var el = document.createElement('div');
-      el.className = 'tab' + (t.active ? ' active' : '') + (t.asleep ? ' asleep' : '');
+      el.className = 'tab' + (t.active ? ' active' : '') + (t.asleep ? ' asleep' : '') + (g ? ' grouped' : '');
+      if (g) el.style.setProperty('--g', gcolor(g));
       el.title = t.title;
       var label = document.createElement('span');
       label.className = 't';
@@ -230,11 +322,69 @@
       el.appendChild(label); el.appendChild(x);
       el.addEventListener('mousedown', function (e) { if (e.button === 0) send({ cmd: 'switch', id: t.id }); });
       el.addEventListener('auxclick', function (e) { if (e.button === 1) send({ cmd: 'closetab', id: t.id }); });
+      el.addEventListener('contextmenu', function (e) { e.preventDefault(); tabMenu(t, e.clientX, e.clientY); });
       strip.appendChild(el);
     });
     var a = active();
-    if (a && document.activeElement !== addr) addr.value = a.url === 'about:blank' ? '' : a.url;
+    if (a && document.activeElement !== addr) addr.value = (a.url === 'about:blank' || a.url.indexOf('orbit://newtab') === 0) ? '' : a.url;
     loadbar.classList.toggle('on', !!(a && a.loading));
+    star.hidden = !(a && a.bookmarkable);
+    star.classList.toggle('on', !!(a && a.bookmarked));
+  }
+
+  function openCtx(x, y, items) {
+    ctx.textContent = '';
+    items.forEach(function (it) {
+      if (it === '-') { var sep = document.createElement('div'); sep.className = 'sep'; ctx.appendChild(sep); return; }
+      var b = document.createElement('button');
+      if (it.color) { var d = document.createElement('span'); d.className = 'dot'; d.style.setProperty('--g', it.color); b.appendChild(d); }
+      b.appendChild(document.createTextNode(it.label));
+      b.addEventListener('click', function () { if (!it.keep) closeAll(); it.fn(); });
+      ctx.appendChild(b);
+    });
+    setOverlay(true);
+    ctx.classList.add('open');
+    ctx.style.maxHeight = 'calc(100vh - 90px)';
+    ctx.style.overflow = 'auto';
+    ctx.style.left = Math.max(4, Math.min(x, window.innerWidth - 230)) + 'px';
+    ctx.style.top = Math.max(34, y) + 'px';
+  }
+
+  function tabMenu(t, x, y) {
+    var items = [];
+    if (t.group) items.push({ label: 'Remove from group', fn: function () { send({ cmd: 'tab_group_remove', id: t.id }); } });
+    items.push({ label: 'Add to new group', fn: function () { send({ cmd: 'tab_group_new', id: t.id }); } });
+    (state.groups || []).forEach(function (g) {
+      if (g.id !== t.group) items.push({ label: 'Add to ' + gname(g), color: gcolor(g), fn: function () { send({ cmd: 'tab_group_add', id: t.id, gid: g.id }); } });
+    });
+    items.push('-');
+    items.push({ label: 'Close tab', fn: function () { send({ cmd: 'closetab', id: t.id }); } });
+    openCtx(x, y, items);
+  }
+
+  function groupMenu(g, x, y) {
+    var items = [{ label: 'Rename group…', keep: true, fn: function () { showRename(g); } }];
+    GROUP_COLORS.forEach(function (c, i) {
+      if (i !== g.color) items.push({ label: c[0], color: c[1], fn: function () { send({ cmd: 'group_color', gid: g.id, n: i }); } });
+    });
+    items.push('-');
+    items.push({ label: 'Ungroup', fn: function () { send({ cmd: 'group_ungroup', gid: g.id }); } });
+    items.push({ label: 'Close group', fn: function () { send({ cmd: 'group_close', gid: g.id }); } });
+    openCtx(x, y, items);
+  }
+
+  function showRename(g) {
+    ctx.classList.remove('open');
+    renameGid = g.id;
+    rInput.value = g.name || '';
+    rModal.classList.add('open');
+    rModal.setAttribute('aria-hidden', 'false');
+    setTimeout(function () { rInput.focus(); rInput.select(); }, 0);
+  }
+
+  function hideRename() {
+    rModal.classList.remove('open');
+    rModal.setAttribute('aria-hidden', 'true');
   }
 
   function setOverlay(on) {
@@ -254,6 +404,8 @@
 
   function closeAll() {
     dropdown.dataset.open = 'false';
+    ctx.classList.remove('open');
+    hideRename();
     hideConfirm();
     setOverlay(false);
   }
@@ -293,9 +445,28 @@
       var cmd = item.getAttribute('data-cmd');
       if (url) { closeAll(); send({ cmd: 'open', text: url }); }
       else if (cmd === 'newtab') { closeAll(); send({ cmd: 'newtab' }); }
+      else if (cmd === 'private') { closeAll(); send({ cmd: 'private' }); }
       else if (cmd === 'clear') { showConfirm(); }
       else if (cmd === 'quit') { send({ cmd: 'quit' }); }
     });
+  });
+
+  star.addEventListener('click', function () { send({ cmd: 'bookmark_toggle' }); });
+  THEMES.forEach(function (t) {
+    var b = document.createElement('button');
+    b.type = 'button'; b.title = t[1]; b.dataset.theme = t[0];
+    b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', t[0] === 'blue' ? 'true' : 'false');
+    b.style.setProperty('--sw', t[2]);
+    b.addEventListener('click', function () { send({ cmd: 'theme', text: t[0] }); });
+    swatches.appendChild(b);
+  });
+  document.getElementById('renameCancel').addEventListener('click', closeAll);
+  document.getElementById('renameSave').addEventListener('click', function () {
+    send({ cmd: 'group_rename', gid: renameGid, text: rInput.value });
+    closeAll();
+  });
+  rInput.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); document.getElementById('renameSave').click(); }
   });
 
   cInput.addEventListener('input', function () {
@@ -328,6 +499,11 @@
       else if (e.key === 'w') { e.preventDefault(); var a = active(); if (a) send({ cmd: 'closetab', id: a.id }); }
       else if (e.key === 'l') { e.preventDefault(); window.orbit.focusAddr(); }
       else if (e.key === 'r') { e.preventDefault(); send({ cmd: 'reload' }); }
+      else if (e.key === 'd') { e.preventDefault(); send({ cmd: 'bookmark_toggle' }); }
+      else if (e.key === 'h') { e.preventDefault(); send({ cmd: 'open', text: 'orbit://history' }); }
+      else if (e.key === 'j') { e.preventDefault(); send({ cmd: 'open', text: 'orbit://downloads' }); }
+    } else if (mod && e.shiftKey && !e.altKey && (e.key === 'N' || e.key === 'n')) {
+      e.preventDefault(); send({ cmd: 'private' });
     } else if (e.altKey && !mod) {
       if (e.key === 'ArrowLeft') { e.preventDefault(); send({ cmd: 'back' }); }
       else if (e.key === 'ArrowRight') { e.preventDefault(); send({ cmd: 'forward' }); }

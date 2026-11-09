@@ -188,6 +188,11 @@
         else if (e.key === 'w') k = 'closetab';
         else if (e.key === 'l') k = 'focus_addr';
         else if (e.key === 'r') k = 'reload';
+        else if (e.key === 'd') k = 'bookmark';
+        else if (e.key === 'h') k = 'history';
+        else if (e.key === 'j') k = 'downloads';
+      } else if (mod && e.shiftKey && !e.altKey && (e.key === 'N' || e.key === 'n')) {
+        k = 'private';
       } else if (e.altKey && !mod) {
         if (e.key === 'ArrowLeft') k = 'back';
         else if (e.key === 'ArrowRight') k = 'forward';

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>History</title>
+<style>/*__COMMON_CSS__*/
+/*__SKIN_PAGE_CSS__*/</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>
+    <h1>History</h1>
+    <button class="btn danger" id="clear">Clear history</button>
+  </div>
+  <input class="filter" id="q" type="text" placeholder="Search history" autocomplete="off" spellcheck="false">
+  <div class="card list" id="list"></div>
+  <p class="note" id="priv" hidden>Private windows do not save history.</p>
+</div>
+<script>/*__COMMON_JS__*/</script>
+<script>
+var all = [], armed = false;
+function draw() {
+  var q = $('q').value.trim().toLowerCase();
+  var list = $('list'); list.textContent = '';
+  var shown = all.filter(function (h) { return !q || (h.title + ' ' + h.url).toLowerCase().indexOf(q) >= 0; }).reverse().slice(0, 500);
+  if (!shown.length) { list.appendChild(el('div', 'empty', all.length ? 'Nothing matches.' : 'No history yet.')); return; }
+  var day = '';
+  shown.forEach(function (h) {
+    var d = new Date(h.time * 1000), label = d.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+    if (label !== day) { day = label; list.appendChild(el('div', 'day', label)); }
+    var row = el('div', 'row');
+    var t = el('div', 'rt'); t.appendChild(el('b', '', h.title || h.url)); t.appendChild(el('span', '', h.url));
+    row.appendChild(avatar(h.title || '', h.url)); row.appendChild(t);
+    row.appendChild(el('div', 'when', d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })));
+    row.appendChild(xButton('Remove from history', function () { send({ cmd: 'history_remove', text: h.url, id: h.time }); }));
+    row.addEventListener('click', function () { send({ cmd: 'go', text: h.url }); });
+    list.appendChild(row);
+  });
+}
+window.render = function (d) { all = d.history; $('priv').hidden = !d.private; draw(); };
+$('q').addEventListener('input', draw);
+$('clear').addEventListener('click', function () {
+  var b = $('clear');
+  if (!armed) { armed = true; b.textContent = 'Click again to clear'; setTimeout(function () { armed = false; b.textContent = 'Clear history'; }, 3000); return; }
+  armed = false; b.textContent = 'Clear history'; send({ cmd: 'history_clear' });
+});
+</script>
+</body>
+</html>

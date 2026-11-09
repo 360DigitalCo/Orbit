@@ -1,0 +1,240 @@
+<!doctype html>
+<!--
+  Orbit's new tab page. The layout, card styling and the clock, calculator and
+  to-do ideas come from the 360 new tab template (new-tab.html) in
+  https://github.com/360DigitalCo/360, commit ef186e8, by 360Digital, Co., AGPL-3.0.
+  Changes for Orbit: SVG icons instead of emoji, no network requests of its own,
+  search goes through the browser's search engine, to-dos are saved by the browser,
+  the calculator no longer uses eval, and colours follow Orbit's theme.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>New tab</title>
+<style>/*__COMMON_CSS__*/
+/*__SKIN_PAGE_CSS__*/
+body::before {
+  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0;
+  background:
+    radial-gradient(ellipse 70% 50% at 18% 12%, color-mix(in srgb, var(--accent) 14%, transparent) 0%, transparent 62%),
+    radial-gradient(ellipse 60% 60% at 85% 85%, color-mix(in srgb, var(--accent) 9%, transparent) 0%, transparent 62%);
+}
+.page { position: relative; z-index: 1; max-width: 1060px; margin: 0 auto; padding: 36px 22px 56px; }
+.hero { display: flex; flex-direction: column; align-items: center; gap: 22px; padding: 28px 0 30px; }
+.brand { display: flex; align-items: center; gap: 12px; color: var(--accent); }
+.brand svg { width: 46px; height: 46px; }
+.brand b { font-size: 40px; font-weight: 800; letter-spacing: -0.02em; color: var(--ink); }
+.search { position: relative; width: min(100%, 620px); }
+.search input {
+  width: 100%; height: 52px; padding: 0 58px 0 24px; border: 2px solid transparent; border-radius: 26px;
+  background: var(--paper); box-shadow: var(--shadow); font-size: 16px; outline: none;
+}
+.search input:focus { border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft), var(--shadow); }
+.search input::placeholder { color: var(--ink-faint); }
+.search button {
+  position: absolute; right: 7px; top: 7px; width: 38px; height: 38px; border: 0; border-radius: 50%;
+  background: var(--accent); color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer;
+}
+.search button:hover { filter: brightness(1.1); }
+.search button svg { width: 18px; height: 18px; }
+.grid { display: grid; grid-template-columns: 1fr 300px; gap: 18px; align-items: start; }
+@media (max-width: 800px) { .grid { grid-template-columns: 1fr; } }
+.col { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.card { padding: 18px; }
+.card h3 { margin: 0 0 12px; font-size: 12px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--ink-soft); }
+.clock { text-align: center; padding: 22px 18px; }
+.time { font-size: 54px; font-weight: 800; letter-spacing: -0.02em; line-height: 1; color: var(--accent); font-variant-numeric: tabular-nums; }
+.date { margin-top: 8px; color: var(--ink-soft); }
+.greet { margin-top: 8px; font-size: 16px; font-weight: 600; }
+.tiles { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+@media (max-width: 560px) { .tiles { grid-template-columns: repeat(3, 1fr); } }
+.tile {
+  display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px 6px; border: 1px solid var(--tab-line); border-radius: 14px;
+  background: var(--paper); color: var(--ink); font-size: 12px; font-weight: 600; text-align: center; cursor: pointer;
+  transition: transform 0.15s, border-color 0.15s, background 0.15s; min-width: 0;
+}
+.tile:hover { transform: translateY(-2px); border-color: var(--accent); background: var(--accent-soft); }
+.tile svg.ic { width: 26px; height: 26px; fill: none; stroke: var(--accent); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.tile .av { width: 26px; height: 26px; border-radius: 8px; font-size: 13px; }
+.tile span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.display { margin-bottom: 10px; padding: 10px 14px; border: 1px solid var(--tab-line); border-radius: 12px; background: var(--field); text-align: right; }
+.expr { min-height: 18px; font-size: 12px; color: var(--ink-faint); }
+.val { font-size: 28px; font-weight: 800; letter-spacing: -0.02em; overflow: hidden; text-overflow: ellipsis; }
+.keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.keys button { padding: 11px 0; border: 1px solid var(--tab-line); border-radius: 10px; background: var(--paper); font-weight: 600; cursor: pointer; }
+.keys button:hover { border-color: var(--accent); background: var(--accent-soft); }
+.keys button.op { color: var(--accent); }
+.keys button.eq { background: var(--accent); border-color: var(--accent); color: #fff; }
+.keys button.clr { color: var(--danger); }
+.keys .wide { grid-column: span 2; }
+.add { display: flex; gap: 6px; margin-bottom: 10px; }
+.add input { flex: 1; min-width: 0; height: 36px; padding: 0 12px; border: 2px solid transparent; border-radius: 10px; background: var(--field); outline: none; }
+.add input:focus { border-color: var(--accent); }
+.add button { width: 38px; border: 0; border-radius: 10px; background: var(--accent); color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.add button svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.todos { display: flex; flex-direction: column; gap: 5px; max-height: 220px; overflow-y: auto; }
+.todo { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border: 1px solid var(--tab-line); border-radius: 10px; background: var(--paper); }
+.todo input { accent-color: var(--accent); width: 15px; height: 15px; flex: none; cursor: pointer; }
+.todo .tt { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.todo.done .tt { text-decoration: line-through; opacity: 0.5; }
+.todo .x { width: 24px; height: 24px; }
+.none { padding: 12px 0; text-align: center; color: var(--ink-faint); font-size: 13px; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></symbol>
+  <symbol id="i-news" viewBox="0 0 24 24"><path d="M5 4.5h11.5a1.5 1.5 0 0 1 1.5 1.5v13H6.5A1.5 1.5 0 0 1 5 17.5z"/><path d="M18 9h1.5a1 1 0 0 1 1 1v8a1.5 1.5 0 0 1-1.5 1.5"/><path d="M8.5 8.5h6M8.5 12h6M8.5 15.5h4"/></symbol>
+  <symbol id="i-weather" viewBox="0 0 24 24"><circle cx="8.5" cy="8.5" r="3"/><path d="M8.5 2.5v1M2.5 8.5h1M4.3 4.3l.7.7M12.7 4.3 12 5"/><path d="M8 20h9a3.5 3.5 0 0 0 .3-7A5 5 0 0 0 7.8 13.6 3.2 3.2 0 0 0 8 20z"/></symbol>
+  <symbol id="i-stocks" viewBox="0 0 24 24"><path d="M3.5 4v16.5H21"/><path d="m7 15 4-4.5 3 2.5 5-6"/><path d="M15.5 7H19v3.5"/></symbol>
+  <symbol id="i-translator" viewBox="0 0 24 24"><path d="M4 5.5h9M8.5 3.5v2M6 5.5c.6 3 2.6 5.3 5 6.5M11 5.5c-.6 3-2.8 5.5-6 7"/><path d="m12.5 20.5 4-9.5 4 9.5M14 17.5h5"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+  <symbol id="i-games" viewBox="0 0 24 24"><path d="M7 7.5h10a4.5 4.5 0 0 1 4.4 5.4l-.7 3.6a2.5 2.5 0 0 1-4.2 1.3L14.5 16h-5l-2 1.8a2.5 2.5 0 0 1-4.2-1.3l-.7-3.6A4.5 4.5 0 0 1 7 7.5z"/><path d="M7.5 10.5v3M6 12h3"/><circle cx="15.5" cy="11" r=".6"/><circle cx="17.5" cy="13" r=".6"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v9a1.5 1.5 0 0 1-1.5 1.5H10l-4.5 4v-4h0A1.5 1.5 0 0 1 4 14.5z"/><path d="M8 9h8M8 12h5"/></symbol>
+  <symbol id="i-ai" viewBox="0 0 24 24"><path d="M12 3.5 13.9 9l5.6 1.9-5.6 1.9L12 18.3l-1.9-5.5L4.5 10.9 10.1 9z"/><path d="M19 16.5v3M17.5 18h3"/></symbol>
+  <symbol id="i-apps" viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></symbol>
+</svg>
+
+<div class="page">
+  <div class="hero">
+    <div class="brand">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="19" cy="6.5" r="2.7" fill="currentColor"/></svg>
+      <b>Orbit</b>
+    </div>
+    <form class="search" id="form" autocomplete="off">
+      <input id="q" type="text" placeholder="Search 360 or type an address" spellcheck="false" autofocus>
+      <button type="submit" title="Search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><use href="#i-search"/></svg></button>
+    </form>
+  </div>
+
+  <div class="grid">
+    <div class="col">
+      <div class="card clock">
+        <div class="time" id="time">00:00</div>
+        <div class="date" id="date"></div>
+        <div class="greet" id="greet"></div>
+      </div>
+      <div class="card"><h3>360 apps</h3><div class="tiles" id="apps"></div></div>
+      <div class="card" id="bmcard" hidden><h3>Bookmarks</h3><div class="tiles" id="bms"></div></div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <h3>Calculator</h3>
+        <div class="display"><div class="expr" id="expr"></div><div class="val" id="val">0</div></div>
+        <div class="keys" id="keys"></div>
+      </div>
+      <div class="card">
+        <h3>To-do</h3>
+        <form class="add" id="addform" autocomplete="off">
+          <input id="todo" maxlength="80" placeholder="Add a task">
+          <button type="submit" title="Add"><svg viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></svg></button>
+        </form>
+        <div class="todos" id="todos"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>/*__COMMON_JS__*/</script>
+<script>
+var APPS = [
+  ['Search', 'https://360-search.com/', 'search'], ['News', 'https://360-search.com/news', 'news'],
+  ['Weather', 'https://360-search.com/weather', 'weather'], ['Stocks', 'https://360-search.com/stocks', 'stocks'],
+  ['Translator', 'https://360-search.com/translator', 'translator'], ['URL shortener', 'https://360-search.com/url-shortener', 'link'],
+  ['Games', 'https://360-search.com/games', 'games'], ['Chat', 'https://360-search.com/chat', 'chat'],
+  ['AI', 'https://360-search.com/ai', 'ai'], ['All apps', 'https://360-search.com/apps', 'apps']
+];
+var SVGNS = 'http://www.w3.org/2000/svg';
+function icon(id) {
+  var s = document.createElementNS(SVGNS, 'svg'); s.setAttribute('class', 'ic'); s.setAttribute('viewBox', '0 0 24 24');
+  var u = document.createElementNS(SVGNS, 'use'); u.setAttribute('href', '#i-' + id); s.appendChild(u); return s;
+}
+function tile(label, url, content) {
+  var b = el('button', 'tile'); b.appendChild(content); b.appendChild(el('span', '', label)); b.title = url;
+  b.addEventListener('click', function () { send({ cmd: 'go', text: url }); });
+  return b;
+}
+APPS.forEach(function (a) { $('apps').appendChild(tile(a[0], a[1], icon(a[2]))); });
+
+// search: the browser turns the text into an address or a 360 search
+$('form').addEventListener('submit', function (e) {
+  e.preventDefault();
+  var t = $('q').value.trim();
+  if (t) send({ cmd: 'go', text: t });
+});
+
+// clock
+function tick() {
+  var d = new Date(), h = d.getHours();
+  $('time').textContent = d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+  $('date').textContent = d.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
+  $('greet').textContent = h < 5 ? 'Up late?' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
+}
+tick(); setInterval(tick, 5000);
+
+// calculator, no eval
+(function () {
+  var cur = '0', acc = null, op = null, fresh = true;
+  var KEYS = [['C', 'clr'], ['⌫', ''], ['%', 'op'], ['÷', 'op'], ['7'], ['8'], ['9'], ['×', 'op'], ['4'], ['5'], ['6'], ['−', 'op'], ['1'], ['2'], ['3'], ['+', 'op'], ['0', 'wide'], ['.'], ['=', 'eq']];
+  function show() { $('val').textContent = cur; $('expr').textContent = acc === null ? '' : fmt(acc) + ' ' + (op || ''); }
+  function fmt(n) { return String(parseFloat(Number(n).toPrecision(12))); }
+  function run() {
+    if (op === null || acc === null) return;
+    var a = acc, b = parseFloat(cur), r = b;
+    if (op === '+') r = a + b; else if (op === '−') r = a - b; else if (op === '×') r = a * b;
+    else if (op === '÷') r = b === 0 ? NaN : a / b;
+    cur = isFinite(r) ? fmt(r) : 'Error'; acc = null; op = null; fresh = true;
+  }
+  function press(k) {
+    if (cur === 'Error' && k !== 'C') return;
+    if (/^[0-9]$/.test(k)) { cur = fresh || cur === '0' ? k : cur + k; fresh = false; }
+    else if (k === '.') { if (fresh) { cur = '0.'; fresh = false; } else if (cur.indexOf('.') < 0) cur += '.'; }
+    else if (k === 'C') { cur = '0'; acc = null; op = null; fresh = true; }
+    else if (k === '⌫') { if (!fresh) { cur = cur.length > 1 ? cur.slice(0, -1) : '0'; } }
+    else if (k === '%') { cur = fmt(parseFloat(cur) / 100); fresh = true; }
+    else if (k === '=') { run(); }
+    else { if (op !== null && !fresh) run(); if (cur !== 'Error') { acc = parseFloat(cur); op = k; fresh = true; } }
+    show();
+  }
+  KEYS.forEach(function (k) {
+    var b = el('button', k[1] || '', k[0]); b.addEventListener('click', function () { press(k[0]); });
+    $('keys').appendChild(b);
+  });
+  show();
+})();
+
+// to-do, saved by the browser
+var todos = [];
+function saveTodos() { send({ cmd: 'kv_set', text: 'todos', value: JSON.stringify(todos) }); }
+function drawTodos() {
+  var box = $('todos'); box.textContent = '';
+  if (!todos.length) { box.appendChild(el('div', 'none', 'Nothing to do.')); return; }
+  todos.forEach(function (t, i) {
+    var row = el('div', 'todo' + (t.d ? ' done' : ''));
+    var c = document.createElement('input'); c.type = 'checkbox'; c.checked = !!t.d;
+    c.addEventListener('change', function () { t.d = c.checked; saveTodos(); drawTodos(); });
+    row.appendChild(c); row.appendChild(el('span', 'tt', t.t));
+    row.appendChild(xButton('Delete', function () { todos.splice(i, 1); saveTodos(); drawTodos(); }));
+    box.appendChild(row);
+  });
+}
+$('addform').addEventListener('submit', function (e) {
+  e.preventDefault();
+  var v = $('todo').value.trim();
+  if (!v || todos.length >= 100) return;
+  todos.push({ t: v.slice(0, 80), d: false }); $('todo').value = ''; saveTodos(); drawTodos();
+});
+
+window.render = function (d) {
+  var raw = d.kv && d.kv.todos, list = [];
+  try { list = JSON.parse(raw || '[]'); } catch (e) {}
+  todos = Array.isArray(list) ? list.filter(function (t) { return t && typeof t.t === 'string'; }) : [];
+  drawTodos();
+  var bm = $('bms'); bm.textContent = '';
+  d.bookmarks.slice(0, 10).forEach(function (b) { bm.appendChild(tile(b.title, b.url, avatar(b.title, b.url))); });
+  $('bmcard').hidden = !d.bookmarks.length;
+};
+</script>
+</body>
+</html>

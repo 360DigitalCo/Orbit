@@ -7,6 +7,7 @@ Orbit is made by 360Digital, Co. It also bundles the work of other people. Each 
 | Work | Author | Licence | Where it is used |
 |---|---|---|---|
 | UI templates: ripple button, loading, dropdown, confirmation, docs. [github.com/360DigitalCo/360](https://github.com/360DigitalCo/360), commit `ef186e8` | 360Digital, Co. | GNU AGPL v3.0 | Windows builds only: toolbar ripple buttons, page loading bar, menu, Clear browsing data dialog, the credits page. Copied files are in `src/skins/windows/` with a header naming the source. |
+| New tab page template (`new-tab.html`), same repository and commit | 360Digital, Co. | GNU AGPL v3.0 | All platforms: `orbit://newtab`. Layout, cards, clock, calculator and to-do ideas, reworked with SVG icons and no network requests (`src/pages/newtab.html`). |
 | Didact Gothic font | Daniel Johnson and The Didact Gothic Project Authors, Copyright 2016 | SIL Open Font License 1.1 (`src/skins/windows/OFL.txt`) | Windows builds only: the interface font. Bundled unmodified. |
 
 The names "360", "360Digital" and "360Digital, Co.", and the 360 logos, icons and branding, belong to 360Digital, Co. and are not licensed under the AGPL. The source does not include any 360 logo.
