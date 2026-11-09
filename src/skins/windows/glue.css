@@ -1,0 +1,54 @@
+/*
+ * Orbit's own glue for the 360 template styles on Windows builds.
+ * This file is part of Orbit (AGPL-3.0). It maps Orbit's colours onto the
+ * variable names the 360 templates expect and adjusts sizes for a toolbar.
+ */
+
+:root {
+  /* names used by the 360 dropdown template */
+  --text: #f8fafc;
+  --line: rgba(248, 250, 252, 0.13);
+  --line-hover: rgba(248, 250, 252, 0.25);
+  --panel-hover: #182131;
+  --ease: cubic-bezier(0.25, 1, 0.5, 1);
+  /* names used by the 360 confirmation and loading templates */
+  --bg: var(--paper);
+  --txt: var(--ink);
+  --mut: var(--ink-soft);
+  --br: var(--tab-line);
+  --a: var(--accent);
+  --a2: var(--accent);
+}
+
+html, body, button, input {
+  font-family: "Didact Gothic", system-ui, "Segoe UI", sans-serif;
+}
+
+/* ripple buttons in the toolbar */
+.nb.c-ripple-btn, #newtab.c-ripple-btn {
+  --btn-color-primary: var(--ink-soft);
+  --btn-color-hover-bg: var(--ink);
+  --btn-color-hover-text: var(--paper);
+  --btn-ripple-color: rgba(127, 127, 127, 0.35);
+  --btn-transition-speed: 0.35s;
+  padding: 0;
+  font-size: inherit;
+  letter-spacing: normal;
+  border-color: transparent;
+  border-radius: 3px;
+}
+.nb.c-ripple-btn { width: 30px; height: 30px; }
+#newtab.c-ripple-btn { width: 26px; height: 26px; }
+.nb.c-ripple-btn:hover, #newtab.c-ripple-btn:hover {
+  border-color: transparent;
+  background: transparent;
+}
+
+/* page loading indicator, from the 360 loading template */
+#loadbar.on { display: block; }
+#loadbar .loading-progress {
+  width: 100%;
+  margin: 0;
+  border-radius: 0;
+  background: transparent;
+}

@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Credits | Orbit</title>
+  <style>/*__CSS__*/</style>
+</head>
+<body>
+  <div class="wrapper">
+    <aside class="sidebar">
+      <div class="logo">Orbit<span>.</span></div>
+      <nav>
+        <a href="#overview" class="active">Overview</a>
+        <a href="#interface">Interface</a>
+        <a href="#blocking">Blocking and filters</a>
+        <a href="#libraries">Libraries</a>
+        <a href="#licence">Licence</a>
+      </nav>
+    </aside>
+
+    <main>
+      <h1>Credits</h1>
+      <p class="subtitle">Orbit is a small browser. Most of what makes it useful was made by other people, and this page names them.</p>
+
+      <section id="overview">
+        <h2>Overview</h2>
+        <p>
+          Orbit bundles open-source work instead of asking you to install it separately. Each project
+          below keeps its own licence and its own authors. Nothing here is endorsed by them, and any
+          mistakes in how Orbit uses their work are Orbit's.
+        </p>
+      </section>
+
+      <section id="interface">
+        <h2>Interface</h2>
+        <h3>360 templates</h3>
+        <p>
+          On Windows, Orbit's ripple buttons, page loading bar, menu, confirmation dialog and this
+          page use the UI templates from the
+          <a href="https://github.com/360DigitalCo/360" target="_blank" rel="noopener">360 project</a>
+          by 360Digital, Co. They are copied from that project's <span class="inline-code">.templates</span>
+          folder with their copyright notices kept. 360 is licensed under the GNU Affero General Public
+          License v3.0.
+        </p>
+        <div class="note">
+          <strong>Trademarks</strong>
+          <p>
+            The names 360 and 360Digital, and the 360 logos and branding, belong to 360Digital, Co. and
+            are not covered by the AGPL. Orbit uses the name only to say where things came from and to
+            link to the 360 website.
+          </p>
+        </div>
+        <h3>Didact Gothic</h3>
+        <p>
+          On Windows, Orbit's interface is set in Didact Gothic, designed by Daniel Johnson
+          (<a href="http://danieljohnson.name" target="_blank" rel="noopener">danieljohnson.name</a>).
+          Copyright 2016 The Didact Gothic Project Authors. Used under the SIL Open Font License,
+          Version 1.1, which is shipped with the source as <span class="inline-code">src/skins/windows/OFL.txt</span>.
+        </p>
+      </section>
+
+      <section id="blocking">
+        <h2>Blocking and filters</h2>
+        <p>
+          Ad and tracker blocking, element hiding, cookie-banner hiding and link cleaning are built
+          from these open-source lists. Orbit reads host rules and plain element-hiding rules from
+          them. It does not run uBlock Origin itself, so it is not a replacement for that extension.
+        </p>
+        <table>
+          <tr>
+            <th>List</th>
+            <th>Licence</th>
+            <th>Source</th>
+            <th>Used for</th>
+          </tr>
+          <!--__LISTS__-->
+        </table>
+        <p class="muted">
+          Thank you to Raymond Hill (gorhill) and everyone who contributes to uBlock Origin and its
+          filter lists, to the EasyList authors and volunteers who keep those lists current, and to
+          Kevin Röbert and the ClearURLs contributors.
+        </p>
+      </section>
+
+      <section id="libraries">
+        <h2>Libraries</h2>
+        <ul>
+          <li><strong>wry</strong>, the web view layer, by the Tauri Programme within The Commons Conservancy and contributors (Apache-2.0 or MIT).</li>
+          <li><strong>winit</strong>, windowing, by the winit contributors (Apache-2.0).</li>
+          <li><strong>gtk-rs</strong>, GTK bindings used on Linux, by the gtk-rs contributors (MIT).</li>
+          <li><strong>serde</strong>, <strong>serde_json</strong>, <strong>url</strong>, <strong>directories</strong> and <strong>base64</strong>, by their authors (MIT or Apache-2.0).</li>
+        </ul>
+        <p>
+          Pages are drawn by the web engine that comes with your system: WebView2 on Windows and WebKit
+          on macOS and Linux.
+        </p>
+      </section>
+
+      <section id="licence">
+        <h2>Licence</h2>
+        <p>
+          Orbit is free software under the GNU Affero General Public License v3.0 only. You may copy,
+          modify and redistribute it under those terms. If you distribute a build, or run a modified
+          version for others over a network, you must make the corresponding source code available.
+        </p>
+      </section>
+
+      <footer>Orbit</footer>
+    </main>
+  </div>
+
+  <script>
+    var links = [].slice.call(document.querySelectorAll(".sidebar a[href^='#']"));
+    var sections = [].slice.call(document.querySelectorAll("main section[id]"));
+    if ("IntersectionObserver" in window) {
+      var observer = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (!entry.isIntersecting) return;
+          links.forEach(function (link) {
+            link.classList.toggle("active", link.getAttribute("href") === "#" + entry.target.id);
+          });
+        });
+      }, { rootMargin: "-18% 0px -70% 0px" });
+      sections.forEach(function (s) { observer.observe(s); });
+    }
+  </script>
+</body>
+</html>

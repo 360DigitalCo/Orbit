@@ -1,0 +1,38 @@
+/*
+ * Source: 360 UI templates, https://github.com/360DigitalCo/360 (.templates/loadingTemplate.html), commit ef186e871d79e966c73ab8bc494fa615a398cc65
+ * Copyright (c) 2026 360Digital, Co. Licensed under the GNU Affero General Public License v3.0.
+ * Copied unmodified (selected parts only). Used by Orbit on Windows builds only.
+ */
+
+.loading-progress {
+      width: 110px;
+      height: 3px;
+      margin-top: 2px;
+      overflow: hidden;
+      border-radius: 999px;
+      background: var(--br);
+    }
+
+.loading-progress::after {
+      content: "";
+      display: block;
+      width: 42%;
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--a), var(--a2));
+      animation: loadingProgress 1.15s ease-in-out infinite;
+    }
+
+@keyframes loadingProgress {
+      0% {
+        transform: translateX(-120%);
+      }
+
+      50% {
+        transform: translateX(135%);
+      }
+
+      100% {
+        transform: translateX(300%);
+      }
+    }

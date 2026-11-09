@@ -1,0 +1,26 @@
+[package]
+name = "orbit"
+version = "0.1.0"
+edition = "2021"
+description = "Orbit: a small web browser with no telemetry, no sponsored content and no built-in assistant"
+license = "AGPL-3.0-only"
+
+[dependencies]
+wry = "0.57"
+winit = "0.30"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+url = "2"
+directories = "5"
+
+[target.'cfg(windows)'.dependencies]
+base64 = "0.22"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+gtk = "0.18"
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
+opt-level = 3

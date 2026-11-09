@@ -1,0 +1,38 @@
+# Credits
+
+Orbit bundles the work of other people. Each project keeps its own authors and its own licence. None of them endorse Orbit. The same information is shown inside Orbit at `orbit://credits` (menu, then Credits).
+
+## Interface
+
+| Work | Author | Licence | Where it is used |
+|---|---|---|---|
+| UI templates: ripple button, loading, dropdown, confirmation, docs. [github.com/360DigitalCo/360](https://github.com/360DigitalCo/360), commit `ef186e8` | 360Digital, Co. | GNU AGPL v3.0 | Windows builds only: toolbar ripple buttons, page loading bar, menu, Clear browsing data dialog, the credits page. Copied files are in `src/skins/windows/` with a header naming the source. |
+| Didact Gothic font | Daniel Johnson and The Didact Gothic Project Authors, Copyright 2016 | SIL Open Font License 1.1 (`src/skins/windows/OFL.txt`) | Windows builds only: the interface font. Bundled unmodified. |
+
+The names "360", "360Digital" and "360Digital, Co.", and the 360 logos, icons and branding, are not licensed under the AGPL. Orbit uses the name only for accurate attribution and to link to the 360 website. Orbit does not include any 360 logo.
+
+## Blocking, hiding and link cleaning
+
+| List | Authors | Licence | Used for |
+|---|---|---|---|
+| EasyList and EasyPrivacy. [easylist.to](https://easylist.to/), commit `5329a5d` | The EasyList authors | Your choice of GNU GPL v3 or later, or CC BY-SA 3.0 or later ([licence page](https://easylist.to/pages/licence.html)) | Ad and tracker hosts, element hiding |
+| EasyList Cookie List (same repository) | The EasyList authors | As above | Cookie and consent banner hiding |
+| uBlock filters, from [uAssets](https://github.com/uBlockOrigin/uAssets), commit `6375a4e` | Raymond Hill (gorhill) and the uBlock Origin contributors | GNU GPL v3.0 | Ad, tracker, badware and cookie-notice rules, plus exceptions that prevent breakage |
+| [ClearURLs rules](https://github.com/ClearURLs/Rules), commit `c080ff4` | Kevin Röbert and the ClearURLs contributors | GNU LGPL v3.0 | Removing tracking parameters from links and addresses (`src/filters/clearurls.json`, unmodified) |
+
+Orbit reads host rules and plain element-hiding rules from these lists. It does not run uBlock Origin, and it does not run any script or scriptlet that comes from a list.
+
+Commit hashes are the versions used for the data currently in `src/filters/`. They are regenerated, along with `src/filters/sources.json`, by `tools/build_filters.py`.
+
+## Libraries
+
+- [wry](https://github.com/tauri-apps/wry), the web view layer. Tauri Programme within The Commons Conservancy and contributors. Apache-2.0 or MIT.
+- [winit](https://github.com/rust-windowing/winit), windowing. The winit contributors. Apache-2.0.
+- [gtk-rs](https://gtk-rs.org/), GTK bindings on Linux. The gtk-rs contributors. MIT.
+- serde, serde_json, url, directories and base64, by their authors. MIT or Apache-2.0.
+
+Pages are drawn by the web engine that ships with the operating system: WebView2 on Windows, WebKit on macOS and Linux.
+
+## Licence of Orbit
+
+Orbit is licensed under the GNU Affero General Public License v3.0 only (see `LICENSE`). This is required because Orbit includes AGPL-licensed templates from the 360 project, and it is compatible with the GPL-3.0 and LGPL-3.0 material above. If you distribute a build, or run a modified version for others over a network, you must offer the corresponding source code.

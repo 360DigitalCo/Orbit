@@ -1,0 +1,87 @@
+/*
+ * Source: 360 UI templates, https://github.com/360DigitalCo/360 (.templates/buttonTemplate.html), commit ef186e871d79e966c73ab8bc494fa615a398cc65
+ * Copyright (c) 2026 360Digital, Co. Licensed under the GNU Affero General Public License v3.0.
+ * Copied unmodified (selected parts only). Used by Orbit on Windows builds only.
+ */
+
+.c-ripple-btn {
+      --btn-color-primary: #f8fafc;       
+      --btn-color-hover-bg: #f8fafc;      
+      --btn-color-hover-text: #0b0f19;    
+      --btn-ripple-color: rgba(255, 255, 255, 0.35);
+      --btn-transition-curve: cubic-bezier(0.25, 1, 0.5, 1); 
+      --btn-transition-speed: 0.45s;
+
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px 32px;
+      font-size: 16px;
+      font-weight: 500;
+      letter-spacing: -0.01em;
+      color: var(--btn-color-primary);
+      background-color: transparent;
+      border: 1px solid rgba(248, 250, 252, 0.3); 
+      border-radius: 6px; 
+      cursor: pointer;
+      overflow: hidden; 
+      outline: none;
+      -webkit-tap-highlight-color: transparent;
+      
+      
+      transform: translateZ(0);
+      will-change: transform, color;
+      transition: 
+        color var(--btn-transition-speed) var(--btn-transition-curve),
+        border-color var(--btn-transition-speed) var(--btn-transition-curve),
+        transform 0.15s var(--btn-transition-curve);
+    }
+
+.c-ripple-btn::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-color: var(--btn-color-hover-bg);
+      z-index: -1; 
+      top: 100%; 
+      will-change: top;
+    }
+
+.c-ripple-btn:hover {
+      color: var(--btn-color-hover-text);
+      border-color: var(--btn-color-hover-bg);
+    }
+
+.c-ripple-btn:hover::before {
+      top: 0;
+      transition: top var(--btn-transition-speed) var(--btn-transition-curve);
+    }
+
+.c-ripple-btn.is-sliding-away::before {
+      top: -100%;
+      transition: top var(--btn-transition-speed) var(--btn-transition-curve);
+    }
+
+.c-ripple-btn:active {
+      transform: scale(0.98) translateZ(0);
+    }
+
+.c-ripple-btn__ripple {
+      position: absolute;
+      background: var(--btn-ripple-color);
+      border-radius: 50%;
+      transform: translate(-50%, -50%) scale(0);
+      animation: rippleBurst 1.2s cubic-bezier(0.1, 0.8, 0.3, 1) forwards;
+      pointer-events: none; 
+      z-index: 2;
+    }
+
+@keyframes rippleBurst {
+      to {
+        transform: translate(-50%, -50%) scale(2.3);
+        opacity: 0;
+      }
+    }

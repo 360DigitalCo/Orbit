@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Orbit</title>
+<style>
+  :root {
+    --strip: #d8d3c8;
+    --tab: #cbc5b8;
+    --tab-line: #b5ae9f;
+    --paper: #f4f1ea;
+    --field: #fffdf8;
+    --ink: #1f1d1a;
+    --ink-soft: #5a554b;
+    --ink-faint: #8a8478;
+    --accent: #b4442a;
+    --hover: rgba(0, 0, 0, 0.08);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --strip: #25231f;
+      --tab: #2f2c27;
+      --tab-line: #46423a;
+      --paper: #35322c;
+      --field: #1f1d1a;
+      --ink: #ece8df;
+      --ink-soft: #b9b3a6;
+      --ink-faint: #8a8478;
+      --accent: #e0694a;
+      --hover: rgba(255, 255, 255, 0.09);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; height: 100%; overflow: hidden;
+    background: var(--strip); color: var(--ink);
+    font: 13px system-ui, -apple-system, "Segoe UI", sans-serif;
+    -webkit-user-select: none; user-select: none; cursor: default;
+  }
+  #chrome { position: relative; height: 78px; }
+  #tabs { height: 36px; display: flex; align-items: flex-end; gap: 2px; padding: 0 8px 0 6px; }
+  #mark { width: 28px; height: 30px; display: flex; align-items: center; justify-content: center; flex: none; }
+  #mark svg { width: 18px; height: 18px; }
+  .tab {
+    flex: 0 1 210px; min-width: 56px; height: 30px; padding: 0 6px 0 12px;
+    display: flex; align-items: center; gap: 6px;
+    background: var(--tab); color: var(--ink-soft);
+    border: 1px solid var(--tab-line); border-bottom: none; border-radius: 4px 4px 0 0;
+  }
+  .tab:hover { background: var(--paper); }
+  .tab.active { background: var(--paper); color: var(--ink); height: 31px; margin-bottom: -1px; position: relative; z-index: 1; }
+  .tab .t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tab.asleep .t { color: var(--ink-faint); font-style: italic; }
+  .tab .x { width: 18px; height: 18px; padding: 0; border: 0; border-radius: 3px; background: none; color: inherit; display: flex; align-items: center; justify-content: center; flex: none; }
+  .tab .x:hover, button.nb:hover { background: var(--hover); }
+  svg.i { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  #newtab { width: 26px; height: 26px; margin: 0 0 2px 2px; border: 0; border-radius: 3px; background: none; color: var(--ink-soft); display: flex; align-items: center; justify-content: center; flex: none; }
+  #newtab:hover { background: var(--hover); }
+  #bar { height: 42px; display: flex; align-items: center; gap: 2px; padding: 0 8px; background: var(--paper); border-top: 1px solid var(--tab-line); border-bottom: 1px solid var(--tab-line); }
+  button.nb { width: 30px; height: 30px; border: 0; border-radius: 3px; background: none; color: var(--ink-soft); display: flex; align-items: center; justify-content: center; flex: none; }
+  button.nb svg.i { width: 16px; height: 16px; }
+  #addr { flex: 1; min-width: 0; height: 28px; margin: 0 6px; padding: 0 10px; border: 1px solid var(--tab-line); border-radius: 3px; background: var(--field); color: var(--ink); font: inherit; outline: none; -webkit-user-select: text; user-select: text; cursor: text; }
+  #addr:focus { border-color: var(--accent); }
+
+  /* loading bar: only shown by the Windows skin */
+  #loadbar { display: none; position: absolute; left: 0; right: 0; top: 75px; height: 3px; pointer-events: none; }
+
+  /* overlay (menu and confirmation) */
+  #scrim { display: none; position: fixed; top: 78px; left: 0; right: 0; bottom: 0; background: rgba(0, 0, 0, 0.16); }
+  body.overlay #scrim { display: block; }
+  #menuwrap { position: absolute; top: 78px; right: 8px; width: 268px; height: 0; z-index: 5; }
+  .c-dropdown { position: relative; }
+  .c-dropdown__menu {
+    position: absolute; top: calc(100% + 8px); left: 0; right: 0;
+    max-height: calc(100vh - 100px); overflow: auto; padding: 5px;
+    border: 1px solid var(--tab-line); border-radius: 4px; background: var(--paper);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+    opacity: 0; visibility: hidden;
+  }
+  .c-dropdown[data-open="true"] .c-dropdown__menu { opacity: 1; visibility: visible; }
+  .c-dropdown__item {
+    display: block; width: 100%; padding: 8px 10px; border: 0; border-radius: 3px;
+    background: none; color: var(--ink); font: inherit; text-align: left; cursor: default;
+  }
+  .c-dropdown__item:hover, .c-dropdown__item:focus-visible { background: var(--hover); outline: none; }
+  .menu-label { padding: 8px 10px 4px; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-faint); }
+  .menu-sep { height: 1px; margin: 5px 4px; background: var(--tab-line); }
+
+  .confirm-modal {
+    position: fixed; inset: 0; z-index: 10000; display: flex; align-items: center; justify-content: center;
+    padding: 20px; background: rgba(0, 0, 0, 0.45); opacity: 0; visibility: hidden; pointer-events: none;
+  }
+  .confirm-modal.open { opacity: 1; visibility: visible; pointer-events: auto; }
+  .confirm-box { width: min(100%, 340px); padding: 18px; background: var(--paper); border: 1px solid var(--tab-line); border-radius: 4px; text-align: center; }
+  .confirm-title { margin-bottom: 8px; font-size: 15px; font-weight: 600; }
+  .confirm-message { margin-bottom: 14px; color: var(--ink-soft); line-height: 1.5; }
+  .confirm-type-label { display: block; margin-bottom: 6px; text-align: left; font-size: 12px; color: var(--ink-soft); }
+  .confirm-required { font-family: ui-monospace, Consolas, monospace; font-weight: 700; color: var(--ink); }
+  .confirm-input { width: 100%; height: 30px; padding: 0 10px; border: 1px solid var(--tab-line); border-radius: 3px; background: var(--field); color: var(--ink); font: inherit; outline: none; -webkit-user-select: text; user-select: text; cursor: text; }
+  .confirm-input:focus { border-color: var(--accent); }
+  .confirm-input.valid { border-color: #3d8b5a; }
+  .confirm-hint { min-height: 16px; margin-top: 6px; text-align: left; font-size: 11px; color: var(--ink-faint); }
+  .confirm-actions { display: flex; justify-content: center; gap: 10px; margin-top: 12px; }
+  .confirm-button { padding: 7px 14px; border: 1px solid var(--tab-line); border-radius: 3px; background: none; color: var(--ink); font: inherit; }
+  .confirm-button:hover { background: var(--hover); }
+  .confirm-button.danger { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .confirm-button.danger:disabled { opacity: 0.4; }
+</style>
+<style id="skin">/*__SKIN_CSS__*/</style>
+</head>
+<body>
+<div id="chrome">
+  <div id="tabs">
+    <div id="mark" title="Orbit">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="#b4442a" stroke-width="2.4"/><circle cx="19" cy="6.5" r="2.7" fill="#b4442a"/></svg>
+    </div>
+    <div id="strip" style="display:contents"></div>
+    <button id="newtab" title="New tab"><svg class="i" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></svg></button>
+  </div>
+  <div id="bar">
+    <button class="nb" id="back" title="Back"><svg class="i" viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg></button>
+    <button class="nb" id="fwd" title="Forward"><svg class="i" viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></button>
+    <button class="nb" id="reload" title="Reload"><svg class="i" viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.8-3.8"/><path d="M13 2.5v3h-3"/></svg></button>
+    <button class="nb" id="home" title="Home"><svg class="i" viewBox="0 0 16 16"><path d="M2.5 8 8 3l5.5 5M4 7v6h8V7"/></svg></button>
+    <input id="addr" type="text" spellcheck="false" autocomplete="off" placeholder="Search or enter address">
+    <button class="nb" id="menu" title="Menu" aria-haspopup="menu"><svg class="i" viewBox="0 0 16 16"><circle cx="8" cy="3.5" r="1.25" fill="currentColor" stroke="none"/><circle cx="8" cy="8" r="1.25" fill="currentColor" stroke="none"/><circle cx="8" cy="12.5" r="1.25" fill="currentColor" stroke="none"/></svg></button>
+  </div>
+  <div id="loadbar" aria-hidden="true"><div class="loading-progress"></div></div>
+</div>
+
+<div id="scrim"></div>
+
+<div id="menuwrap">
+  <div class="c-dropdown" id="dropdown" data-open="false">
+    <div class="c-dropdown__menu" role="menu" aria-label="Orbit menu">
+      <div class="menu-label">360</div>
+      <button class="c-dropdown__item" role="menuitem" data-open="https://360-search.com/">Search</button>
+      <button class="c-dropdown__item" role="menuitem" data-open="https://360-search.com/news">News</button>
+      <button class="c-dropdown__item" role="menuitem" data-open="https://360-search.com/weather">Weather</button>
+      <button class="c-dropdown__item" role="menuitem" data-open="https://360-search.com/stocks">Stocks</button>
+      <button class="c-dropdown__item" role="menuitem" data-open="https://360-search.com/translator">Translator</button>
+      <button class="c-dropdown__item" role="menuitem" data-open="https://360-search.com/url-shortener">URL shortener</button>
+      <button class="c-dropdown__item" role="menuitem" data-open="https://360-search.com/games">Games</button>
+      <button class="c-dropdown__item" role="menuitem" data-open="https://360-search.com/chat">Chat</button>
+      <button class="c-dropdown__item" role="menuitem" data-open="https://360-search.com/ai">AI</button>
+      <button class="c-dropdown__item" role="menuitem" data-open="https://360-search.com/apps">All apps</button>
+      <div class="menu-sep"></div>
+      <button class="c-dropdown__item" role="menuitem" data-cmd="newtab">New tab</button>
+      <button class="c-dropdown__item" role="menuitem" data-cmd="clear">Clear browsing data…</button>
+      <button class="c-dropdown__item" role="menuitem" data-open="orbit://credits">Credits</button>
+      <button class="c-dropdown__item" role="menuitem" data-cmd="quit">Quit Orbit</button>
+    </div>
+  </div>
+</div>
+
+<div class="confirm-modal" id="confirmModal" aria-hidden="true">
+  <div class="confirm-box" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmMessage">
+    <div class="confirm-title" id="confirmTitle">Clear browsing data?</div>
+    <div class="confirm-message" id="confirmMessage">This removes cookies, cache and site data for every tab, and signs you out of sites. Open tabs stay open.</div>
+    <label class="confirm-type-label" for="confirmInput">Type <span class="confirm-required" id="confirmRequired">CLEAR</span> to confirm.</label>
+    <input class="confirm-input" id="confirmInput" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="CLEAR">
+    <div class="confirm-hint" id="confirmHint">Enter the exact text shown above.</div>
+    <div class="confirm-actions">
+      <button class="confirm-button" id="confirmCancel" type="button">Cancel</button>
+      <button class="confirm-button danger" id="confirmAccept" type="button" disabled>Clear data</button>
+    </div>
+  </div>
+</div>
+
+<script>/*__SKIN_JS__*/</script>
+<script>
+(function () {
+  var state = { tabs: [] };
+  var strip = document.getElementById('strip');
+  var addr = document.getElementById('addr');
+  var dropdown = document.getElementById('dropdown');
+  var loadbar = document.getElementById('loadbar');
+  var modal = document.getElementById('confirmModal');
+  var cInput = document.getElementById('confirmInput');
+  var cAccept = document.getElementById('confirmAccept');
+  var REQUIRED = 'CLEAR';
+  var overlay = false;
+
+  function send(o) { try { window.ipc.postMessage(JSON.stringify(o)); } catch (e) {} }
+  function active() { return state.tabs.filter(function (t) { return t.active; })[0]; }
+
+  function xIcon() {
+    var s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    s.setAttribute('class', 'i'); s.setAttribute('viewBox', '0 0 16 16');
+    var p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    p.setAttribute('d', 'M4.5 4.5l7 7M11.5 4.5l-7 7');
+    s.appendChild(p);
+    return s;
+  }
+
+  function render() {
+    strip.textContent = '';
+    state.tabs.forEach(function (t) {
+      var el = document.createElement('div');
+      el.className = 'tab' + (t.active ? ' active' : '') + (t.asleep ? ' asleep' : '');
+      el.title = t.title;
+      var label = document.createElement('span');
+      label.className = 't';
+      label.textContent = t.title;
+      var x = document.createElement('button');
+      x.className = 'x'; x.title = 'Close tab';
+      x.appendChild(xIcon());
+      x.addEventListener('click', function (e) { e.stopPropagation(); send({ cmd: 'closetab', id: t.id }); });
+      el.appendChild(label); el.appendChild(x);
+      el.addEventListener('mousedown', function (e) { if (e.button === 0) send({ cmd: 'switch', id: t.id }); });
+      el.addEventListener('auxclick', function (e) { if (e.button === 1) send({ cmd: 'closetab', id: t.id }); });
+      strip.appendChild(el);
+    });
+    var a = active();
+    if (a && document.activeElement !== addr) addr.value = a.url === 'about:blank' ? '' : a.url;
+    loadbar.classList.toggle('on', !!(a && a.loading));
+  }
+
+  function setOverlay(on) {
+    if (overlay === on) return;
+    overlay = on;
+    document.body.classList.toggle('overlay', on);
+    send({ cmd: 'overlay', open: on });
+  }
+
+  function hideConfirm() {
+    modal.classList.remove('open');
+    modal.setAttribute('aria-hidden', 'true');
+    cInput.value = '';
+    cInput.classList.remove('valid');
+    cAccept.disabled = true;
+  }
+
+  function closeAll() {
+    dropdown.dataset.open = 'false';
+    hideConfirm();
+    setOverlay(false);
+  }
+
+  function openMenu() {
+    setOverlay(true);
+    dropdown.dataset.open = 'true';
+  }
+
+  function showConfirm() {
+    dropdown.dataset.open = 'false';
+    cInput.value = '';
+    cAccept.disabled = true;
+    modal.classList.add('open');
+    modal.setAttribute('aria-hidden', 'false');
+    setTimeout(function () { cInput.focus(); }, 0);
+  }
+
+  window.orbit = {
+    set: function (s) { state = s; render(); },
+    focusAddr: function () { addr.focus(); addr.select(); }
+  };
+
+  document.getElementById('newtab').addEventListener('click', function () { send({ cmd: 'newtab' }); });
+  document.getElementById('back').addEventListener('click', function () { send({ cmd: 'back' }); });
+  document.getElementById('fwd').addEventListener('click', function () { send({ cmd: 'forward' }); });
+  document.getElementById('reload').addEventListener('click', function () { send({ cmd: 'reload' }); });
+  document.getElementById('home').addEventListener('click', function () { send({ cmd: 'home' }); });
+  document.getElementById('menu').addEventListener('click', function () {
+    if (overlay) closeAll(); else openMenu();
+  });
+  document.getElementById('scrim').addEventListener('mousedown', closeAll);
+
+  Array.prototype.forEach.call(document.querySelectorAll('.c-dropdown__item'), function (item) {
+    item.addEventListener('click', function () {
+      var url = item.getAttribute('data-open');
+      var cmd = item.getAttribute('data-cmd');
+      if (url) { closeAll(); send({ cmd: 'open', text: url }); }
+      else if (cmd === 'newtab') { closeAll(); send({ cmd: 'newtab' }); }
+      else if (cmd === 'clear') { showConfirm(); }
+      else if (cmd === 'quit') { send({ cmd: 'quit' }); }
+    });
+  });
+
+  cInput.addEventListener('input', function () {
+    var ok = cInput.value === REQUIRED;
+    cAccept.disabled = !ok;
+    cInput.classList.toggle('valid', ok);
+  });
+  cInput.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && !cAccept.disabled) { e.preventDefault(); cAccept.click(); }
+  });
+  document.getElementById('confirmCancel').addEventListener('click', closeAll);
+  cAccept.addEventListener('click', function () {
+    if (cAccept.disabled) return;
+    closeAll();
+    send({ cmd: 'clear_data' });
+  });
+
+  addr.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { send({ cmd: 'go', text: addr.value }); addr.blur(); }
+    else if (e.key === 'Escape') { addr.blur(); render(); }
+  });
+  addr.addEventListener('focus', function () { addr.select(); });
+  addr.addEventListener('blur', render);
+
+  window.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && overlay) { e.preventDefault(); closeAll(); return; }
+    var mod = e.ctrlKey || e.metaKey;
+    if (mod && !e.shiftKey && !e.altKey) {
+      if (e.key === 't') { e.preventDefault(); send({ cmd: 'newtab' }); }
+      else if (e.key === 'w') { e.preventDefault(); var a = active(); if (a) send({ cmd: 'closetab', id: a.id }); }
+      else if (e.key === 'l') { e.preventDefault(); window.orbit.focusAddr(); }
+      else if (e.key === 'r') { e.preventDefault(); send({ cmd: 'reload' }); }
+    } else if (e.altKey && !mod) {
+      if (e.key === 'ArrowLeft') { e.preventDefault(); send({ cmd: 'back' }); }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); send({ cmd: 'forward' }); }
+    }
+  });
+
+  ['dragover', 'drop'].forEach(function (n) {
+    window.addEventListener(n, function (e) { e.preventDefault(); });
+  });
+  document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+
+  document.addEventListener('DOMContentLoaded', function () { send({ cmd: 'ready' }); });
+})();
+</script>
+</body>
+</html>
