@@ -16,6 +16,7 @@ use std::{
     time::{Duration, Instant},
 };
 
+mod gamesrv;
 mod store;
 mod userscripts;
 
@@ -206,6 +207,10 @@ fn load_settings() -> Settings {
             }
         }
     }
+    // Early versions wrote the 360 website as the homepage. The new tab page is the default now.
+    if s.homepage.trim_end_matches('/') == "https://360-search.com" {
+        s.homepage = Settings::default().homepage;
+    }
     if !s.search_url.contains("%s") {
         eprintln!("orbit: search_url has no %s placeholder; using the default");
         s.search_url = Settings::default().search_url;
@@ -297,7 +302,8 @@ fn push_site_css(host: &str, map: &HashMap<&'static str, Vec<&'static str>>, out
 /// 360's own pages keep their own interface; element hiding is not applied there.
 fn is_360_site(host: &str) -> bool {
     let h = host.to_ascii_lowercase();
-    h == "360-search.com" || h.ends_with(".360-search.com")
+    // 127.0.0.1 is Orbit's own games server.
+    h == "360-search.com" || h.ends_with(".360-search.com") || h == "127.0.0.1"
 }
 
 /// Script that adds this site's element-hiding rules to the page.
@@ -473,8 +479,15 @@ fn ui_html() -> String {
 // URL handling
 // ---------------------------------------------------------------------------
 
+/// Pages Orbit draws itself. `orbit://games/...` is not one of them: those are real
+/// web pages that the built-in games server hands to the web view.
 fn is_internal(url: &str) -> bool {
-    url.starts_with("orbit://")
+    url.starts_with("orbit://") && !gamesrv::is_games_url(url)
+}
+
+/// The address a web view should load for a tab address.
+fn real_url(url: &str) -> String {
+    gamesrv::to_real(url).unwrap_or_else(|| url.to_string())
 }
 
 fn allow_navigation(raw: &str, block_trackers: bool) -> bool {
@@ -502,6 +515,10 @@ fn resolve_input(text: &str, s: &Settings) -> String {
     let t = text.trim();
     if t.is_empty() {
         return s.homepage.clone();
+    }
+    if gamesrv::is_games_url(t) {
+        // keep the part after the scheme as typed, lower-case the scheme and host
+        return format!("orbit://games{}", &t["orbit://games".len()..]);
     }
     if let Some(u) = normalize_internal(t) {
         return u.to_string();
@@ -771,7 +788,7 @@ impl App {
         let p_done = self.proxy.clone();
         let mut builder = WebViewBuilder::new()
             .with_bounds(content_rect(window))
-            .with_url(url)
+            .with_url(real_url(url))
             .with_incognito(self.private)
             .with_initialization_script(self.inject.as_str())
             .with_navigation_handler(move |u| allow_navigation(&u, block))
@@ -850,7 +867,9 @@ impl App {
             .iter()
             .enumerate()
             .map(|(i, t)| {
-                let web = t.url.starts_with("http://") || t.url.starts_with("https://");
+                let web = t.url.starts_with("http://")
+                    || t.url.starts_with("https://")
+                    || gamesrv::is_games_url(&t.url);
                 serde_json::json!({
                     "id": t.id,
                     "title": t.title,
@@ -974,6 +993,7 @@ impl App {
     }
 
     fn open_tab(&mut self, url: &str, focus_addr: bool) {
+        let url = &gamesrv::to_display(url);
         let id = self.next_id;
         self.next_id += 1;
         self.tabs.push(Tab {
@@ -1020,6 +1040,8 @@ impl App {
         };
         // An internal page cannot load a web address, and a web view cannot
         // load an internal page, so either direction rebuilds the view.
+        let url = gamesrv::to_display(url);
+        let url = url.as_str();
         let rebuild = is_internal(&t.url) || is_internal(url);
         t.url = url.to_string();
         if rebuild {
@@ -1029,7 +1051,7 @@ impl App {
             return;
         }
         if let Some(v) = &t.view {
-            let _ = v.load_url(url);
+            let _ = v.load_url(&real_url(url));
         }
         self.push_state();
     }
@@ -1049,7 +1071,10 @@ impl App {
         let Some(t) = self.tabs.get(self.active) else {
             return;
         };
-        if !(t.url.starts_with("http://") || t.url.starts_with("https://")) {
+        if !(t.url.starts_with("http://")
+            || t.url.starts_with("https://")
+            || gamesrv::is_games_url(&t.url))
+        {
             return;
         }
         let (url, title) = (t.url.clone(), t.title.clone());
@@ -1369,7 +1394,12 @@ impl App {
             "private" => open_private_window(),
             "open" => {
                 // Only Orbit's own pages and the 360 site open from the menu.
-                if let Some(u) = normalize_internal(&m.text) {
+                if gamesrv::is_games_url(&m.text) {
+                    self.open_internal(&format!(
+                        "orbit://games{}",
+                        &m.text["orbit://games".len()..]
+                    ));
+                } else if let Some(u) = normalize_internal(&m.text) {
                     self.open_internal(u);
                 } else if m.text.starts_with("https://360-search.com/") {
                     self.open_tab(&m.text, false);
@@ -1583,7 +1613,7 @@ impl ApplicationHandler<UserEvent> for App {
                 let mut record = None;
                 if let Some(t) = self.tabs.iter_mut().find(|t| t.id == id) {
                     if !is_internal(&t.url) {
-                        t.url = url;
+                        t.url = gamesrv::to_display(&url);
                         if !started
                             && (t.url.starts_with("http://") || t.url.starts_with("https://"))
                         {
@@ -1652,6 +1682,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         gtk::init()?;
     }
 
+    gamesrv::start();
     let settings = load_settings();
     let private = std::env::args().any(|a| a == "--private");
     let store = Store::open(private);

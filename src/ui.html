@@ -204,7 +204,7 @@
         <button class="c-dropdown__item" role="menuitem" data-open="https://360-search.com/stocks">Stocks</button>
         <button class="c-dropdown__item" role="menuitem" data-open="https://360-search.com/translator">Translator</button>
         <button class="c-dropdown__item" role="menuitem" data-open="https://360-search.com/url-shortener">URL shortener</button>
-        <button class="c-dropdown__item" role="menuitem" data-open="https://360-search.com/games">Games</button>
+        <button class="c-dropdown__item" role="menuitem" data-open="orbit://games">Games</button>
         <button class="c-dropdown__item" role="menuitem" data-open="https://360-search.com/chat">Chat</button>
         <button class="c-dropdown__item" role="menuitem" data-open="https://360-search.com/ai">AI</button>
         <button class="c-dropdown__item" role="menuitem" data-open="https://360-search.com/apps">All apps</button>
@@ -494,15 +494,16 @@
   window.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && overlay) { e.preventDefault(); closeAll(); return; }
     var mod = e.ctrlKey || e.metaKey;
+      var kk = String(e.key || '').toLowerCase();
     if (mod && !e.shiftKey && !e.altKey) {
-      if (e.key === 't') { e.preventDefault(); send({ cmd: 'newtab' }); }
-      else if (e.key === 'w') { e.preventDefault(); var a = active(); if (a) send({ cmd: 'closetab', id: a.id }); }
-      else if (e.key === 'l') { e.preventDefault(); window.orbit.focusAddr(); }
-      else if (e.key === 'r') { e.preventDefault(); send({ cmd: 'reload' }); }
-      else if (e.key === 'd') { e.preventDefault(); send({ cmd: 'bookmark_toggle' }); }
-      else if (e.key === 'h') { e.preventDefault(); send({ cmd: 'open', text: 'orbit://history' }); }
-      else if (e.key === 'j') { e.preventDefault(); send({ cmd: 'open', text: 'orbit://downloads' }); }
-    } else if (mod && e.shiftKey && !e.altKey && (e.key === 'N' || e.key === 'n')) {
+      if (kk === 't') { e.preventDefault(); send({ cmd: 'newtab' }); }
+      else if (kk === 'w') { e.preventDefault(); var a = active(); if (a) send({ cmd: 'closetab', id: a.id }); }
+      else if (kk === 'e') { e.preventDefault(); window.orbit.focusAddr(); }
+      else if (kk === 'r') { e.preventDefault(); send({ cmd: 'reload' }); }
+      else if (kk === 'd') { e.preventDefault(); send({ cmd: 'bookmark_toggle' }); }
+      else if (kk === 'h') { e.preventDefault(); send({ cmd: 'open', text: 'orbit://history' }); }
+      else if (kk === 'j') { e.preventDefault(); send({ cmd: 'open', text: 'orbit://downloads' }); }
+    } else if (mod && e.shiftKey && !e.altKey && (e.key === 'N' || kk === 'n')) {
       e.preventDefault(); send({ cmd: 'private' });
     } else if (e.altKey && !mod) {
       if (e.key === 'ArrowLeft') { e.preventDefault(); send({ cmd: 'back' }); }
