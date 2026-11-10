@@ -24,6 +24,9 @@ Orbit is licensed under the **GNU AGPL v3.0**. It bundles work by 360Digital, Co
 | Tab groups | Right-click a tab, then Add to new group. Click a group's chip to collapse it; right-click it to rename, recolor, ungroup or close. |
 | Games, offline | `orbit://games` opens 45 of the 360 games, built into Orbit, no internet needed. Leaderboards, accounts and cloud saves need the online site. |
 | New tab page | SVG icons, search box, 360 apps, bookmarks, clock, calculator and a to-do list (saved on your computer). |
+| Error pages | If a site cannot be loaded (no Wi-Fi, unknown address, server down), Orbit shows its own "You are offline" / "This site can't be found" / "This site can't be reached" page instead of the web engine's (Edge, on Windows), and retries on its own when the network comes back. It works by noticing that no Orbit script ran on a finished load and then checking the network, so it cannot see HTTP errors such as 404. |
+| Pop-ups | `alert()` is drawn by Orbit. `confirm()`, `prompt()`, permission prompts, file pickers, sign-in prompts and right-click menus still come from the web engine or the OS: the web view library gives Orbit no hook for them. |
+| TraceGlyph (experimental) | Off by default. Extensions page, then Experimental. Runs the technology detector from mthcht's TraceGlyph and lists results at `orbit://traceglyph`. |
 
 ### Your own scripts
 

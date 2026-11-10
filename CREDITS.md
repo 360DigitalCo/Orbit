@@ -39,3 +39,8 @@ Pages are drawn by the web engine that ships with the operating system: WebView2
 ## Licence of Orbit
 
 Orbit is licensed under the GNU Affero General Public License v3.0 only (see `LICENSE`). This is required because Orbit includes AGPL-licensed templates from the 360 project, and it is compatible with the GPL-3.0 and LGPL-3.0 material above. If you distribute a build, or run a modified version for others over a network, you must offer the corresponding source code.
+
+
+## TraceGlyph (experimental)
+
+`src/ext/traceglyph/tech-detect.js` is from [TraceGlyph](https://github.com/mthcht/traceglyph) by mthcht, copied unmodified (`tools/vendor_traceglyph.py`). Its README states the MIT licence; the repository has no LICENSE file, so `src/ext/traceglyph/NOTICE.txt` carries the credit. Only the technology detection runs, behind an off-by-default switch.
