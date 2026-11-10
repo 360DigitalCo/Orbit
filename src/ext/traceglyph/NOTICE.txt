@@ -1,0 +1,4 @@
+tech-detect.js is part of TraceGlyph by mthcht (https://github.com/mthcht/traceglyph),
+copied here unmodified. TraceGlyph's README states the MIT licence; the repository does not
+ship a LICENSE file or a copyright line, so Orbit keeps this notice and the credit in place
+of one. Orbit runs only this one file, as an experimental feature that is off by default.
