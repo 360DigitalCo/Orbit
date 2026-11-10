@@ -19,8 +19,12 @@ base64 = "0.22"
 [target.'cfg(target_os = "linux")'.dependencies]
 gtk = "0.18"
 
+[target.'cfg(windows)'.build-dependencies]
+winresource = "0.1"
+
 [profile.release]
 lto = true
 codegen-units = 1
-strip = true
+# Keep symbol names: fully stripped Rust programs look more like malware to scanners.
+strip = "debuginfo"
 opt-level = 3
