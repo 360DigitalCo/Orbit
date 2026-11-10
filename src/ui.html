@@ -132,6 +132,22 @@
   .menu-label { padding: 8px 12px 4px; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
   .menu-sep { height: 1px; margin: 6px 4px; background: var(--tab-line); }
 
+  .dlg-box { text-align: left; }
+  .dlg-box .confirm-message { white-space: pre-wrap; word-break: break-word; max-height: 40vh; overflow: auto; }
+  .pick-box { display: flex; flex-direction: column; width: min(100%, 680px); height: min(100%, 460px); padding: 16px; text-align: left; }
+  .pick-main { display: flex; flex: 1; min-height: 0; gap: 12px; margin-top: 10px; }
+  .pick-places { flex: none; width: 130px; overflow: auto; }
+  .pick-places button { display: block; width: 100%; padding: 6px 10px; border: 0; border-radius: 8px; background: none; color: var(--ink); font: inherit; text-align: left; cursor: default; }
+  .pick-places button:hover { background: var(--accent-soft); color: var(--accent); }
+  .pick-list { flex: 1; min-width: 0; overflow: auto; border: 1px solid var(--tab-line); border-radius: 10px; }
+  .pick-row { display: flex; align-items: center; gap: 8px; padding: 6px 10px; cursor: default; }
+  .pick-row:hover { background: var(--accent-soft); }
+  .pick-row.sel { background: var(--accent); color: #fff; }
+  .pick-row .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pick-row .sz { flex: none; font-size: 12px; opacity: 0.7; }
+  .pick-path { font-size: 12px; color: var(--ink-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pick-foot { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 12px; color: var(--ink-soft); }
+  .pick-foot label { flex: 1; }
   .confirm-modal {
     position: fixed; inset: 0; z-index: 10000; display: flex; align-items: center; justify-content: center;
     padding: 20px; background: rgba(10, 20, 40, 0.5); opacity: 0; visibility: hidden; pointer-events: none;
@@ -192,6 +208,7 @@
       <button class="c-dropdown__item" role="menuitem" data-open="orbit://history">History</button>
       <button class="c-dropdown__item" role="menuitem" data-open="orbit://downloads">Downloads</button>
       <button class="c-dropdown__item" role="menuitem" data-open="orbit://extensions">Extensions</button>
+      <button class="c-dropdown__item" role="menuitem" data-open="orbit://settings">Settings</button>
       <div class="menu-sep"></div>
       <div class="menu-label">Theme</div>
       <div class="swatches" id="swatches" role="radiogroup" aria-label="Theme"></div>
@@ -233,6 +250,35 @@
 
 <div class="ctx" id="ctx" role="menu"></div>
 
+<div class="confirm-modal" id="dlgModal" aria-hidden="true">
+  <div class="confirm-box dlg-box" role="alertdialog" aria-modal="true" aria-labelledby="dlgTitle" aria-describedby="dlgMsg">
+    <div class="confirm-title" id="dlgTitle"></div>
+    <div class="confirm-message" id="dlgMsg"></div>
+    <input class="confirm-input" id="dlgInput" type="text" autocomplete="off" spellcheck="false" hidden>
+    <div class="confirm-actions">
+      <button class="confirm-button" id="dlgCancel" type="button">Cancel</button>
+      <button class="confirm-button danger" id="dlgOk" type="button">OK</button>
+    </div>
+  </div>
+</div>
+
+<div class="confirm-modal" id="pickModal" aria-hidden="true">
+  <div class="confirm-box pick-box" role="dialog" aria-modal="true" aria-labelledby="pickTitle">
+    <div class="confirm-title" id="pickTitle" style="margin:0">Choose a file</div>
+    <div class="pick-path" id="pickPath"></div>
+    <div class="pick-main">
+      <div class="pick-places" id="pickPlaces"></div>
+      <div class="pick-list" id="pickList"></div>
+    </div>
+    <div class="pick-foot">
+      <label><input type="checkbox" id="pickAll"> Show all files</label>
+      <span id="pickCount"></span>
+      <button class="confirm-button" id="pickCancel" type="button">Cancel</button>
+      <button class="confirm-button danger" id="pickOk" type="button" disabled>Choose</button>
+    </div>
+  </div>
+</div>
+
 <div class="confirm-modal" id="renameModal" aria-hidden="true">
   <div class="confirm-box" role="dialog" aria-modal="true" aria-labelledby="renameTitle">
     <div class="confirm-title" id="renameTitle">Name this group</div>
@@ -267,6 +313,7 @@
   var overlay = false;
 
   function send(o) { try { window.ipc.postMessage(JSON.stringify(o)); } catch (e) {} }
+  document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
   function active() { return state.tabs.filter(function (t) { return t.active; })[0]; }
 
   function xIcon() {
@@ -407,7 +454,142 @@
     ctx.classList.remove('open');
     hideRename();
     hideConfirm();
+    cancelDialogs();
+    cancelPicker();
     setOverlay(false);
+  }
+
+  // ----- pop-ups asked for by pages (alert, confirm, prompt) -----
+  var dlgModal = document.getElementById('dlgModal');
+  var dlgInput = document.getElementById('dlgInput');
+  var dlgQueue = [], dlgCur = null;
+
+  function showNextDialog() {
+    if (dlgCur || !dlgQueue.length) return;
+    dlgCur = dlgQueue.shift();
+    var d = dlgCur;
+    document.getElementById('dlgTitle').textContent = (d.host || 'This page') + ' says';
+    document.getElementById('dlgMsg').textContent = d.message;
+    dlgInput.hidden = d.kind !== 'prompt';
+    dlgInput.value = d.value || '';
+    document.getElementById('dlgCancel').hidden = d.kind === 'alert';
+    dropdown.dataset.open = 'false';
+    dlgModal.classList.add('open');
+    dlgModal.setAttribute('aria-hidden', 'false');
+    setOverlay(true);
+    setTimeout(function () { (d.kind === 'prompt' ? dlgInput : document.getElementById('dlgOk')).focus(); }, 0);
+  }
+  function answerDialog(ok) {
+    var d = dlgCur;
+    if (!d) return;
+    dlgCur = null;
+    send({ cmd: 'dialog_answer', id: d.id, open: ok, text: ok && d.kind === 'prompt' ? dlgInput.value : '' });
+    dlgModal.classList.remove('open');
+    dlgModal.setAttribute('aria-hidden', 'true');
+    if (dlgQueue.length) showNextDialog(); else setOverlay(false);
+  }
+  function cancelDialogs() {
+    if (!dlgCur && !dlgQueue.length) return;
+    var all = (dlgCur ? [dlgCur] : []).concat(dlgQueue);
+    dlgCur = null; dlgQueue = [];
+    all.forEach(function (d) { send({ cmd: 'dialog_answer', id: d.id, open: false, text: '' }); });
+    dlgModal.classList.remove('open');
+    dlgModal.setAttribute('aria-hidden', 'true');
+  }
+
+  // ----- file picker for <input type="file"> -----
+  var pickModal = document.getElementById('pickModal');
+  var pk = { open: false, multiple: false, accept: [], sel: [], last: null };
+  var EXT = {
+    'image/': 'png jpg jpeg gif webp svg bmp ico avif heic',
+    'audio/': 'mp3 wav ogg m4a flac aac opus',
+    'video/': 'mp4 webm mov mkv avi m4v',
+    'text/': 'txt csv md html htm json xml log',
+    'application/pdf': 'pdf'
+  };
+  function acceptList(a) {
+    var out = [];
+    String(a || '').toLowerCase().split(',').forEach(function (t) {
+      t = t.trim();
+      if (!t) return;
+      if (t.charAt(0) === '.') { out.push(t.slice(1)); return; }
+      Object.keys(EXT).forEach(function (k) {
+        if (t === k + '*' || t === k) out = out.concat(EXT[k].split(' '));
+      });
+    });
+    return out;
+  }
+  function fits(name) {
+    if (!pk.accept.length || document.getElementById('pickAll').checked) return true;
+    var e = name.indexOf('.') < 0 ? '' : name.split('.').pop().toLowerCase();
+    return pk.accept.indexOf(e) >= 0;
+  }
+  function fmtSize(n) {
+    if (n < 1024) return n + ' B';
+    if (n < 1048576) return Math.round(n / 1024) + ' KB';
+    if (n < 1073741824) return (n / 1048576).toFixed(1) + ' MB';
+    return (n / 1073741824).toFixed(1) + ' GB';
+  }
+  function pickUpdate() {
+    var ok = document.getElementById('pickOk');
+    ok.disabled = !pk.sel.length;
+    document.getElementById('pickCount').textContent = pk.sel.length ? pk.sel.length + ' selected' : '';
+  }
+  function cancelPicker() {
+    if (!pk.open) return;
+    pk.open = false;
+    send({ cmd: 'pick_done', open: false, text: '[]' });
+    pickModal.classList.remove('open');
+    pickModal.setAttribute('aria-hidden', 'true');
+  }
+  function finishPicker() {
+    if (!pk.open || !pk.sel.length) return;
+    pk.open = false;
+    send({ cmd: 'pick_done', open: true, text: JSON.stringify(pk.sel) });
+    pickModal.classList.remove('open');
+    pickModal.setAttribute('aria-hidden', 'true');
+    setOverlay(false);
+  }
+  function renderPicker(r) {
+    pk.cur = r;
+    document.getElementById('pickPath').textContent = r.path;
+    var pl = document.getElementById('pickPlaces');
+    pl.textContent = '';
+    r.places.forEach(function (p) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.textContent = p.name;
+      b.addEventListener('click', function () { send({ cmd: 'fs_list', text: p.path }); });
+      pl.appendChild(b);
+    });
+    var list = document.getElementById('pickList');
+    list.textContent = '';
+    function row(label, size, cls) {
+      var d = document.createElement('div');
+      d.className = 'pick-row ' + (cls || '');
+      var n = document.createElement('span'); n.className = 'nm'; n.textContent = label; d.appendChild(n);
+      if (size) { var z = document.createElement('span'); z.className = 'sz'; z.textContent = size; d.appendChild(z); }
+      list.appendChild(d);
+      return d;
+    }
+    if (r.parent) {
+      var up = row('\u2191  Up one folder');
+      up.addEventListener('click', function () { send({ cmd: 'fs_list', text: r.parent }); });
+    }
+    r.entries.forEach(function (e) {
+      if (!e.dir && !fits(e.name)) return;
+      var d = row((e.dir ? '\uD83D\uDCC1  ' : '') + e.name, e.dir ? '' : fmtSize(e.size), pk.sel.indexOf(e.path) >= 0 ? 'sel' : '');
+      d.addEventListener('click', function () {
+        if (e.dir) { send({ cmd: 'fs_list', text: e.path }); return; }
+        var i = pk.sel.indexOf(e.path);
+        if (pk.multiple) { if (i >= 0) pk.sel.splice(i, 1); else pk.sel.push(e.path); }
+        else pk.sel = i >= 0 ? [] : [e.path];
+        renderPicker(r);
+      });
+      d.addEventListener('dblclick', function () {
+        if (!e.dir) { pk.sel = pk.multiple && pk.sel.length ? pk.sel : [e.path]; finishPicker(); }
+      });
+    });
+    pickUpdate();
   }
 
   function openMenu() {
@@ -425,6 +607,18 @@
   }
 
   window.orbit = {
+    dialog: function (d) { dlgQueue.push(d); showNextDialog(); },
+    picker: function (o) {
+      pk.open = true; pk.multiple = !!o.multiple; pk.accept = acceptList(o.accept); pk.sel = [];
+      document.getElementById('pickAll').checked = false;
+      document.getElementById('pickTitle').textContent = (o.multiple ? 'Choose files' : 'Choose a file') + (o.host ? ' for ' + o.host : '');
+      dropdown.dataset.open = 'false';
+      pickModal.classList.add('open');
+      pickModal.setAttribute('aria-hidden', 'false');
+      setOverlay(true);
+      send({ cmd: 'fs_list', text: '' });
+    },
+    fsList: function (r) { if (pk.open) renderPicker(r); },
     set: function (s) { state = s; render(); },
     focusAddr: function () { addr.focus(); addr.select(); }
   };
@@ -460,6 +654,12 @@
     b.addEventListener('click', function () { send({ cmd: 'theme', text: t[0] }); });
     swatches.appendChild(b);
   });
+  document.getElementById('dlgOk').addEventListener('click', function () { answerDialog(true); });
+  document.getElementById('dlgCancel').addEventListener('click', function () { answerDialog(false); });
+  dlgInput.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); answerDialog(true); } });
+  document.getElementById('pickCancel').addEventListener('click', closeAll);
+  document.getElementById('pickOk').addEventListener('click', finishPicker);
+  document.getElementById('pickAll').addEventListener('change', function () { if (pk.cur) renderPicker(pk.cur); });
   document.getElementById('renameCancel').addEventListener('click', closeAll);
   document.getElementById('renameSave').addEventListener('click', function () {
     send({ cmd: 'group_rename', gid: renameGid, text: rInput.value });
