@@ -179,36 +179,190 @@
     } catch (e) {}
   }
 
-  // ---- alert(): drawn by Orbit instead of the system's dialog ----------------
-  // alert() is the one pop-up that can be replaced safely. It no longer blocks the page.
-  // confirm() and prompt() must return a value at once, so they stay as the system draws them.
-  if (TOP) {
-    window.alert = function (msg) {
-      var show = function () {
-        var host = document.createElement('div');
-        host.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483647;display:flex;align-items:flex-start;justify-content:center;padding-top:14vh;background:rgba(10,20,40,.35);font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif';
-        var root = host.attachShadow ? host.attachShadow({ mode: 'closed' }) : host;
-        var box = document.createElement('div');
-        box.style.cssText = 'min-width:280px;max-width:min(440px,90vw);padding:18px 20px;border-radius:14px;background:#fff;color:#1b2433;box-shadow:0 12px 40px rgba(16,32,70,.35)';
-        var h = document.createElement('div');
-        h.textContent = location.hostname + ' says';
-        h.style.cssText = 'font-weight:600;margin-bottom:8px;color:#55607a;font-size:12px';
-        var p = document.createElement('div');
-        p.textContent = String(msg === undefined ? '' : msg);
-        p.style.cssText = 'white-space:pre-wrap;word-break:break-word;max-height:50vh;overflow:auto';
-        var b = document.createElement('button');
-        b.textContent = 'OK';
-        b.style.cssText = 'display:block;margin:16px 0 0 auto;padding:7px 22px;border:0;border-radius:18px;background:#1a62e6;color:#fff;font:600 14px system-ui,sans-serif;cursor:pointer';
-        var done = function () { host.remove(); };
-        b.addEventListener('click', done);
-        host.addEventListener('keydown', function (e) { if (e.key === 'Escape' || e.key === 'Enter') { e.preventDefault(); done(); } });
-        box.appendChild(h); box.appendChild(p); box.appendChild(b); root.appendChild(box);
-        (document.body || document.documentElement).appendChild(host);
-        b.focus();
-      };
-      if (document.body) show(); else document.addEventListener('DOMContentLoaded', show);
-    };
+  // ---- pop-ups, file pickers and the right-click menu: drawn by Orbit -------------------
+  // Nothing here lets the system or the web engine draw its own window. A blocking request to
+  // Orbit's own address (it never touches the network) waits while Orbit shows its dialog.
+  // If that request cannot be made (a page's security policy forbids it), alert() falls back to a
+  // small in-page box, confirm() answers "cancel" and prompt() answers "no value".
+  var HOOK = __HOOK__, TOKEN = __TOKEN__;
+  var nativeFetch = window.fetch ? window.fetch.bind(window) : null;
+
+  function ask(kind, msg, def) {
+    try {
+      var x = new XMLHttpRequest();
+      x.open('GET', HOOK + '/dialog?k=' + TOKEN + '&kind=' + kind +
+        '&host=' + encodeURIComponent(location.host || '') +
+        '&msg=' + encodeURIComponent(String(msg).slice(0, 2000)) +
+        '&def=' + encodeURIComponent(String(def == null ? '' : def).slice(0, 500)) +
+        '&t=' + Date.now(), false);
+      x.send();
+      return x.status === 200 ? JSON.parse(x.responseText) : null;
+    } catch (e) { return null; }
   }
+
+  function softAlert(msg) {
+    var show = function () {
+      var host = document.createElement('div');
+      host.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483647;display:flex;align-items:flex-start;justify-content:center;padding-top:14vh;background:rgba(10,20,40,.35);font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif';
+      var root = host.attachShadow ? host.attachShadow({ mode: 'closed' }) : host;
+      var box = document.createElement('div');
+      box.style.cssText = 'min-width:280px;max-width:min(440px,90vw);padding:18px 20px;border-radius:14px;background:#fff;color:#1b2433;box-shadow:0 12px 40px rgba(16,32,70,.35)';
+      var h = document.createElement('div');
+      h.textContent = (location.host || 'This page') + ' says';
+      h.style.cssText = 'font-weight:600;margin-bottom:8px;color:#55607a;font-size:12px';
+      var p = document.createElement('div');
+      p.textContent = String(msg === undefined ? '' : msg);
+      p.style.cssText = 'white-space:pre-wrap;word-break:break-word;max-height:50vh;overflow:auto';
+      var b = document.createElement('button');
+      b.textContent = 'OK';
+      b.style.cssText = 'display:block;margin:16px 0 0 auto;padding:7px 22px;border:0;border-radius:18px;background:#1a62e6;color:#fff;font:600 14px system-ui,sans-serif;cursor:pointer';
+      var done = function () { host.remove(); };
+      b.addEventListener('click', done);
+      host.addEventListener('keydown', function (e) { if (e.key === 'Escape' || e.key === 'Enter') { e.preventDefault(); done(); } });
+      box.appendChild(h); box.appendChild(p); box.appendChild(b); root.appendChild(box);
+      (document.body || document.documentElement).appendChild(host);
+      b.focus();
+    };
+    if (document.body) show(); else document.addEventListener('DOMContentLoaded', show);
+  }
+
+  window.alert = function (msg) {
+    if (!ask('alert', msg === undefined ? '' : msg)) softAlert(msg);
+  };
+  window.confirm = function (msg) {
+    var r = ask('confirm', msg === undefined ? '' : msg);
+    return !!(r && r.ok);
+  };
+  window.prompt = function (msg, def) {
+    var r = ask('prompt', msg === undefined ? '' : msg, def);
+    return r && r.ok ? String(r.text) : null;
+  };
+  window.print = function () { window.alert('Printing is not available in Orbit yet.'); };
+
+  // ---- file inputs: Orbit's own picker ----------------------------------------------------
+  var pickReq = 0, pickInputs = {};
+  function pickFor(input) {
+    if (!window.ipc) return;           // a frame without a link to the browser cannot pick
+    var req = ++pickReq;
+    pickInputs[req] = input;
+    window.ipc.postMessage('pick:' + JSON.stringify({
+      req: req, multiple: !!input.multiple, accept: String(input.accept || ''), host: location.host || ''
+    }));
+  }
+  try {
+    Object.defineProperty(window, '__op' + TOKEN, {
+      enumerable: false,
+      value: function (req, files) {
+        var input = pickInputs[req];
+        delete pickInputs[req];
+        if (!input) return;
+        if (!files || !files.length) { input.dispatchEvent(new Event('cancel', { bubbles: true })); return; }
+        Promise.all(files.map(function (f) {
+          return nativeFetch(HOOK + '/file?k=' + TOKEN + '&id=' + f.id)
+            .then(function (r) { return r.blob(); })
+            .then(function (b) { return new File([b], f.name, { type: b.type }); });
+        })).then(function (list) {
+          var dt = new DataTransfer();
+          list.forEach(function (f) { dt.items.add(f); });
+          input.files = dt.files;
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+          input.dispatchEvent(new Event('change', { bubbles: true }));
+        }).catch(function () {});
+      }
+    });
+  } catch (e) {}
+  document.addEventListener('click', function (e) {
+    var t = (e.composedPath && e.composedPath()[0]) || e.target;
+    if (t && t.tagName === 'INPUT' && t.type === 'file') { e.preventDefault(); pickFor(t); }
+  }, true);
+  try {
+    var origClick = HTMLInputElement.prototype.click;
+    HTMLInputElement.prototype.click = function () {
+      if (this.type === 'file') { pickFor(this); return; }
+      return origClick.apply(this, arguments);
+    };
+    if (HTMLInputElement.prototype.showPicker) {
+      var origShow = HTMLInputElement.prototype.showPicker;
+      HTMLInputElement.prototype.showPicker = function () {
+        if (this.type === 'file') { pickFor(this); return; }
+        return origShow.apply(this, arguments);
+      };
+    }
+  } catch (e) {}
+
+  // ---- right-click menu ------------------------------------------------------------------
+  var menuHost = null;
+  function closeMenu() { if (menuHost) { menuHost.remove(); menuHost = null; } }
+  function copyText(t) {
+    try { navigator.clipboard.writeText(t); return; } catch (e) {}
+    var a = document.createElement('textarea');
+    a.value = t; a.style.cssText = 'position:fixed;left:-999px';
+    document.body.appendChild(a); a.select();
+    try { document.execCommand('copy'); } catch (e) {}
+    a.remove();
+  }
+  document.addEventListener('contextmenu', function (e) {
+    e.preventDefault();
+    closeMenu();
+    var t = (e.composedPath && e.composedPath()[0]) || e.target;
+    var link = t && t.closest ? t.closest('a[href]') : null;
+    var img = t && t.tagName === 'IMG' ? t : null;
+    var editable = !!(t && (t.isContentEditable || t.tagName === 'TEXTAREA' || (t.tagName === 'INPUT' && t.type !== 'file')));
+    var sel = String(window.getSelection ? window.getSelection() : '');
+    var items = [];
+    if (link) {
+      items.push(['Open link in new tab', function () { if (window.ipc) window.ipc.postMessage('open:' + link.href); }]);
+      items.push(['Copy link address', function () { copyText(link.href); }]);
+    }
+    if (img && img.src) {
+      items.push(['Open image in new tab', function () { if (window.ipc) window.ipc.postMessage('open:' + img.src); }]);
+      items.push(['Copy image address', function () { copyText(img.src); }]);
+    }
+    if (items.length) items.push(null);
+    if (editable) {
+      items.push(['Cut', function () { document.execCommand('cut'); }]);
+      items.push(['Copy', function () { document.execCommand('copy'); }]);
+      items.push(['Select all', function () { try { t.select ? t.select() : document.execCommand('selectAll'); } catch (x) {} }]);
+    } else {
+      if (sel) items.push(['Copy', function () { copyText(sel); }]);
+      items.push(['Select all', function () { document.execCommand('selectAll'); }]);
+    }
+    if (TOP && window.ipc) {
+      items.push(null);
+      items.push(['Back', function () { window.ipc.postMessage('back'); }]);
+      items.push(['Forward', function () { window.ipc.postMessage('forward'); }]);
+      items.push(['Reload', function () { window.ipc.postMessage('reload'); }]);
+    }
+    var host = document.createElement('div');
+    host.style.cssText = 'all:initial;position:fixed;z-index:2147483647;left:0;top:0;width:0;height:0';
+    var root = host.attachShadow ? host.attachShadow({ mode: 'closed' }) : host;
+    var st = document.createElement('style');
+    st.textContent = '.m{position:fixed;min-width:190px;padding:6px;border:1px solid #cdd7e8;border-radius:12px;background:#fff;color:#1b2433;box-shadow:0 8px 28px rgba(16,32,70,.22);font:14px system-ui,-apple-system,"Segoe UI",sans-serif}' +
+      '.m button{display:block;width:100%;padding:7px 12px;border:0;border-radius:8px;background:none;color:inherit;font:inherit;text-align:left;cursor:default}' +
+      '.m button:hover{background:rgba(26,98,230,.12);color:#1a62e6}.m hr{border:0;height:1px;margin:5px 4px;background:#cdd7e8}' +
+      '@media (prefers-color-scheme:dark){.m{background:#1f2735;color:#e8edf7;border-color:#2c3649}.m button:hover{background:rgba(111,163,255,.16);color:#6fa3ff}.m hr{background:#2c3649}}';
+    var m = document.createElement('div');
+    m.className = 'm';
+    items.forEach(function (it) {
+      if (!it) { m.appendChild(document.createElement('hr')); return; }
+      var b = document.createElement('button');
+      b.textContent = it[0];
+      b.addEventListener('mousedown', function (ev) { ev.preventDefault(); });
+      b.addEventListener('click', function () { closeMenu(); it[1](); });
+      m.appendChild(b);
+    });
+    root.appendChild(st); root.appendChild(m);
+    (document.body || document.documentElement).appendChild(host);
+    var w = m.offsetWidth, h = m.offsetHeight;
+    m.style.left = Math.max(4, Math.min(e.clientX, window.innerWidth - w - 4)) + 'px';
+    m.style.top = Math.max(4, Math.min(e.clientY, window.innerHeight - h - 4)) + 'px';
+    menuHost = host;
+  }, true);
+  ['mousedown', 'wheel', 'keydown', 'blur', 'resize'].forEach(function (n) {
+    window.addEventListener(n, function (e) {
+      if (menuHost && !(n === 'mousedown' && e.target === menuHost)) closeMenu();
+    }, true);
+  });
 
   // ---- keyboard shortcuts forwarded to the browser ---------------------------
   if (TOP) {
