@@ -16,6 +16,7 @@
   var COSMETIC = __COSMETIC__;
   var CLEAR = __CLEARURLS__;
   var TOP = window.top === window;
+  if (TOP && window.ipc) window.ipc.postMessage('alive');
 
   function listed(blob, host) { return blob.indexOf('\n' + host + '\n') !== -1; }
 
@@ -176,6 +177,37 @@
       var here = clean(location.href);
       if (here !== location.href) history.replaceState(history.state, '', here);
     } catch (e) {}
+  }
+
+  // ---- alert(): drawn by Orbit instead of the system's dialog ----------------
+  // alert() is the one pop-up that can be replaced safely. It no longer blocks the page.
+  // confirm() and prompt() must return a value at once, so they stay as the system draws them.
+  if (TOP) {
+    window.alert = function (msg) {
+      var show = function () {
+        var host = document.createElement('div');
+        host.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483647;display:flex;align-items:flex-start;justify-content:center;padding-top:14vh;background:rgba(10,20,40,.35);font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif';
+        var root = host.attachShadow ? host.attachShadow({ mode: 'closed' }) : host;
+        var box = document.createElement('div');
+        box.style.cssText = 'min-width:280px;max-width:min(440px,90vw);padding:18px 20px;border-radius:14px;background:#fff;color:#1b2433;box-shadow:0 12px 40px rgba(16,32,70,.35)';
+        var h = document.createElement('div');
+        h.textContent = location.hostname + ' says';
+        h.style.cssText = 'font-weight:600;margin-bottom:8px;color:#55607a;font-size:12px';
+        var p = document.createElement('div');
+        p.textContent = String(msg === undefined ? '' : msg);
+        p.style.cssText = 'white-space:pre-wrap;word-break:break-word;max-height:50vh;overflow:auto';
+        var b = document.createElement('button');
+        b.textContent = 'OK';
+        b.style.cssText = 'display:block;margin:16px 0 0 auto;padding:7px 22px;border:0;border-radius:18px;background:#1a62e6;color:#fff;font:600 14px system-ui,sans-serif;cursor:pointer';
+        var done = function () { host.remove(); };
+        b.addEventListener('click', done);
+        host.addEventListener('keydown', function (e) { if (e.key === 'Escape' || e.key === 'Enter') { e.preventDefault(); done(); } });
+        box.appendChild(h); box.appendChild(p); box.appendChild(b); root.appendChild(box);
+        (document.body || document.documentElement).appendChild(host);
+        b.focus();
+      };
+      if (document.body) show(); else document.addEventListener('DOMContentLoaded', show);
+    };
   }
 
   // ---- keyboard shortcuts forwarded to the browser ---------------------------

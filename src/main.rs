@@ -59,6 +59,10 @@ const BOOKMARKS_HTML: &str = include_str!("pages/bookmarks.html");
 const HISTORY_HTML: &str = include_str!("pages/history.html");
 const DOWNLOADS_HTML: &str = include_str!("pages/downloads.html");
 const EXTENSIONS_HTML: &str = include_str!("pages/extensions.html");
+const TRACEGLYPH_HTML: &str = include_str!("pages/traceglyph.html");
+const ERROR_HTML: &str = include_str!("pages/errorpage.html");
+const TG_TECH_JS: &str = include_str!("ext/traceglyph/tech-detect.js");
+const TG_WRAP_JS: &str = include_str!("ext/traceglyph/wrap.js");
 const PAGE_CSS: &str = include_str!("pages/common.css");
 const PAGE_JS: &str = include_str!("pages/common.js");
 const THEME_CSS: &str = include_str!("theme.css");
@@ -69,6 +73,7 @@ const BOOKMARKS_URL: &str = "orbit://bookmarks";
 const HISTORY_URL: &str = "orbit://history";
 const DOWNLOADS_URL: &str = "orbit://downloads";
 const EXTENSIONS_URL: &str = "orbit://extensions";
+const TRACEGLYPH_URL: &str = "orbit://traceglyph";
 
 const THEME_IDS: [&str; 6] = ["blue", "teal", "violet", "rose", "amber", "graphite"];
 const GROUP_COLORS: u32 = 8;
@@ -434,6 +439,7 @@ fn internal_title(url: &str) -> &'static str {
         HISTORY_URL => "History",
         DOWNLOADS_URL => "Downloads",
         EXTENSIONS_URL => "Extensions",
+        TRACEGLYPH_URL => "TraceGlyph",
         _ => "New tab",
     }
 }
@@ -448,6 +454,7 @@ fn normalize_internal(t: &str) -> Option<&'static str> {
         "orbit://history" => Some(HISTORY_URL),
         "orbit://downloads" => Some(DOWNLOADS_URL),
         "orbit://extensions" => Some(EXTENSIONS_URL),
+        "orbit://traceglyph" => Some(TRACEGLYPH_URL),
         _ => None,
     }
 }
@@ -460,12 +467,59 @@ fn page_html(url: &str) -> String {
         HISTORY_URL => HISTORY_HTML,
         DOWNLOADS_URL => DOWNLOADS_HTML,
         EXTENSIONS_URL => EXTENSIONS_HTML,
+        TRACEGLYPH_URL => TRACEGLYPH_HTML,
         _ => return "<!doctype html><title>Orbit</title><p>Unknown page.</p>".to_string(),
     };
     tpl.replace("/*__COMMON_CSS__*/", PAGE_CSS)
         .replace("/*__THEME_CSS__*/", THEME_CSS)
         .replace("/*__SKIN_PAGE_CSS__*/", &skin::page_css())
         .replace("/*__COMMON_JS__*/", PAGE_JS)
+}
+
+/// Orbit's own page for a site that could not be reached.
+fn error_html(url: &str, kind: &str) -> String {
+    let host = url::Url::parse(url)
+        .ok()
+        .and_then(|u| u.host_str().map(str::to_string))
+        .unwrap_or_else(|| url.to_string());
+    let err = serde_json::json!({ "kind": kind, "host": host })
+        .to_string()
+        .replace('<', "\\u003c");
+    ERROR_HTML
+        .replace("/*__COMMON_CSS__*/", PAGE_CSS)
+        .replace("/*__SKIN_PAGE_CSS__*/", &skin::page_css())
+        .replace("/*__COMMON_JS__*/", PAGE_JS)
+        .replace("/*__ERR__*/", &err)
+}
+
+/// Works out why a page that never ran any script could not be loaded. Returns None when the
+/// server answers, which means the page was something else (a download, a PDF) and is fine.
+fn probe_failure(url: &str) -> Option<&'static str> {
+    use std::net::{TcpStream, ToSocketAddrs};
+    let u = url::Url::parse(url).ok()?;
+    let host = u.host_str()?.to_string();
+    let port = u.port_or_known_default()?;
+    let timeout = Duration::from_secs(4);
+    let reach = |addr: std::net::SocketAddr| TcpStream::connect_timeout(&addr, timeout).is_ok();
+    match (host.as_str(), port).to_socket_addrs() {
+        Ok(addrs) => {
+            let addrs: Vec<_> = addrs.collect();
+            if addrs.iter().any(|a| reach(*a)) {
+                None
+            } else {
+                Some("conn")
+            }
+        }
+        Err(_) => {
+            let canary: [std::net::SocketAddr; 2] =
+                ["1.1.1.1:443".parse().ok()?, "9.9.9.9:443".parse().ok()?];
+            if canary.iter().any(|a| reach(*a)) {
+                Some("dns")
+            } else {
+                Some("offline")
+            }
+        }
+    }
 }
 
 fn ui_html() -> String {
@@ -669,6 +723,12 @@ enum UserEvent {
     Page(u32, String),
     DownloadStarted(String, String),
     DownloadDone(String, Option<String>, bool),
+    /// TraceGlyph's report for a tab (JSON from tech-detect.js).
+    Trace(u32, String),
+    /// A web page ran Orbit's script, so it loaded.
+    Alive(u32),
+    /// A page that never ran a script could not be reached: tab id, address, kind of failure.
+    LoadFailed(u32, String, &'static str),
 }
 
 #[derive(Deserialize)]
@@ -705,6 +765,11 @@ struct Tab {
     view: Option<WebView>,
     last_active: Instant,
     group: Option<u32>,
+    /// Set when a page script has run since the load started. A failed load shows an engine
+    /// error page, which runs none of Orbit's scripts.
+    alive: bool,
+    /// Why the page could not be loaded, while Orbit's error page is showing.
+    error: Option<&'static str>,
 }
 
 struct App {
@@ -723,6 +788,7 @@ struct App {
     groups: Vec<Group>,
     next_group: u32,
     scripts_js: Vec<String>,
+    trace: HashMap<u32, serde_json::Value>,
 }
 
 impl App {
@@ -750,6 +816,7 @@ impl App {
             groups: Vec::new(),
             next_group: 1,
             scripts_js: Vec::new(),
+            trace: HashMap::new(),
         };
         app.reload_scripts();
         app
@@ -778,6 +845,9 @@ impl App {
     fn make_view(&self, window: &Window, id: u32, url: &str) -> wry::Result<WebView> {
         if is_internal(url) {
             return self.make_internal_view(window, id, url);
+        }
+        if let Some(kind) = self.tabs.iter().find(|t| t.id == id).and_then(|t| t.error) {
+            return self.make_error_view(window, id, url, kind);
         }
         let block = self.settings.block_trackers;
         let p_window = self.proxy.clone();
@@ -825,6 +895,10 @@ impl App {
                 let body = req.body();
                 if let Some(host) = body.strip_prefix("cosmetic:") {
                     let _ = p_key.send_event(UserEvent::Cosmetic(id, host.to_string()));
+                } else if body == "alive" {
+                    let _ = p_key.send_event(UserEvent::Alive(id));
+                } else if let Some(json) = body.strip_prefix("tg:") {
+                    let _ = p_key.send_event(UserEvent::Trace(id, json.to_string()));
                 } else {
                     let _ = p_key.send_event(UserEvent::TabKey(id, body.clone()));
                 }
@@ -832,7 +906,47 @@ impl App {
         for js in &self.scripts_js {
             builder = builder.with_initialization_script(js.as_str());
         }
+        if self.traceglyph_on() {
+            builder = builder.with_initialization_script(
+                TG_WRAP_JS.replace("/*__TECH__*/", TG_TECH_JS).as_str(),
+            );
+        }
         builder.build_as_child(window)
+    }
+
+    fn traceglyph_on(&self) -> bool {
+        self.store
+            .data
+            .overrides
+            .get("traceglyph")
+            .copied()
+            .unwrap_or(false)
+    }
+
+    /// Orbit's own "can't reach this page" screen, shown instead of the engine's error page.
+    fn make_error_view(
+        &self,
+        window: &Window,
+        id: u32,
+        url: &str,
+        kind: &str,
+    ) -> wry::Result<WebView> {
+        let p_window = self.proxy.clone();
+        let p_page = self.proxy.clone();
+        WebViewBuilder::new()
+            .with_bounds(content_rect(window))
+            .with_html(error_html(url, kind))
+            .with_navigation_handler(|u| {
+                u.starts_with("about:") || u.starts_with("data:") || u.contains("wry.localhost")
+            })
+            .with_new_window_req_handler(move |u, _| {
+                let _ = p_window.send_event(UserEvent::NewTab(u));
+                NewWindowResponse::Deny
+            })
+            .with_ipc_handler(move |req| {
+                let _ = p_page.send_event(UserEvent::Page(id, req.body().clone()));
+            })
+            .build_as_child(window)
     }
 
     /// Pages Orbit draws itself (orbit://...). They cannot navigate away;
@@ -1004,6 +1118,8 @@ impl App {
             view: None,
             last_active: Instant::now(),
             group: None,
+            alive: false,
+            error: None,
         });
         let last = self.tabs.len() - 1;
         self.activate(last);
@@ -1042,7 +1158,8 @@ impl App {
         // load an internal page, so either direction rebuilds the view.
         let url = gamesrv::to_display(url);
         let url = url.as_str();
-        let rebuild = is_internal(&t.url) || is_internal(url);
+        let rebuild = is_internal(&t.url) || is_internal(url) || t.error.is_some();
+        t.error = None;
         t.url = url.to_string();
         if rebuild {
             t.view = None;
@@ -1101,6 +1218,7 @@ impl App {
                     "block_trackers": self.settings.block_trackers,
                     "hide_cookie_banners": self.settings.hide_cookie_banners,
                     "strip_tracking_params": self.settings.strip_tracking_params,
+                    "traceglyph": self.traceglyph_on(),
                 });
                 let scripts: Vec<serde_json::Value> = userscripts::scan()
                     .iter()
@@ -1115,6 +1233,20 @@ impl App {
                     .collect();
                 v["scripts"] = serde_json::json!(scripts);
             }
+            TRACEGLYPH_URL => {
+                v["features"] = serde_json::json!({ "traceglyph": self.traceglyph_on() });
+                let rows: Vec<serde_json::Value> = self
+                    .tabs
+                    .iter()
+                    .filter_map(|t| {
+                        let r = self.trace.get(&t.id)?;
+                        let mut r = r.clone();
+                        r["title"] = serde_json::json!(t.title);
+                        Some(r)
+                    })
+                    .collect();
+                v["trace"] = serde_json::json!(rows);
+            }
             _ => {}
         }
         v
@@ -1125,7 +1257,7 @@ impl App {
             return;
         };
         let Some(v) = &t.view else { return };
-        if !is_internal(&t.url) || t.url == CREDITS_URL {
+        if (!is_internal(&t.url) && t.error.is_none()) || t.url == CREDITS_URL {
             return;
         }
         let data = self.page_data(&t.url);
@@ -1141,6 +1273,14 @@ impl App {
     }
 
     fn set_feature(&mut self, key: &str, on: bool) {
+        if key == "traceglyph" {
+            self.store.set_override(key, on);
+            if !on {
+                self.trace.clear();
+            }
+            self.push_pages();
+            return;
+        }
         if !matches!(
             key,
             "block_trackers" | "hide_cookie_banners" | "strip_tracking_params"
@@ -1457,7 +1597,8 @@ impl App {
         let Some(url) = self.tabs.iter().find(|t| t.id == id).map(|t| t.url.clone()) else {
             return;
         };
-        if !is_internal(&url) {
+        let failed = self.tabs.iter().any(|t| t.id == id && t.error.is_some());
+        if !is_internal(&url) && !failed {
             return;
         }
         let visible = !self.overlay && self.tabs.get(self.active).map(|t| t.id) == Some(id);
@@ -1476,6 +1617,12 @@ impl App {
             "go" => {
                 if visible {
                     let u = resolve_input(&m.text, &self.settings);
+                    self.navigate(&u);
+                }
+            }
+            "retry" => {
+                if failed && visible {
+                    let u = url.clone();
                     self.navigate(&u);
                 }
             }
@@ -1595,7 +1742,7 @@ impl ApplicationHandler<UserEvent> for App {
             UserEvent::Title(id, title) => {
                 let mut history_url = None;
                 if let Some(t) = self.tabs.iter_mut().find(|t| t.id == id) {
-                    if !title.trim().is_empty() {
+                    if t.error.is_none() && !title.trim().is_empty() {
                         if !is_internal(&t.url) {
                             history_url = Some(t.url.clone());
                         }
@@ -1626,6 +1773,23 @@ impl ApplicationHandler<UserEvent> for App {
                         }
                     }
                     t.loading = started;
+                    if started {
+                        t.alive = false;
+                        t.error = None;
+                    }
+                    let web = !is_internal(&t.url)
+                        && (t.url.starts_with("http://") || t.url.starts_with("https://"));
+                    if started {
+                        self.trace.remove(&id);
+                    } else if web && !t.alive {
+                        // No script ran: the engine probably showed its own error page.
+                        let (p, u) = (self.proxy.clone(), t.url.clone());
+                        std::thread::spawn(move || {
+                            if let Some(kind) = probe_failure(&u) {
+                                let _ = p.send_event(UserEvent::LoadFailed(id, u, kind));
+                            }
+                        });
+                    }
                     self.push_state();
                 }
                 if let Some((title, url)) = record {
@@ -1633,6 +1797,57 @@ impl ApplicationHandler<UserEvent> for App {
                         self.store.add_history(&title, &url);
                         self.push_pages();
                     }
+                }
+            }
+            UserEvent::Alive(id) => {
+                if let Some(t) = self.tabs.iter_mut().find(|t| t.id == id) {
+                    t.alive = true;
+                }
+            }
+            UserEvent::Trace(id, json) => {
+                if !self.traceglyph_on() || json.len() > 200_000 {
+                    return;
+                }
+                let Ok(m) = serde_json::from_str::<serde_json::Value>(&json) else {
+                    return;
+                };
+                let Some(idx) = self.tab_index(id) else {
+                    return;
+                };
+                let url = self.tabs[idx].url.clone();
+                let e = self
+                    .trace
+                    .entry(id)
+                    .or_insert_with(|| serde_json::json!({ "url": url, "tech": [], "globals": 0 }));
+                e["url"] = serde_json::json!(url);
+                match m["type"].as_str() {
+                    Some("__FPG_TECH__") if m["payload"].is_array() => {
+                        e["tech"] = m["payload"].clone()
+                    }
+                    Some("__FPG_GLOBALS__") => {
+                        e["globals"] =
+                            serde_json::json!(m["payload"].as_array().map_or(0, |a| a.len()))
+                    }
+                    _ => {}
+                }
+                self.push_pages();
+            }
+            UserEvent::LoadFailed(id, url, kind) => {
+                let Some(idx) = self.tab_index(id) else {
+                    return;
+                };
+                let t = &mut self.tabs[idx];
+                if t.alive || t.error.is_some() || t.url != url {
+                    return;
+                }
+                t.error = Some(kind);
+                t.loading = false;
+                t.title = "Can't reach this page".into();
+                t.view = None;
+                if idx == self.active {
+                    self.activate(idx);
+                } else {
+                    self.push_state();
                 }
             }
             UserEvent::NewTab(url) => {
