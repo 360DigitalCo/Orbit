@@ -52,6 +52,8 @@ pub struct Data {
     pub kv: HashMap<String, String>,
     /// Built-in feature switches changed from the Extensions page. They win over settings.json.
     pub overrides: HashMap<String, bool>,
+    /// Values typed on the Settings page (search address, homepage, sleep time).
+    pub prefs: HashMap<String, String>,
     /// File names of user scripts that are switched off.
     pub scripts_off: Vec<String>,
     pub next_download: u32,
@@ -253,6 +255,19 @@ impl Store {
 
     pub fn set_override(&mut self, key: &str, on: bool) {
         self.data.overrides.insert(key.to_string(), on);
+        self.save();
+    }
+
+    pub fn set_pref(&mut self, key: &str, value: &str) {
+        self.data.prefs.insert(key.to_string(), value.to_string());
+        self.save();
+    }
+
+    /// Back to settings.json and the defaults: switches, typed values and theme are cleared.
+    pub fn reset_settings(&mut self) {
+        self.data.overrides.clear();
+        self.data.prefs.clear();
+        self.data.theme.clear();
         self.save();
     }
 
