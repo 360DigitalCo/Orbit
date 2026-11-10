@@ -12,11 +12,12 @@ use std::{
     collections::{HashMap, HashSet},
     fs,
     path::PathBuf,
-    sync::{Arc, OnceLock},
+    sync::{Arc, Mutex, OnceLock},
     time::{Duration, Instant},
 };
 
 mod gamesrv;
+mod hooks;
 mod store;
 mod userscripts;
 
@@ -32,7 +33,8 @@ use winit::{
 };
 use wry::{
     dpi::{LogicalPosition, LogicalSize},
-    NewWindowResponse, PageLoadEvent, Rect, WebView, WebViewBuilder,
+    NewWindowResponse, PageLoadEvent, PermissionKind, PermissionResponse, Rect, WebView,
+    WebViewBuilder,
 };
 
 const UI_HTML: &str = include_str!("ui.html");
@@ -59,6 +61,7 @@ const BOOKMARKS_HTML: &str = include_str!("pages/bookmarks.html");
 const HISTORY_HTML: &str = include_str!("pages/history.html");
 const DOWNLOADS_HTML: &str = include_str!("pages/downloads.html");
 const EXTENSIONS_HTML: &str = include_str!("pages/extensions.html");
+const SETTINGS_HTML: &str = include_str!("pages/settings.html");
 const TRACEGLYPH_HTML: &str = include_str!("pages/traceglyph.html");
 const ERROR_HTML: &str = include_str!("pages/errorpage.html");
 const TG_TECH_JS: &str = include_str!("ext/traceglyph/tech-detect.js");
@@ -74,6 +77,7 @@ const HISTORY_URL: &str = "orbit://history";
 const DOWNLOADS_URL: &str = "orbit://downloads";
 const EXTENSIONS_URL: &str = "orbit://extensions";
 const TRACEGLYPH_URL: &str = "orbit://traceglyph";
+const SETTINGS_URL: &str = "orbit://settings";
 
 const THEME_IDS: [&str; 6] = ["blue", "teal", "violet", "rose", "amber", "graphite"];
 const GROUP_COLORS: u32 = 8;
@@ -234,6 +238,43 @@ fn apply_overrides(s: &mut Settings, o: &HashMap<String, bool>) {
     if let Some(v) = o.get("strip_tracking_params") {
         s.strip_tracking_params = *v;
     }
+    if let Some(v) = o.get("save_history") {
+        s.save_history = *v;
+    }
+    if let Some(v) = o.get("clear_data_on_exit") {
+        s.clear_data_on_exit = *v;
+    }
+}
+
+/// A search address Orbit accepts: a web address with %s where the query goes.
+fn valid_search_url(v: &str) -> bool {
+    (v.starts_with("https://") || v.starts_with("http://")) && v.contains("%s") && v.len() < 500
+}
+
+/// A homepage Orbit accepts: one of its own pages, or a web address.
+fn clean_homepage(v: &str) -> Option<String> {
+    let v = v.trim();
+    if let Some(u) = normalize_internal(v) {
+        return Some(u.to_string());
+    }
+    let ok = (v.starts_with("https://") || v.starts_with("http://")) && v.len() < 500;
+    ok.then(|| v.to_string())
+}
+
+/// Values typed on the Settings page win over settings.json.
+fn apply_prefs(s: &mut Settings, p: &HashMap<String, String>) {
+    if let Some(v) = p.get("search_url").filter(|v| valid_search_url(v)) {
+        s.search_url = v.clone();
+    }
+    if let Some(v) = p.get("homepage").and_then(|v| clean_homepage(v)) {
+        s.homepage = v;
+    }
+    if let Some(v) = p
+        .get("sleep_after_minutes")
+        .and_then(|v| v.parse::<u64>().ok())
+    {
+        s.sleep_after_minutes = v.min(1440);
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -364,6 +405,8 @@ fn build_inject(s: &Settings) -> String {
             "__COSMETIC__",
             flag(s.block_trackers || s.hide_cookie_banners),
         )
+        .replace("__HOOK__", &js_string(hooks::ORIGIN))
+        .replace("__TOKEN__", &js_string(hooks::token()))
         .replace("__BLOCK_ALL__", &js_string(&all))
         .replace("__BLOCK_3P__", &js_string(&third))
         .replace("__ALLOW__", &js_string(&allow))
@@ -440,6 +483,7 @@ fn internal_title(url: &str) -> &'static str {
         DOWNLOADS_URL => "Downloads",
         EXTENSIONS_URL => "Extensions",
         TRACEGLYPH_URL => "TraceGlyph",
+        SETTINGS_URL => "Settings",
         _ => "New tab",
     }
 }
@@ -455,6 +499,7 @@ fn normalize_internal(t: &str) -> Option<&'static str> {
         "orbit://downloads" => Some(DOWNLOADS_URL),
         "orbit://extensions" => Some(EXTENSIONS_URL),
         "orbit://traceglyph" => Some(TRACEGLYPH_URL),
+        "orbit://settings" => Some(SETTINGS_URL),
         _ => None,
     }
 }
@@ -468,12 +513,82 @@ fn page_html(url: &str) -> String {
         DOWNLOADS_URL => DOWNLOADS_HTML,
         EXTENSIONS_URL => EXTENSIONS_HTML,
         TRACEGLYPH_URL => TRACEGLYPH_HTML,
+        SETTINGS_URL => SETTINGS_HTML,
         _ => return "<!doctype html><title>Orbit</title><p>Unknown page.</p>".to_string(),
     };
     tpl.replace("/*__COMMON_CSS__*/", PAGE_CSS)
         .replace("/*__THEME_CSS__*/", THEME_CSS)
         .replace("/*__SKIN_PAGE_CSS__*/", &skin::page_css())
         .replace("/*__COMMON_JS__*/", PAGE_JS)
+}
+
+#[cfg(windows)]
+fn drives() -> Vec<(String, PathBuf)> {
+    (b'C'..=b'Z')
+        .map(|c| {
+            (
+                format!("{}:", c as char),
+                PathBuf::from(format!("{}:\\", c as char)),
+            )
+        })
+        .filter(|(_, p)| p.exists())
+        .collect()
+}
+
+#[cfg(not(windows))]
+fn drives() -> Vec<(String, PathBuf)> {
+    Vec::new()
+}
+
+/// Folder listing for Orbit's file picker. An empty path means the home folder.
+fn fs_list(path: &str) -> serde_json::Value {
+    let dirs = directories::UserDirs::new();
+    let mut places: Vec<(String, PathBuf)> = Vec::new();
+    if let Some(d) = &dirs {
+        places.push(("Home".into(), d.home_dir().to_path_buf()));
+        let extra = [
+            ("Desktop", d.desktop_dir()),
+            ("Documents", d.document_dir()),
+            ("Downloads", d.download_dir()),
+            ("Pictures", d.picture_dir()),
+            ("Videos", d.video_dir()),
+            ("Music", d.audio_dir()),
+        ];
+        for (n, p) in extra {
+            if let Some(p) = p {
+                places.push((n.into(), p.to_path_buf()));
+            }
+        }
+    }
+    places.extend(drives());
+    let dir = if path.is_empty() {
+        places.first().map(|p| p.1.clone()).unwrap_or_default()
+    } else {
+        PathBuf::from(path)
+    };
+    let mut entries: Vec<(bool, String, String, u64)> = Vec::new();
+    if let Ok(rd) = fs::read_dir(&dir) {
+        for e in rd.flatten().take(5000) {
+            let name = e.file_name().to_string_lossy().into_owned();
+            if name.starts_with('.') {
+                continue;
+            }
+            let Ok(md) = e.metadata() else { continue };
+            entries.push((
+                md.is_dir(),
+                name,
+                e.path().to_string_lossy().into_owned(),
+                md.len(),
+            ));
+        }
+    }
+    entries.sort_by(|a, b| (!a.0, a.1.to_lowercase()).cmp(&(!b.0, b.1.to_lowercase())));
+    serde_json::json!({
+        "path": dir.to_string_lossy(),
+        "parent": dir.parent().map(|p| p.to_string_lossy().into_owned()),
+        "places": places.iter().map(|(n, p)| serde_json::json!({"name": n, "path": p.to_string_lossy()})).collect::<Vec<_>>(),
+        "entries": entries.iter().map(|(d, n, p, s)| serde_json::json!({"dir": d, "name": n, "path": p, "size": s})).collect::<Vec<_>>(),
+    })
 }
 
 /// Orbit's own page for a site that could not be reached.
@@ -727,6 +842,10 @@ enum UserEvent {
     Trace(u32, String),
     /// A web page ran Orbit's script, so it loaded.
     Alive(u32),
+    /// A page wants an alert, confirm or prompt dialog.
+    Dialog(hooks::Dialog),
+    /// A page wants to choose files: tab id and a JSON request.
+    Pick(u32, String),
     /// A page that never ran a script could not be reached: tab id, address, kind of failure.
     LoadFailed(u32, String, &'static str),
 }
@@ -789,6 +908,10 @@ struct App {
     next_group: u32,
     scripts_js: Vec<String>,
     trace: HashMap<u32, serde_json::Value>,
+    /// The settings as read from settings.json, before switches and Settings-page values.
+    base: Settings,
+    /// The tab and request number the file picker is open for.
+    pick: Option<(u32, u64)>,
 }
 
 impl App {
@@ -798,7 +921,9 @@ impl App {
         store: Store,
         private: bool,
     ) -> Self {
+        let base = settings.clone();
         apply_overrides(&mut settings, &store.data.overrides);
+        apply_prefs(&mut settings, &store.data.prefs);
         let inject = build_inject(&settings);
         let mut app = App {
             proxy,
@@ -817,6 +942,8 @@ impl App {
             next_group: 1,
             scripts_js: Vec::new(),
             trace: HashMap::new(),
+            base,
+            pick: None,
         };
         app.reload_scripts();
         app
@@ -856,10 +983,27 @@ impl App {
         let p_key = self.proxy.clone();
         let p_dl = self.proxy.clone();
         let p_done = self.proxy.clone();
+        let p_hook = Mutex::new(self.proxy.clone());
         let mut builder = WebViewBuilder::new()
             .with_bounds(content_rect(window))
             .with_url(real_url(url))
             .with_incognito(self.private)
+            // Nothing that would raise a system or engine prompt is granted.
+            .with_permission_handler(|kind| match kind {
+                PermissionKind::Autoplay
+                | PermissionKind::AutomaticDownloads
+                | PermissionKind::PointerLock
+                | PermissionKind::MediaKeySystemAccess => PermissionResponse::Allow,
+                _ => PermissionResponse::Deny,
+            })
+            .with_asynchronous_custom_protocol("orbit-hook".into(), move |_, req, responder| {
+                let p = p_hook.lock().ok().map(|g| g.clone());
+                hooks::handle(req, responder, move |d| {
+                    if let Some(p) = p {
+                        let _ = p.send_event(UserEvent::Dialog(d));
+                    }
+                });
+            })
             .with_initialization_script(self.inject.as_str())
             .with_navigation_handler(move |u| allow_navigation(&u, block))
             .with_new_window_req_handler(move |u, _| {
@@ -897,6 +1041,10 @@ impl App {
                     let _ = p_key.send_event(UserEvent::Cosmetic(id, host.to_string()));
                 } else if body == "alive" {
                     let _ = p_key.send_event(UserEvent::Alive(id));
+                } else if let Some(json) = body.strip_prefix("pick:") {
+                    let _ = p_key.send_event(UserEvent::Pick(id, json.to_string()));
+                } else if let Some(u) = body.strip_prefix("open:") {
+                    let _ = p_key.send_event(UserEvent::NewTab(u.to_string()));
                 } else if let Some(json) = body.strip_prefix("tg:") {
                     let _ = p_key.send_event(UserEvent::Trace(id, json.to_string()));
                 } else {
@@ -1233,6 +1381,21 @@ impl App {
                     .collect();
                 v["scripts"] = serde_json::json!(scripts);
             }
+            SETTINGS_URL => {
+                let s = &self.settings;
+                v["settings"] = serde_json::json!({
+                    "search_url": s.search_url,
+                    "homepage": s.homepage,
+                    "sleep_after_minutes": s.sleep_after_minutes,
+                    "block_trackers": s.block_trackers,
+                    "hide_cookie_banners": s.hide_cookie_banners,
+                    "strip_tracking_params": s.strip_tracking_params,
+                    "save_history": s.save_history,
+                    "clear_data_on_exit": s.clear_data_on_exit,
+                    "download_dir": download_dir().to_string_lossy(),
+                    "version": env!("CARGO_PKG_VERSION"),
+                });
+            }
             TRACEGLYPH_URL => {
                 v["features"] = serde_json::json!({ "traceglyph": self.traceglyph_on() });
                 let rows: Vec<serde_json::Value> = self
@@ -1283,16 +1446,125 @@ impl App {
         }
         if !matches!(
             key,
-            "block_trackers" | "hide_cookie_banners" | "strip_tracking_params"
+            "block_trackers"
+                | "hide_cookie_banners"
+                | "strip_tracking_params"
+                | "save_history"
+                | "clear_data_on_exit"
         ) {
             return;
         }
         self.store.set_override(key, on);
-        let mut s = (*self.settings).clone();
+        self.rebuild_settings();
+    }
+
+    /// Settings = settings.json, then the switches, then the values typed on the Settings page.
+    fn rebuild_settings(&mut self) {
+        let mut s = self.base.clone();
         apply_overrides(&mut s, &self.store.data.overrides);
+        apply_prefs(&mut s, &self.store.data.prefs);
         self.inject = build_inject(&s);
         self.settings = Arc::new(s);
+        self.push_state();
         self.push_pages();
+    }
+
+    fn set_pref(&mut self, key: &str, value: &str) {
+        let ok = match key {
+            "search_url" => valid_search_url(value.trim()),
+            "homepage" => clean_homepage(value).is_some(),
+            "sleep_after_minutes" => value.trim().parse::<u64>().is_ok(),
+            _ => false,
+        };
+        if ok {
+            self.store.set_pref(key, value.trim());
+        }
+        self.rebuild_settings();
+    }
+
+    fn reset_settings(&mut self) {
+        self.store.reset_settings();
+        self.trace.clear();
+        self.rebuild_settings();
+    }
+
+    // ----- pop-ups and file picker -----------------------------------------
+
+    fn ui_script(&self, js: &str) {
+        if let Some(ui) = &self.ui {
+            let _ = ui.evaluate_script(js);
+        }
+    }
+
+    fn show_dialog(&self, d: hooks::Dialog) {
+        if self.ui.is_none() {
+            hooks::resolve(d.id, false, "");
+            return;
+        }
+        let v = serde_json::json!({
+            "id": d.id, "kind": d.kind, "host": d.host, "message": d.message, "value": d.value,
+        });
+        self.ui_script(&format!("window.orbit&&window.orbit.dialog({v});"));
+    }
+
+    /// Tells the page that asked for files what was chosen (nothing, when cancelled).
+    fn finish_pick(&self, tab: u32, req: u64, files: &[serde_json::Value]) {
+        let Some(v) = self
+            .tabs
+            .iter()
+            .find(|t| t.id == tab)
+            .and_then(|t| t.view.as_ref())
+        else {
+            return;
+        };
+        let name = format!("__op{}", hooks::token());
+        let _ = v.evaluate_script(&format!(
+            "window[{}]&&window[{}]({req},{});",
+            js_string(&name),
+            js_string(&name),
+            serde_json::Value::Array(files.to_vec())
+        ));
+    }
+
+    fn start_pick(&mut self, tab: u32, raw: &str) {
+        let Ok(m) = serde_json::from_str::<serde_json::Value>(raw) else {
+            return;
+        };
+        let req = m["req"].as_u64().unwrap_or(0);
+        if self.pick.is_some() || self.ui.is_none() {
+            self.finish_pick(tab, req, &[]);
+            return;
+        }
+        self.pick = Some((tab, req));
+        let v = serde_json::json!({
+            "multiple": m["multiple"].as_bool().unwrap_or(false),
+            "accept": m["accept"].as_str().unwrap_or("").chars().take(300).collect::<String>(),
+            "host": m["host"].as_str().unwrap_or("").chars().take(100).collect::<String>(),
+        });
+        self.ui_script(&format!("window.orbit&&window.orbit.picker({v});"));
+    }
+
+    fn end_pick(&mut self, ok: bool, paths_json: &str) {
+        let Some((tab, req)) = self.pick.take() else {
+            return;
+        };
+        let mut out = Vec::new();
+        if ok {
+            if let Ok(paths) = serde_json::from_str::<Vec<String>>(paths_json) {
+                for p in paths.into_iter().take(100) {
+                    let path = PathBuf::from(&p);
+                    if !path.is_file() {
+                        continue;
+                    }
+                    let name = path
+                        .file_name()
+                        .map(|n| n.to_string_lossy().into_owned())
+                        .unwrap_or_default();
+                    out.push(serde_json::json!({ "id": hooks::register_file(path), "name": name }));
+                }
+            }
+        }
+        self.finish_pick(tab, req, &out);
     }
 
     // ----- tab groups ------------------------------------------------------
@@ -1572,6 +1844,12 @@ impl App {
             "group_ungroup" => self.group_ungroup(m.gid),
             "group_close" => self.group_close(m.gid),
             "clear_data" => self.clear_browsing_data(),
+            "dialog_answer" => hooks::resolve(u64::from(m.id), m.open, &m.text),
+            "fs_list" => {
+                let v = fs_list(&m.text);
+                self.ui_script(&format!("window.orbit&&window.orbit.fsList({v});"));
+            }
+            "pick_done" => self.end_pick(m.open, &m.text),
             "quit" => self.shutdown(el),
             "closetab" => {
                 if self.close_tab(m.id) {
@@ -1654,6 +1932,17 @@ impl App {
                 }
             }
             "feature" => self.set_feature(&m.text, m.open),
+            "pref" => self.set_pref(&m.text, &m.value),
+            "settings_reset" => self.reset_settings(),
+            "theme" => {
+                if THEME_IDS.contains(&m.text.as_str()) {
+                    self.store.set_theme(&m.text);
+                    self.push_state();
+                    self.push_pages();
+                }
+            }
+            "clear_data" => self.clear_browsing_data(),
+            "downloads_folder" => open_folder(&download_dir()),
             "script" => {
                 self.store.set_script_enabled(&m.text, m.open);
                 self.reload_scripts();
@@ -1799,6 +2088,8 @@ impl ApplicationHandler<UserEvent> for App {
                     }
                 }
             }
+            UserEvent::Dialog(d) => self.show_dialog(d),
+            UserEvent::Pick(id, json) => self.start_pick(id, &json),
             UserEvent::Alive(id) => {
                 if let Some(t) = self.tabs.iter_mut().find(|t| t.id == id) {
                     t.alive = true;
