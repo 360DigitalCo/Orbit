@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TraceGlyph</title>
+<style>/*__COMMON_CSS__*/
+/*__SKIN_PAGE_CSS__*/
+.cat{margin:12px 14px 2px;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-faint)}
+.chip{display:inline-block;margin:4px 6px 4px 0;padding:3px 10px;border:1px solid var(--tab-line);border-radius:12px;font-size:13px;color:var(--ink)}
+.chip i{font-style:normal;color:var(--ink-faint);margin-left:6px}
+.tabbox{padding:6px 14px 14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
+    <h1>TraceGlyph <small style="font-size:12px;color:var(--ink-faint);font-weight:600">experimental</small></h1>
+  </div>
+  <p class="note" id="off" hidden>TraceGlyph is switched off. Turn it on from the Extensions page, then open or reload a site.</p>
+  <div class="card list" id="list"></div>
+  <p class="note">Orbit runs TraceGlyph's technology detection (the page-globals check) on each page about a second and a half after it loads, and lists what it finds here. TraceGlyph's other panels need Chrome's extension and network-request APIs, which Orbit does not have, so they are not included. Results come from the page itself and can be faked by a page. TraceGlyph is by <a href="#" id="tg">mthcht</a>.</p>
+</div>
+<script>/*__COMMON_JS__*/</script>
+<script>
+window.render = function (d) {
+  $('off').hidden = !!d.features.traceglyph;
+  var list = $('list'); list.textContent = '';
+  var rows = d.trace || [];
+  if (!rows.length) { list.appendChild(el('div', 'empty', d.features.traceglyph ? 'Nothing yet. Open or reload a site in another tab.' : 'No data.')); return; }
+  rows.forEach(function (r) {
+    var head = el('div', 'row'); head.style.cursor = 'default';
+    var t = el('div', 'rt'); t.appendChild(el('b', '', r.title || r.url)); t.appendChild(el('span', '', r.url + '  ·  ' + r.globals + ' non-standard globals'));
+    head.appendChild(t); list.appendChild(head);
+    var box = el('div', 'tabbox'), cats = {};
+    r.tech.forEach(function (x) { (cats[x.cat] = cats[x.cat] || []).push(x); });
+    var names = Object.keys(cats).sort();
+    if (!names.length) box.appendChild(el('span', 'note', 'No known technologies detected.'));
+    names.forEach(function (c) {
+      box.appendChild(el('div', 'cat', c));
+      cats[c].forEach(function (x) { var s = el('span', 'chip', x.name); if (x.ver) s.appendChild(el('i', '', x.ver)); box.appendChild(s); });
+    });
+    list.appendChild(box);
+  });
+};
+$('tg').addEventListener('click', function (e) { e.preventDefault(); send({ cmd: 'go', text: 'https://github.com/mthcht/traceglyph' }); });
+</script>
+</body>
+</html>

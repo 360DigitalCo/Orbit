@@ -16,10 +16,14 @@
   <div class="sub" style="margin-top:0">Built in</div>
   <div class="card list" id="builtin"></div>
   <p class="note">Switches apply to tabs you open or wake from now on. Reload a page to apply them to it. Authors and licences are on the <a href="#" id="credits">credits page</a>.</p>
+  <div class="sub">Experimental</div>
+  <div class="card list" id="exp"></div>
+  <p class="note">Experimental features are off by default and may be rough. Applies to tabs you open or wake from now on.</p>
   <div class="sub">Your scripts</div>
   <div class="card list" id="scripts"></div>
   <p class="note">Orbit cannot load Chrome extensions. It does run your own JavaScript files: put <span class="mono">.js</span> files in the scripts folder and add a <span class="mono">// @match</span> line (for example <span class="mono">// @match https://example.com/*</span>, or <span class="mono">*</span> for every site). Scripts run in the top frame of matching pages, and only scripts you put there run.</p>
   <button class="btn" id="folder">Open scripts folder</button>
+  <p class="note">Password managers and VPNs such as Proton Pass and Proton VPN are separate apps from their own makers, not part of Orbit and not affiliated with it. Orbit cannot run Chrome extensions, and a VPN needs system-level network access that a browser does not have.</p>
 </div>
 <script>/*__COMMON_JS__*/</script>
 <script>
@@ -42,6 +46,14 @@ window.render = function (d) {
     row.appendChild(toggle(d.features[x[0]], function (on) { send({ cmd: 'feature', text: x[0], open: on }); }));
     bl.appendChild(row);
   });
+  var ex = $('exp'); ex.textContent = '';
+  var row = el('div', 'row'); row.style.cursor = 'default';
+  var t = el('div', 'rt'); t.appendChild(el('b', '', 'TraceGlyph'));
+  var sp = el('span', '', 'Shows which libraries and services a page uses. By mthcht (MIT). Only its technology detection runs; it has no network inspector here.'); sp.style.whiteSpace = 'normal'; t.appendChild(sp);
+  var open = el('a', '', 'Open TraceGlyph'); open.href = '#'; open.addEventListener('click', function (e) { e.preventDefault(); send({ cmd: 'go', text: 'orbit://traceglyph' }); }); t.appendChild(open);
+  row.appendChild(t);
+  row.appendChild(toggle(d.features.traceglyph, function (on) { send({ cmd: 'feature', text: 'traceglyph', open: on }); }));
+  ex.appendChild(row);
   var sc = $('scripts'); sc.textContent = '';
   if (!d.scripts.length) sc.appendChild(el('div', 'empty', 'No scripts found.'));
   d.scripts.forEach(function (s) {
