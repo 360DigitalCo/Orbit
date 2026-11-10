@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Settings</title>
+<style>/*__COMMON_CSS__*/
+/*__SKIN_PAGE_CSS__*/
+body{overflow:hidden}
+.shell{display:grid;grid-template-columns:240px 1fr;height:100vh}
+.side{padding:24px 12px;border-right:1px solid var(--tab-line);background:var(--strip);overflow:auto}
+.side h1{margin:0 12px 16px;font-size:20px}
+.side a{display:block;padding:9px 14px;margin-bottom:2px;border-radius:0 20px 20px 0;color:var(--ink);text-decoration:none;cursor:pointer}
+.side a:hover{background:var(--hover)}
+.side a.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.main{overflow:auto;padding:30px 36px 80px;scroll-behavior:smooth}
+.main section{max-width:760px;margin:0 auto 34px}
+.main h2{margin:0 0 12px;font-size:18px}
+.set .row{cursor:default;align-items:flex-start}
+.set .row:hover{background:none}
+.set .rt span{white-space:normal}
+.set input[type=text],.set input[type=number],.set select{height:34px;padding:0 12px;border:1px solid var(--tab-line);border-radius:10px;background:var(--field);color:var(--ink);outline:none;min-width:0}
+.set input:focus,.set select:focus{border-color:var(--accent)}
+.set .full{width:100%;margin-top:8px}
+.sws{display:flex;gap:12px;margin-top:8px}
+.sws button{width:28px;height:28px;padding:0;border:2px solid transparent;border-radius:50%;background:var(--sw);box-shadow:0 0 0 1px var(--tab-line);cursor:pointer}
+.sws button[aria-checked=true]{box-shadow:0 0 0 2px var(--paper),0 0 0 4px var(--sw)}
+.radio{display:flex;gap:10px;align-items:center;margin:4px 0}
+@media (max-width:700px){.shell{grid-template-columns:1fr}.side{display:none}}
+</style>
+</head>
+<body>
+<div class="shell">
+  <nav class="side" id="nav"><h1>Settings</h1></nav>
+  <div class="main" id="main">
+    <section id="appearance"><h2>Appearance</h2><div class="card list set" id="s-appearance"></div></section>
+    <section id="privacy"><h2>Privacy and security</h2><div class="card list set" id="s-privacy"></div></section>
+    <section id="search"><h2>Search engine</h2><div class="card list set" id="s-search"></div></section>
+    <section id="startup"><h2>On startup</h2><div class="card list set" id="s-startup"></div></section>
+    <section id="performance"><h2>Performance</h2><div class="card list set" id="s-performance"></div></section>
+    <section id="downloads"><h2>Downloads</h2><div class="card list set" id="s-downloads"></div></section>
+    <section id="extensions"><h2>Extensions</h2><div class="card list set" id="s-extensions"></div></section>
+    <section id="reset"><h2>Reset settings</h2><div class="card list set" id="s-reset"></div></section>
+    <section id="about"><h2>About Orbit</h2><div class="card list set" id="s-about"></div></section>
+  </div>
+</div>
+<script>/*__COMMON_JS__*/</script>
+<script>
+var SECTIONS = [['appearance', 'Appearance'], ['privacy', 'Privacy and security'], ['search', 'Search engine'], ['startup', 'On startup'], ['performance', 'Performance'], ['downloads', 'Downloads'], ['extensions', 'Extensions'], ['reset', 'Reset settings'], ['about', 'About Orbit']];
+var THEMES = [['blue', 'Blue', '#1a62e6'], ['teal', 'Teal', '#049a8b'], ['violet', 'Violet', '#6e2fda'], ['rose', 'Rose', '#d11a57'], ['amber', 'Amber', '#c26c0a'], ['graphite', 'Graphite', '#4c5361']];
+var ENGINES = [
+  ['360 Search', 'https://360-search.com/search?q=%s'],
+  ['DuckDuckGo', 'https://duckduckgo.com/?q=%s'],
+  ['Brave Search', 'https://search.brave.com/search?q=%s'],
+  ['Startpage', 'https://www.startpage.com/do/search?q=%s'],
+  ['Ecosia', 'https://www.ecosia.org/search?q=%s']
+];
+var navEl = $('nav'), mainEl = $('main');
+SECTIONS.forEach(function (s) {
+  var a = el('a', '', s[1]); a.dataset.id = s[0];
+  a.addEventListener('click', function () { $(s[0]).scrollIntoView(); });
+  navEl.appendChild(a);
+});
+function mark() {
+  var cur = SECTIONS[0][0];
+  SECTIONS.forEach(function (s) { if ($(s[0]).getBoundingClientRect().top < 120) cur = s[0]; });
+  Array.prototype.forEach.call(navEl.querySelectorAll('a'), function (a) { a.classList.toggle('on', a.dataset.id === cur); });
+}
+mainEl.addEventListener('scroll', mark);
+
+function toggle(on, fn) {
+  var b = el('button', 'sw'); b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', on ? 'true' : 'false');
+  b.addEventListener('click', function () { fn(b.getAttribute('aria-checked') !== 'true'); });
+  return b;
+}
+function row(title, desc, control) {
+  var r = el('div', 'row');
+  var t = el('div', 'rt'); t.appendChild(el('b', '', title));
+  if (desc) t.appendChild(el('span', '', desc));
+  r.appendChild(t);
+  if (control) r.appendChild(control);
+  return r;
+}
+function put(id, rows) { var c = $(id); c.textContent = ''; rows.forEach(function (r) { c.appendChild(r); }); }
+function feature(key) { return function (on) { send({ cmd: 'feature', text: key, open: on }); }; }
+function pref(key, v) { send({ cmd: 'pref', text: key, value: String(v) }); }
+var armedReset = false, armedClear = false;
+
+window.render = function (d) {
+  var s = d.settings;
+  // Appearance
+  var sw = el('div', 'sws');
+  THEMES.forEach(function (t) {
+    var b = el('button'); b.title = t[1]; b.style.setProperty('--sw', t[2]);
+    b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', t[0] === d.theme ? 'true' : 'false');
+    b.addEventListener('click', function () { send({ cmd: 'theme', text: t[0] }); });
+    sw.appendChild(b);
+  });
+  var th = row('Theme', d.private ? 'Private windows always use the private theme.' : 'Each colour follows your system light or dark setting.');
+  th.querySelector('.rt').appendChild(sw);
+  put('s-appearance', [th]);
+
+  // Privacy and security
+  var clear = el('button', 'btn danger', armedClear ? 'Click again to clear' : 'Clear browsing data');
+  clear.addEventListener('click', function () {
+    if (!armedClear) { armedClear = true; clear.textContent = 'Click again to clear'; setTimeout(function () { armedClear = false; clear.textContent = 'Clear browsing data'; }, 4000); return; }
+    armedClear = false; send({ cmd: 'clear_data' }); clear.textContent = 'Cleared';
+  });
+  put('s-privacy', [
+    row('Block ads and trackers', 'Blocks known ad and tracker hosts and hides ad elements.', toggle(s.block_trackers, feature('block_trackers'))),
+    row('Hide cookie banners', 'Hides cookie and consent banners.', toggle(s.hide_cookie_banners, feature('hide_cookie_banners'))),
+    row('Remove tracking from links', 'Removes tracking parameters from links and addresses.', toggle(s.strip_tracking_params, feature('strip_tracking_params'))),
+    row('Save browsing history', d.private ? 'Private windows never save history.' : 'Pages you visit are listed on the History page.', toggle(s.save_history, feature('save_history'))),
+    row('Clear browsing data when Orbit closes', 'Removes cookies, cache and site data on exit.', toggle(s.clear_data_on_exit, feature('clear_data_on_exit'))),
+    row('Clear browsing data now', 'Removes cookies, cache and site data for every tab and signs you out of sites.', clear),
+    row('Site permissions', 'Orbit denies requests for the camera, microphone, location, notifications, clipboard reading, screen capture and similar powers, and never shows a system prompt for them.')
+  ]);
+
+  // Search engine
+  var sel = el('select');
+  var known = ENGINES.filter(function (e) { return e[1] === s.search_url; })[0];
+  ENGINES.forEach(function (e) { var o = el('option', '', e[0]); o.value = e[1]; sel.appendChild(o); });
+  var oc = el('option', '', 'Custom'); oc.value = ''; sel.appendChild(oc);
+  sel.value = known ? known[1] : '';
+  var url = el('input'); url.type = 'text'; url.className = 'full'; url.value = s.search_url; url.spellcheck = false;
+  url.placeholder = 'https://example.com/search?q=%s';
+  sel.addEventListener('change', function () { if (sel.value) pref('search_url', sel.value); else url.focus(); });
+  var save = function () { var v = url.value.trim(); if (/^https?:\/\/.+%s/.test(v)) pref('search_url', v); else { url.value = s.search_url; } };
+  url.addEventListener('change', save);
+  var se = row('Search engine used in the address bar and on the new tab page', 'Use %s where the search words go.', sel);
+  se.querySelector('.rt').appendChild(url);
+  put('s-search', [se]);
+
+  // On startup
+  var isNew = s.homepage === 'orbit://newtab';
+  var rNew = el('label', 'radio'), iNew = el('input'); iNew.type = 'radio'; iNew.name = 'su'; iNew.checked = isNew;
+  rNew.appendChild(iNew); rNew.appendChild(document.createTextNode('Open the new tab page'));
+  var rUrl = el('label', 'radio'), iUrl = el('input'); iUrl.type = 'radio'; iUrl.name = 'su'; iUrl.checked = !isNew;
+  rUrl.appendChild(iUrl); rUrl.appendChild(document.createTextNode('Open a specific page'));
+  var hp = el('input'); hp.type = 'text'; hp.className = 'full'; hp.value = isNew ? '' : s.homepage; hp.placeholder = 'https://example.com'; hp.spellcheck = false; hp.disabled = isNew;
+  iNew.addEventListener('change', function () { pref('homepage', 'orbit://newtab'); });
+  iUrl.addEventListener('change', function () { hp.disabled = false; hp.focus(); });
+  hp.addEventListener('change', function () { var v = hp.value.trim(); if (/^https?:\/\/.+/.test(v)) pref('homepage', v); else hp.value = isNew ? '' : s.homepage; });
+  var su = row('When Orbit opens, and for the Home button', '');
+  var rt = su.querySelector('.rt'); rt.appendChild(rNew); rt.appendChild(rUrl); rt.appendChild(hp);
+  put('s-startup', [su]);
+
+  // Performance
+  var mins = el('input'); mins.type = 'number'; mins.min = 0; mins.max = 1440; mins.style.width = '90px'; mins.value = s.sleep_after_minutes;
+  mins.addEventListener('change', function () { var n = parseInt(mins.value, 10); if (n >= 0 && n <= 1440) pref('sleep_after_minutes', n); else mins.value = s.sleep_after_minutes; });
+  put('s-performance', [row('Put background tabs to sleep after (minutes)', 'Sleeping tabs free their memory and reload when you select them. 0 turns this off.', mins)]);
+
+  // Downloads
+  var open = el('button', 'btn', 'Open folder'); open.addEventListener('click', function () { send({ cmd: 'downloads_folder' }); });
+  var dl = el('button', 'btn', 'Downloads page'); dl.addEventListener('click', function () { send({ cmd: 'go', text: 'orbit://downloads' }); });
+  var both = el('div'); both.style.display = 'flex'; both.style.gap = '8px'; both.appendChild(open); both.appendChild(dl);
+  put('s-downloads', [row('Location', s.download_dir + '. Orbit never asks where to save and never overwrites a file.', both)]);
+
+  // Extensions
+  var ex = el('button', 'btn', 'Open'); ex.addEventListener('click', function () { send({ cmd: 'go', text: 'orbit://extensions' }); });
+  put('s-extensions', [row('Extensions', 'Built-in blockers, experimental features and your own scripts.', ex)]);
+
+  // Reset
+  var rs = el('button', 'btn danger', armedReset ? 'Click again to reset' : 'Reset settings');
+  rs.addEventListener('click', function () {
+    if (!armedReset) { armedReset = true; rs.textContent = 'Click again to reset'; setTimeout(function () { armedReset = false; rs.textContent = 'Reset settings'; }, 4000); return; }
+    armedReset = false; send({ cmd: 'settings_reset' });
+  });
+  put('s-reset', [row('Restore settings to their defaults', 'Switches, search engine, startup page, sleep time and theme go back to what settings.json says. Bookmarks, history and downloads stay.', rs)]);
+
+  // About
+  var cr = el('button', 'btn', 'Credits'); cr.addEventListener('click', function () { send({ cmd: 'go', text: 'orbit://credits' }); });
+  put('s-about', [
+    row('Orbit ' + s.version, 'Made by 360Digital, Co. Free software under the GNU Affero General Public License v3.0 only.', cr),
+    row('Web engine', 'Pages are drawn by the engine that comes with your system: WebView2 on Windows, WebKit on macOS and Linux.')
+  ]);
+  mark();
+};
+</script>
+</body>
+</html>
