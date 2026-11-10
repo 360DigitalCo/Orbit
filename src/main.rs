@@ -670,6 +670,26 @@ fn probe_failure(url: &str) -> Option<&'static str> {
     }
 }
 
+/// WebView2 settings that wry does not expose: no built-in error page (a failed load stays
+/// blank and Orbit shows its own page), no native script dialogs, no hover status bubble.
+#[cfg(windows)]
+fn harden(view: WebView) -> WebView {
+    use wry::WebViewExtWindows;
+    unsafe {
+        if let Ok(settings) = view.webview().Settings() {
+            let _ = settings.SetIsBuiltInErrorPageEnabled(false);
+            let _ = settings.SetAreDefaultScriptDialogsEnabled(false);
+            let _ = settings.SetIsStatusBarEnabled(false);
+        }
+    }
+    view
+}
+
+#[cfg(not(windows))]
+fn harden(view: WebView) -> WebView {
+    view
+}
+
 /// Turns off the web engine's own windows and menus where wry allows it (Windows: the Edge
 /// right-click menu, its keyboard shortcuts such as the print dialog, and autofill bubbles).
 #[cfg(windows)]
@@ -1107,7 +1127,7 @@ impl App {
                 TG_WRAP_JS.replace("/*__TECH__*/", TG_TECH_JS).as_str(),
             );
         }
-        builder.build_as_child(window)
+        builder.build_as_child(window).map(harden)
     }
 
     fn traceglyph_on(&self) -> bool {
@@ -1143,6 +1163,7 @@ impl App {
                 let _ = p_page.send_event(UserEvent::Page(id, req.body().clone()));
             })
             .build_as_child(window)
+            .map(harden)
     }
 
     /// Pages Orbit draws itself (orbit://...). They cannot navigate away;
@@ -1168,6 +1189,7 @@ impl App {
                 let _ = p_page.send_event(UserEvent::Page(id, req.body().clone()));
             })
             .build_as_child(window)
+            .map(harden)
     }
 
     fn push_state(&self) {
@@ -2033,6 +2055,7 @@ impl ApplicationHandler<UserEvent> for App {
                 let _ = p_ui.send_event(UserEvent::Ui(req.body().clone()));
             })
             .build_as_child(&*window)
+            .map(harden)
             .expect("could not create the toolbar");
 
         self.window = Some(window);
