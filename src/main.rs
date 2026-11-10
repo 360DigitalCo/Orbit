@@ -607,6 +607,39 @@ fn error_html(url: &str, kind: &str) -> String {
         .replace("/*__ERR__*/", &err)
 }
 
+/// Quick check when a load starts: None unless the host name cannot be looked up at all.
+/// Skipped when a proxy is set in the environment, because the proxy may resolve names itself.
+fn probe_dns(url: &str) -> Option<&'static str> {
+    use std::net::{TcpStream, ToSocketAddrs};
+    for k in [
+        "HTTP_PROXY",
+        "HTTPS_PROXY",
+        "ALL_PROXY",
+        "http_proxy",
+        "https_proxy",
+    ] {
+        if std::env::var_os(k).is_some() {
+            return None;
+        }
+    }
+    let u = url::Url::parse(url).ok()?;
+    let host = u.host_str()?.to_string();
+    let port = u.port_or_known_default()?;
+    if (host.as_str(), port).to_socket_addrs().is_ok() {
+        return None;
+    }
+    let reach = |a: &str| {
+        a.parse::<std::net::SocketAddr>()
+            .map(|a| TcpStream::connect_timeout(&a, Duration::from_secs(3)).is_ok())
+            .unwrap_or(false)
+    };
+    if reach("1.1.1.1:443") || reach("9.9.9.9:443") {
+        Some("dns")
+    } else {
+        Some("offline")
+    }
+}
+
 /// Works out why a page that never ran any script could not be loaded. Returns None when the
 /// server answers, which means the page was something else (a download, a PDF) and is fine.
 fn probe_failure(url: &str) -> Option<&'static str> {
@@ -635,6 +668,21 @@ fn probe_failure(url: &str) -> Option<&'static str> {
             }
         }
     }
+}
+
+/// Turns off the web engine's own windows and menus where wry allows it (Windows: the Edge
+/// right-click menu, its keyboard shortcuts such as the print dialog, and autofill bubbles).
+#[cfg(windows)]
+fn lock_down<'a>(b: WebViewBuilder<'a>) -> WebViewBuilder<'a> {
+    use wry::WebViewBuilderExtWindows;
+    b.with_default_context_menus(false)
+        .with_browser_accelerator_keys(false)
+        .with_general_autofill_enabled(false)
+}
+
+#[cfg(not(windows))]
+fn lock_down<'a>(b: WebViewBuilder<'a>) -> WebViewBuilder<'a> {
+    b.with_general_autofill_enabled(false)
 }
 
 fn ui_html() -> String {
@@ -984,7 +1032,7 @@ impl App {
         let p_dl = self.proxy.clone();
         let p_done = self.proxy.clone();
         let p_hook = Mutex::new(self.proxy.clone());
-        let mut builder = WebViewBuilder::new()
+        let mut builder = lock_down(WebViewBuilder::new())
             .with_bounds(content_rect(window))
             .with_url(real_url(url))
             .with_incognito(self.private)
@@ -1081,7 +1129,7 @@ impl App {
     ) -> wry::Result<WebView> {
         let p_window = self.proxy.clone();
         let p_page = self.proxy.clone();
-        WebViewBuilder::new()
+        lock_down(WebViewBuilder::new())
             .with_bounds(content_rect(window))
             .with_html(error_html(url, kind))
             .with_navigation_handler(|u| {
@@ -1103,7 +1151,7 @@ impl App {
         let p_window = self.proxy.clone();
         let p_title = self.proxy.clone();
         let p_page = self.proxy.clone();
-        WebViewBuilder::new()
+        lock_down(WebViewBuilder::new())
             .with_bounds(content_rect(window))
             .with_html(page_html(url))
             .with_navigation_handler(|u| {
@@ -1978,7 +2026,7 @@ impl ApplicationHandler<UserEvent> for App {
         );
 
         let p_ui = self.proxy.clone();
-        let ui = WebViewBuilder::new()
+        let ui = lock_down(WebViewBuilder::new())
             .with_bounds(ui_rect(&window, false))
             .with_html(ui_html())
             .with_ipc_handler(move |req| {
@@ -2048,36 +2096,50 @@ impl ApplicationHandler<UserEvent> for App {
             UserEvent::Loaded(id, url, started) => {
                 let mut record = None;
                 if let Some(t) = self.tabs.iter_mut().find(|t| t.id == id) {
-                    if !is_internal(&t.url) {
-                        t.url = gamesrv::to_display(&url);
-                        if !started
-                            && (t.url.starts_with("http://") || t.url.starts_with("https://"))
-                        {
+                    let shown = gamesrv::to_display(&url);
+                    let web = shown.starts_with("http://") || shown.starts_with("https://");
+                    let ours = web || gamesrv::is_games_url(&shown);
+                    // The engine reports its own error page under another address (for example
+                    // chrome-error://). That must never replace the address the person asked for.
+                    if !is_internal(&t.url) && ours {
+                        t.url = shown;
+                    }
+                    t.loading = started;
+                    if started {
+                        t.alive = false;
+                        t.error = None;
+                        self.trace.remove(&id);
+                    }
+                    let page = !is_internal(&t.url)
+                        && (t.url.starts_with("http://") || t.url.starts_with("https://"));
+                    if page && started {
+                        // A name that cannot be looked up means the page cannot load, so do not
+                        // leave the engine's error page up while it finds out.
+                        let (p, u) = (self.proxy.clone(), t.url.clone());
+                        std::thread::spawn(move || {
+                            if let Some(kind) = probe_dns(&u) {
+                                let _ = p.send_event(UserEvent::LoadFailed(id, u, kind));
+                            }
+                        });
+                    } else if page && !started {
+                        if t.alive {
                             let title = if t.title == "New tab" {
                                 t.url.clone()
                             } else {
                                 t.title.clone()
                             };
                             record = Some((title, t.url.clone()));
+                        } else {
+                            // No script ran: the engine showed its own error page.
+                            let (p, u) = (self.proxy.clone(), t.url.clone());
+                            std::thread::spawn(move || {
+                                let kind =
+                                    probe_failure(&u).or(if web { None } else { Some("conn") });
+                                if let Some(kind) = kind {
+                                    let _ = p.send_event(UserEvent::LoadFailed(id, u, kind));
+                                }
+                            });
                         }
-                    }
-                    t.loading = started;
-                    if started {
-                        t.alive = false;
-                        t.error = None;
-                    }
-                    let web = !is_internal(&t.url)
-                        && (t.url.starts_with("http://") || t.url.starts_with("https://"));
-                    if started {
-                        self.trace.remove(&id);
-                    } else if web && !t.alive {
-                        // No script ran: the engine probably showed its own error page.
-                        let (p, u) = (self.proxy.clone(), t.url.clone());
-                        std::thread::spawn(move || {
-                            if let Some(kind) = probe_failure(&u) {
-                                let _ = p.send_event(UserEvent::LoadFailed(id, u, kind));
-                            }
-                        });
                     }
                     self.push_state();
                 }
