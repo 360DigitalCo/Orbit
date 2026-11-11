@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ad blocker</title>
+<style>/*__COMMON_CSS__*/
+/*__SKIN_PAGE_CSS__*/
+.stats{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 14px}
+.stat{flex:1;min-width:120px;padding:12px 14px;border:1px solid var(--tab-line);border-radius:14px;background:var(--paper)}
+.stat b{display:block;font-size:22px}
+.stat span{font-size:12px;color:var(--ink-soft)}
+textarea{width:100%;min-height:180px;box-sizing:border-box;padding:10px 12px;border:1px solid var(--tab-line);border-radius:12px;background:var(--field);color:var(--ink);font:12px/1.5 ui-monospace,Consolas,monospace;resize:vertical}
+.bar{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap}
+.btn{padding:7px 16px;border:1px solid var(--tab-line);border-radius:18px;background:var(--paper);color:var(--ink);font-weight:600;cursor:pointer}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+input.url{flex:1;min-width:220px;padding:8px 12px;border:1px solid var(--tab-line);border-radius:18px;background:var(--field);color:var(--ink)}
+h2{font-size:15px;margin:22px 0 8px}
+.st{font-size:12px;color:var(--ink-soft)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/><path d="M8 12l3 3 5-6"/></svg>
+    <h1>Ad blocker</h1>
+  </div>
+
+  <div class="card"><div class="row" style="cursor:default">
+    <div class="rt"><b>uBlock-style filtering</b><span>Understands uBlock Origin's filter syntax: network rules, element hiding, procedural filters and scriptlets.</span></div>
+    <span id="swhold"></span>
+  </div></div>
+
+  <div class="stats" style="margin-top:14px">
+    <div class="stat"><b id="sn">0</b><span>network rules</span></div>
+    <div class="stat"><b id="sc">0</b><span>cosmetic rules</span></div>
+    <div class="stat"><b id="ss">0</b><span>scriptlets</span></div>
+    <div class="stat"><b id="sk">0</b><span>skipped (unsupported)</span></div>
+  </div>
+
+  <h2>Filter lists</h2>
+  <div class="card list" id="lists"></div>
+  <div class="bar" id="presets"></div>
+  <div class="bar">
+    <input class="url" id="url" placeholder="https://example.com/list.txt">
+    <button class="btn" id="addurl">Add list from address</button>
+  </div>
+  <div class="st" id="msg"></div>
+
+  <h2>My filters</h2>
+  <textarea id="mine" spellcheck="false" placeholder="! One filter per line, uBlock Origin syntax&#10;||ads.example.com^&#10;example.com##.banner"></textarea>
+  <div class="bar"><button class="btn pri" id="save">Save</button><span class="st" id="saved"></span></div>
+
+  <p class="note">Works inside each page. It hides elements, stubs ad scripts and cancels requests the page makes from script or adds to the page. It cannot stop a request the browser engine starts by itself before any script runs, and rules that need a network layer (redirect=, csp=, removeparam=, replace=) are skipped. This is not the uBlock Origin extension; the filter syntax and scriptlet names come from uBlock Origin by Raymond Hill and contributors (GPL-3.0). See Credits.</p>
+</div>
+<script>/*__COMMON_JS__*/</script>
+<script>
+var PRESETS = [
+  ['uBlock filters', 'https://ublockorigin.github.io/uAssets/filters/filters.min.txt'],
+  ['uBlock filters – Privacy', 'https://ublockorigin.github.io/uAssets/filters/privacy.min.txt'],
+  ['uBlock filters – Unbreak', 'https://ublockorigin.github.io/uAssets/filters/unbreak.min.txt'],
+  ['EasyList', 'https://easylist.to/easylist/easylist.txt'],
+  ['EasyPrivacy', 'https://easylist.to/easylist/easyprivacy.txt']
+];
+var last = null;
+function say(t) { $('msg').textContent = t; }
+function toggle(on, fn) {
+  var b = el('button', 'sw'); b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', on ? 'true' : 'false');
+  b.addEventListener('click', function () { var n = b.getAttribute('aria-checked') !== 'true'; b.setAttribute('aria-checked', n ? 'true' : 'false'); fn(n); });
+  return b;
+}
+function fetchList(name, url) {
+  say('Downloading ' + name + '…');
+  fetch(url).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); }).then(function (t) {
+    if (t.length > 8 * 1024 * 1024) { say(name + ' is too large (over 8 MB).'); return; }
+    send({ cmd: 'ubo_list', value: name, url: url, text: t });
+    say('Added ' + name + '.');
+  }).catch(function (e) { say('Could not download ' + name + ' (' + e.message + '). The site may block downloads from pages.'); });
+}
+window.render = function (d) {
+  last = d;
+  var u = d.ublock;
+  $('sn').textContent = u.network; $('sc').textContent = u.cosmetic; $('ss').textContent = u.scriptlets; $('sk').textContent = u.skipped;
+  var h = $('swhold'); h.textContent = '';
+  h.appendChild(toggle(d.enabled, function (on) { send({ cmd: 'ubo_enabled', value: on ? '1' : '0' }); }));
+  var l = $('lists'); l.textContent = '';
+  if (!u.lists.length) l.appendChild(el('div', 'empty', 'No lists yet. The built-in starter rules are always on while the blocker is.'));
+  u.lists.forEach(function (x) {
+    var row = el('div', 'row'); row.style.cursor = 'default';
+    var rt = el('div', 'rt'); rt.appendChild(el('b', '', x.name));
+    rt.appendChild(el('span', '', x.rules + ' rules' + (x.updated ? ' · updated ' + new Date(x.updated * 1000).toLocaleDateString() : '')));
+    row.appendChild(rt);
+    if (x.url) { var up = el('button', 'btn', 'Update'); up.addEventListener('click', function () { fetchList(x.name, x.url); }); row.appendChild(up); }
+    row.appendChild(toggle(x.enabled, function (on) { send({ cmd: 'ubo_toggle_list', text: x.id, value: on ? '1' : '0' }); }));
+    row.appendChild(xButton('Remove list', function () { send({ cmd: 'ubo_remove', text: x.id }); }));
+    l.appendChild(row);
+  });
+  if (document.activeElement !== $('mine')) $('mine').value = u.mine;
+  var p = $('presets'); p.textContent = '';
+  PRESETS.forEach(function (x) {
+    if (u.lists.some(function (y) { return y.url === x[1]; })) return;
+    var b = el('button', 'btn', '+ ' + x[0]); b.addEventListener('click', function () { fetchList(x[0], x[1]); }); p.appendChild(b);
+  });
+};
+$('addurl').addEventListener('click', function () {
+  var v = $('url').value.trim();
+  if (!/^https:\/\//.test(v)) { say('Enter an https:// address.'); return; }
+  var n = v.replace(/^https:\/\//, '').split('/').slice(-1)[0] || v;
+  fetchList(n, v); $('url').value = '';
+});
+$('save').addEventListener('click', function () {
+  send({ cmd: 'ubo_mine', text: $('mine').value });
+  $('saved').textContent = 'Saved. New pages use it.';
+  setTimeout(function () { $('saved').textContent = ''; }, 2500);
+});
+</script>
+</body>
+</html>

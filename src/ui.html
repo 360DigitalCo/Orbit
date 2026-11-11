@@ -339,6 +339,7 @@
       <button class="c-dropdown__item" role="menuitem" data-open="orbit://settings">Settings</button>
       <button class="c-dropdown__item" role="menuitem" data-open="orbit://notes">Notes</button>
       <button class="c-dropdown__item" role="menuitem" data-open="orbit://music">Music</button>
+      <button class="c-dropdown__item" role="menuitem" data-open="orbit://ublock">Ad blocker</button>
       <button class="c-dropdown__item" role="menuitem" data-open="orbit://apps">Apps</button>
       <button class="c-dropdown__item" role="menuitem" data-open="orbit://performance">Performance</button>
       <div class="menu-sep"></div>
@@ -645,6 +646,7 @@
     ['Vertical tabs', '', { cmd: 'key', text: 'vertical_tabs' }],
     ['Show or hide bookmarks bar', 'Ctrl+Shift+B', { cmd: 'key', text: 'bookmarks_bar' }],
     ['Music', '', { cmd: 'open', text: 'orbit://music' }],
+    ['Ad blocker', '', { cmd: 'open', text: 'orbit://ublock' }],
     ['Reader mode', 'Ctrl+Alt+R', { cmd: 'key', text: 'reader' }],
     ['Dark pages on / off', 'Ctrl+Alt+D', { cmd: 'key', text: 'dark' }],
     ['Developer tools', 'F12', { cmd: 'key', text: 'devtools' }],
@@ -1171,6 +1173,21 @@
     if (overlay) closeAll(); else openMenu();
   });
   document.getElementById('scrim').addEventListener('mousedown', closeAll);
+
+  // Menus close the moment the mouse goes down outside them, not when it comes back up.
+  function anyPopupOpen() {
+    return dropdown.dataset.open === 'true' || ctx.classList.contains('open') || pop.classList.contains('open') ||
+      palEl.classList.contains('open') || modal.classList.contains('open') || dlgOpen() || pickOpen();
+  }
+  document.addEventListener('mousedown', function (e) {
+    if (!overlay || dlgOpen() || pickOpen() || modal.classList.contains('open')) return;
+    var t = e.target;
+    if (t.closest && t.closest('#menu, #ctx, #pop, #pal, .c-dropdown, #dropdown')) return;
+    if (dropdown.contains(t) || ctx.contains(t) || pop.contains(t) || palEl.contains(t)) return;
+    closeMenusOnly();
+  }, true);
+  // If the page is hidden but no popup is open, something went wrong: give the page back.
+  setInterval(function () { if (overlay && !anyPopupOpen()) setOverlay(false); }, 1200);
 
   Array.prototype.forEach.call(document.querySelectorAll('.c-dropdown__item'), function (item) {
     item.addEventListener('click', function () {

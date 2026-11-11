@@ -1,0 +1,43 @@
+! Orbit's built-in starter rules, written in uBlock Origin's filter syntax.
+! Subscribe to real lists (uBlock filters, EasyList, EasyPrivacy, ...) on orbit://ublock.
+! Scriptlet names follow uBlock Origin's resource library (Raymond Hill and contributors).
+||doubleclick.net^
+||googlesyndication.com^
+||googleadservices.com^
+||adservice.google.com^
+||google-analytics.com^$third-party
+||googletagmanager.com/gtag/js$script,third-party
+||connect.facebook.net/*/fbevents.js$script
+||adnxs.com^$third-party
+||taboola.com^$third-party
+||outbrain.com^$third-party
+||criteo.com^$third-party
+||scorecardresearch.com^$third-party
+||hotjar.com^$third-party
+||popads.net^
+||propellerads.com^
+||exoclick.com^
+||/pagead/js/adsbygoogle.js$script
+@@||doubleclick.net/ddm/clk/$domain=example.invalid
+##.adsbygoogle
+##ins.adsbygoogle
+##[id^="google_ads_iframe_"]
+##[data-ad-slot]
+##.ad-banner
+##.ad-container
+##.advert
+##.sponsored-post
+##div[class*="sponsored-ad"]
+##a[href*="//doubleclick.net/"]
+##.taboola-widget
+##div[id^="taboola-"]
+##div[id^="outbrain_widget"]
+##div:has-text(/^Advertisement$/):upward(1)
+##+js(set-constant, adsbygoogle.loaded, true)
+##+js(abort-on-property-read, __adblocker_detected)
+youtube.com##+js(json-prune, playerResponse.adPlacements playerResponse.playerAds adPlacements playerAds)
+youtube.com##+js(set-constant, ytInitialPlayerResponse.adPlacements, undefined)
+youtube.com##.ytd-ad-slot-renderer
+youtube.com##ytd-ad-slot-renderer
+youtube.com##ytd-promoted-sparkles-web-renderer
+youtube.com###masthead-ad

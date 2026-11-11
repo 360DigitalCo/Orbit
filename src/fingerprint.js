@@ -7,6 +7,8 @@
 (function () {
   'use strict';
   if (window.__orbitFp) return;
+  // Pages served from this computer (the built-in games) read their own pixels back; leave them alone.
+  if (location.hostname === '127.0.0.1' || location.hostname === 'localhost') return;
   try { Object.defineProperty(window, '__orbitFp', { value: true }); } catch (e) { return; }
 
   var SEED = __SEED__;

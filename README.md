@@ -156,10 +156,10 @@ The binary is `target/release/orbit`.
 
 ## What the blocker is, and is not
 
-Orbit does not run uBlock Origin. It reads plain host rules and plain element-hiding rules from the same lists and applies them from inside the page and by refusing navigations.
+Orbit does not run the uBlock Origin extension (it needs Chromium's or Firefox's `webRequest`, which WebView2 and WebKit do not offer). Instead `orbit://ublock` has an engine that reads uBlock Origin's filter syntax, with list subscriptions (uBlock filters, EasyList, EasyPrivacy, any https list), a My filters editor, element hiding, procedural filters (`:has-text`, `:upward`, `:xpath`) and a set of scriptlets (`set-constant`, `abort-on-property-read/write`, `json-prune`, `nowoif`, `no-setTimeout-if`, `prevent-addEventListener`, `remove-attr`, `remove-class`). Enforcement happens inside the page.
 
 - It cannot see every network request the way a native filter engine can, and static tags in a page's initial HTML can fire before they are removed.
-- Host rules limited to one kind of request (for example images only) or to specific sites are left out so they cannot break other sites. Scriptlets, procedural cosmetic filters and `redirect` rules are not supported.
+- Host rules limited to one kind of request (for example images only) or to specific sites are left out so they cannot break other sites. `redirect`, `csp`, `removeparam` and `replace` rules need a network layer and are skipped by the ad blocker page's engine.
 - Element hiding is global for a given rule, so a site-specific exception to a generic rule is not applied.
 - On 360's own pages, element hiding is switched off. Network blocking still applies, so Orbit blocks the Google Tag Manager and Cloudflare analytics scripts that 360's pages load.
 

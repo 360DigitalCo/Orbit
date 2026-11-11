@@ -9,6 +9,7 @@
   'use strict';
   if (window.top !== window || window.__orbitDT) return;
   if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
+  if (location.hostname === '127.0.0.1' && /^\/games(\/|$)/.test(location.pathname)) return;   // built-in games run untouched
   try { Object.defineProperty(window, '__orbitDT', { value: true }); } catch (e) { return; }
 
   var MAX_LOG = 1000, MAX_NET = 500, MAX_BODY = 200000;
@@ -232,9 +233,9 @@
     '.dt{position:fixed;left:0;right:0;bottom:0;height:var(--h,320px);display:flex;flex-direction:column;background:#fff;color:#1b2433;border-top:1px solid #cdd7e8;font:12px/1.45 ui-monospace,Consolas,Menlo,monospace;z-index:2147483646;box-shadow:0 -6px 24px rgba(16,32,70,.18)}' +
     '.dt.right{left:auto;top:0;width:var(--w,460px);height:auto;border-top:0;border-left:1px solid #cdd7e8}' +
     '.grip{height:5px;cursor:ns-resize;background:transparent;flex:none}.right .grip{position:absolute;left:0;top:0;bottom:0;width:5px;height:auto;cursor:ew-resize}' +
-    '.bar{display:flex;align-items:center;gap:2px;padding:3px 6px;border-bottom:1px solid #cdd7e8;background:#eef2fa;flex:none;font:12px system-ui,sans-serif}' +
+    '.bar{display:flex;flex-wrap:wrap;align-items:center;gap:2px;padding:3px 6px;border-bottom:1px solid #cdd7e8;background:#eef2fa;flex:none;font:12px system-ui,sans-serif}' +
     '.bar button{border:0;background:none;color:inherit;font:inherit;padding:4px 10px;border-radius:6px;cursor:pointer}.bar button:hover{background:rgba(26,98,230,.12)}' +
-    '.bar button.on{background:#1a62e6;color:#fff}.sp{flex:1}.main{flex:1;min-height:0;display:flex;flex-direction:column}' +
+    '.bar button.on{background:#1a62e6;color:#fff}.bar .xbtn{font-size:15px;line-height:1;padding:4px 9px;margin-left:2px}.bar .xbtn:hover{background:#d93025;color:#fff}.sp{flex:1}.main{flex:1;min-height:0;display:flex;flex-direction:column}' +
     '.tools{display:flex;gap:6px;align-items:center;padding:4px 8px;border-bottom:1px solid #e1e7f2;flex:none;font:12px system-ui,sans-serif}' +
     '.tools input[type=text],.tools select,.cmd input{border:1px solid #cdd7e8;border-radius:6px;padding:3px 8px;font:inherit;background:#fff;color:inherit;min-width:0}' +
     '.tools button,.btn{border:1px solid #cdd7e8;background:#fff;color:inherit;border-radius:6px;padding:2px 8px;font:12px system-ui,sans-serif;cursor:pointer}.tools button:hover,.btn:hover{border-color:#1a62e6;color:#1a62e6}' +
@@ -258,7 +259,7 @@
     host.style.cssText = 'all:initial';
     var root = host.attachShadow({ mode: 'closed' });
     root.appendChild(h('style', { text: CSS_TEXT }));
-    var panel = h('div', { class: 'dt' });
+    var panel = h('div', { class: 'dt right' });   // docked to the right by default
     var grip = h('div', { class: 'grip' });
     var bar = h('div', { class: 'bar' });
     var main = h('div', { class: 'main' });
@@ -273,9 +274,9 @@
     });
     bar.appendChild(h('span', { class: 'sp' }));
     var pickBtn = h('button', { text: 'Pick element', title: 'Ctrl+Shift+C', onclick: function () { startPick(); } });
-    var dockBtn = h('button', { text: 'Dock right', onclick: function () { panel.classList.toggle('right'); dockBtn.textContent = panel.classList.contains('right') ? 'Dock bottom' : 'Dock right'; } });
+    var dockBtn = h('button', { text: 'Dock bottom', onclick: function () { panel.classList.toggle('right'); dockBtn.textContent = panel.classList.contains('right') ? 'Dock bottom' : 'Dock right'; } });
     bar.appendChild(pickBtn); bar.appendChild(dockBtn);
-    bar.appendChild(h('button', { text: '✕', title: 'Close', onclick: function () { close(); } }));
+    bar.appendChild(h('button', { text: '\u2715', title: 'Close', class: 'xbtn', onclick: function () { close(); } }));
 
     // drag to resize
     grip.addEventListener('mousedown', function (e) {

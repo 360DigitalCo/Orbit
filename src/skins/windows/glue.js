@@ -1,8 +1,3 @@
-// Orbit's own glue (AGPL-3.0). Hooks the 360 ripple component, which is defined
-// in 360-ripple-button.js, onto the toolbar buttons. Windows builds only.
-document.addEventListener('DOMContentLoaded', function () {
-  document.querySelectorAll('.nb, #newtab').forEach(function (el) {
-    el.classList.add('c-ripple-btn');
-    new RippleButtonComponent(el);
-  });
-});
+// Orbit's own glue (AGPL-3.0). Windows builds only.
+// The toolbar buttons no longer use the 360 template's hover fill. The ripple from that template is
+// applied to every button by src/ripple.js, so nothing needs hooking up here.

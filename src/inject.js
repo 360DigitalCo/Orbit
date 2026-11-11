@@ -576,8 +576,13 @@
   // ---- keyboard shortcuts forwarded to the browser ---------------------------------------------
   /*__KEYS__*/
   if (TOP) {
+    // The page gets the key first, like in other browsers: if it handles the key itself (a game
+    // using Ctrl, W or Tab), the browser shortcut does not fire. The built-in games get none.
+    var GAME = location.hostname === '127.0.0.1' && /^\/games(\/|$)/.test(location.pathname);
     window.addEventListener('keydown', function (e) {
+      if (e.defaultPrevented) return;
       var mod = e.ctrlKey || e.metaKey, fk = String(e.key || '').toLowerCase();
+      if (GAME && (mod || e.altKey)) return;
       if (mod && !e.altKey && !e.shiftKey && fk === 'f') { e.preventDefault(); openFind(); return; }
       if (findHost && (e.key === 'F3' || (mod && fk === 'g'))) { e.preventDefault(); findGo(e.shiftKey); return; }
       if (!findHost && (e.key === 'F3' || (mod && fk === 'g'))) { e.preventDefault(); openFind(); return; }
@@ -586,6 +591,6 @@
         e.preventDefault();
         window.ipc.postMessage(k);
       }
-    }, true);
+    }, false);
   }
 })();

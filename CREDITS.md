@@ -22,7 +22,7 @@ The names "360", "360Digital" and "360Digital, Co.", and the 360 logos, icons an
 | uBlock filters, from [uAssets](https://github.com/uBlockOrigin/uAssets), commit `6375a4e` | Raymond Hill (gorhill) and the uBlock Origin contributors | GNU GPL v3.0 | Ad, tracker, badware and cookie-notice rules, plus exceptions that prevent breakage |
 | [ClearURLs rules](https://github.com/ClearURLs/Rules), commit `c080ff4` | Kevin Röbert and the ClearURLs contributors | GNU LGPL v3.0 | Removing tracking parameters from links and addresses (`src/filters/clearurls.json`, unmodified) |
 
-Orbit reads host rules and plain element-hiding rules from these lists. It does not run uBlock Origin, and it does not run any script or scriptlet that comes from a list.
+Orbit reads host rules and plain element-hiding rules from these lists at build time. Separately, `orbit://ublock` lets you subscribe to uBlock Origin–syntax lists and write your own filters; Orbit's own engine (`src/ublock.rs`, `src/ublock.js`) parses that syntax and enforces it inside pages. That engine is written for Orbit and contains no code from uBlock Origin; the syntax, the scriptlet names and the idea of procedural cosmetic filters are Raymond Hill's and the uBlock Origin contributors'. Scriptlets in lists run only if their name is one of the small set Orbit implements itself.
 
 Commit hashes are the versions used for the data currently in `src/filters/`. They are regenerated, along with `src/filters/sources.json`, by `tools/build_filters.py`.
 

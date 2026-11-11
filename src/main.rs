@@ -22,6 +22,7 @@ use std::{
 mod gamesrv;
 mod hooks;
 mod store;
+mod ublock;
 mod userscripts;
 
 use serde::{Deserialize, Serialize};
@@ -88,6 +89,7 @@ const PERF_HTML: &str = include_str!("pages/performance.html");
 const APPS_HTML: &str = include_str!("pages/apps.html");
 const WELCOME_HTML: &str = include_str!("pages/welcome.html");
 const MUSIC_HTML: &str = include_str!("pages/music.html");
+const UBLOCK_HTML: &str = include_str!("pages/ublock.html");
 const TRACEGLYPH_HTML: &str = include_str!("pages/traceglyph.html");
 const ERROR_HTML: &str = include_str!("pages/errorpage.html");
 const TG_TECH_JS: &str = include_str!("ext/traceglyph/tech-detect.js");
@@ -110,6 +112,7 @@ const PERF_URL: &str = "orbit://performance";
 const APPS_URL: &str = "orbit://apps";
 const WELCOME_URL: &str = "orbit://welcome";
 const MUSIC_URL: &str = "orbit://music";
+const UBLOCK_URL: &str = "orbit://ublock";
 
 const THEME_IDS: [&str; 6] = ["blue", "teal", "violet", "rose", "amber", "graphite"];
 const GROUP_COLORS: u32 = 8;
@@ -208,6 +211,7 @@ struct Settings {
     fingerprint_protection: bool,
     devtools: bool,
     force_dark: bool,
+    ublock: bool,
 }
 
 impl Default for Settings {
@@ -224,6 +228,7 @@ impl Default for Settings {
             fingerprint_protection: true,
             devtools: true,
             force_dark: false,
+            ublock: true,
         }
     }
 }
@@ -284,6 +289,9 @@ fn apply_overrides(s: &mut Settings, o: &HashMap<String, bool>) {
     }
     if let Some(v) = o.get("devtools") {
         s.devtools = *v;
+    }
+    if let Some(v) = o.get("ublock") {
+        s.ublock = *v;
     }
     if let Some(v) = o.get("force_dark") {
         s.force_dark = *v;
@@ -452,7 +460,12 @@ fn build_inject(s: &Settings) -> String {
     } else {
         ("\n".to_string(), "\n".to_string(), "\n".to_string())
     };
-    INJECT_JS
+    let early = if s.ublock {
+        ublock::early_script()
+    } else {
+        String::new()
+    };
+    let main = INJECT_JS
         .replace("/*__KEYS__*/", KEYS_JS)
         .replace("__BLOCK__", flag(s.block_trackers))
         .replace("__STRIP__", flag(s.strip_tracking_params))
@@ -472,7 +485,8 @@ fn build_inject(s: &Settings) -> String {
             } else {
                 "{}"
             },
-        )
+        );
+    format!("{early}\n{main}")
 }
 
 // ---------------------------------------------------------------------------
@@ -545,6 +559,7 @@ fn internal_title(url: &str) -> &'static str {
         APPS_URL => "Apps",
         WELCOME_URL => "Welcome to Orbit",
         MUSIC_URL => "Music",
+        UBLOCK_URL => "Ad blocker",
         _ => "New tab",
     }
 }
@@ -567,6 +582,7 @@ fn normalize_internal(t: &str) -> Option<&'static str> {
         "orbit://apps" => Some(APPS_URL),
         "orbit://welcome" | "orbit://tour" => Some(WELCOME_URL),
         "orbit://music" => Some(MUSIC_URL),
+        "orbit://ublock" | "orbit://adblock" => Some(UBLOCK_URL),
         _ => None,
     }
 }
@@ -587,6 +603,7 @@ fn page_html(url: &str) -> String {
         APPS_URL => APPS_HTML,
         WELCOME_URL => WELCOME_HTML,
         MUSIC_URL => MUSIC_HTML,
+        UBLOCK_URL => UBLOCK_HTML,
         _ => return "<!doctype html><title>Orbit</title><p>Unknown page.</p>".to_string(),
     };
     tpl.replace("/*__COMMON_CSS__*/", PAGE_CSS)
@@ -1107,6 +1124,8 @@ enum UserEvent {
 #[derive(Deserialize)]
 struct UiMsg {
     cmd: String,
+    #[serde(default)]
+    url: String,
     #[serde(default)]
     text: String,
     #[serde(default)]
@@ -1903,6 +1922,10 @@ impl App {
             APPS_URL => {
                 v["apps"] = serde_json::json!(d.apps);
             }
+            UBLOCK_URL => {
+                v["ublock"] = ublock::summary();
+                v["enabled"] = serde_json::json!(self.settings.ublock);
+            }
             VERSION_URL => {
                 v["about"] = serde_json::json!({
                     "version": env!("CARGO_PKG_VERSION"),
@@ -1994,6 +2017,7 @@ impl App {
                 | "fingerprint_protection"
                 | "devtools"
                 | "force_dark"
+                | "ublock"
         ) {
             return;
         }
@@ -2783,6 +2807,25 @@ impl App {
                 self.push_state();
                 self.push_pages();
             }
+            "ubo_mine" => {
+                ublock::save_mine(&m.text);
+                self.rebuild_settings();
+            }
+            "ubo_list" => {
+                ublock::set_list(&m.value, &m.url, &m.text);
+                self.rebuild_settings();
+            }
+            "ubo_remove" => {
+                ublock::remove_list(&m.text);
+                self.rebuild_settings();
+            }
+            "ubo_toggle_list" => {
+                ublock::toggle_list(&m.text, m.value == "1");
+                self.rebuild_settings();
+            }
+            "ubo_enabled" => {
+                self.set_feature("ublock", m.value == "1");
+            }
             "bookmark_group_new" => {
                 self.store.add_bookmark_group(&m.text);
                 self.push_pages();
@@ -2921,7 +2964,14 @@ impl ApplicationHandler<UserEvent> for App {
                 if host.is_empty() || host.len() > 253 {
                     return;
                 }
-                if let Some(js) = cosmetic_script(&self.settings, &host) {
+                let mut js = cosmetic_script(&self.settings, &host).unwrap_or_default();
+                if self.settings.ublock && !is_360_site(&host) {
+                    if let Some(extra) = ublock::page_script(&host) {
+                        js.push('\n');
+                        js.push_str(&extra);
+                    }
+                }
+                if !js.is_empty() {
                     if let Some(v) = self
                         .tabs
                         .iter()
