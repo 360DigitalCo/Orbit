@@ -80,7 +80,7 @@ function paint() {
   var id = STEPS[step];
   if (id === 'welcome') {
     var h = el('div', 'hero');
-    h.innerHTML = '<div class="orb"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.6"/><g class="sat"><circle cx="20" cy="12" r="2.2" fill="currentColor"/></g></svg></div>';
+    h.innerHTML = '<div class="orb"><svg viewBox="-2 -2 28 28" style="overflow:visible"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.8"/><circle r="2.2" fill="currentColor"><animateMotion dur="3.6s" repeatCount="indefinite" calcMode="linear" path="M4.575 19.425 L19.425 4.575 A10.5 10.5 0 0 0 4.575 19.425"/></circle></svg></div>';
     h.appendChild(el('h1', '', 'Welcome to Orbit'));
     h.appendChild(el('p', 'sub', 'A fast, private browser from 360Digital, Co. Let’s make it yours. It takes about a minute, and you can change everything later in Settings.'));
     box.appendChild(h); box.appendChild(nav(false, 'Get started'));

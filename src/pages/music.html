@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Music</title>
+<style>/*__COMMON_CSS__*/
+/*__SKIN_PAGE_CSS__*/
+body{overflow:hidden}
+.wrap{max-width:880px;height:100vh;display:flex;flex-direction:column;padding-bottom:0}
+.tabs{display:flex;gap:6px;margin-bottom:10px}
+.tabs button{padding:7px 18px;border:1px solid var(--tab-line);border-radius:18px;background:var(--paper);color:var(--ink-soft);font-weight:600;cursor:pointer}
+.tabs button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.chips button{padding:4px 12px;border:1px solid var(--tab-line);border-radius:14px;background:none;color:var(--ink-soft);font-size:12px;cursor:pointer}
+.chips button:hover{border-color:var(--accent);color:var(--accent)}
+#list{flex:1;overflow:auto;min-height:0;margin-bottom:12px}
+.row .art{width:40px;height:40px;border-radius:8px;object-fit:cover;background:var(--field);flex:none}
+.row.on{background:var(--accent-soft)}
+.row .eq{display:none;gap:2px;align-items:flex-end;height:14px;margin-left:auto}
+.row.on .eq.go{display:flex}
+.eq i{width:3px;background:var(--accent);animation:eq .8s ease-in-out infinite}
+.eq i:nth-child(2){animation-delay:.2s}.eq i:nth-child(3){animation-delay:.4s}
+@keyframes eq{0%,100%{height:3px}50%{height:14px}}
+.player{flex:none;display:flex;align-items:center;gap:14px;padding:12px 16px;margin:0 -4px 14px;border:1px solid var(--tab-line);border-radius:18px;background:var(--paper);box-shadow:var(--shadow)}
+.player .art{width:46px;height:46px;border-radius:10px;background:var(--field);object-fit:cover;flex:none}
+.player .meta{min-width:0;width:200px;flex:none}
+.player .meta b,.player .meta span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.player .meta span{font-size:12px;color:var(--ink-soft)}
+.player .mid{flex:1;display:flex;flex-direction:column;gap:6px;min-width:0}
+.ctl{display:flex;align-items:center;justify-content:center;gap:10px}
+.ctl button{width:34px;height:34px;border:0;border-radius:50%;background:none;color:var(--ink);cursor:pointer;display:flex;align-items:center;justify-content:center}
+.ctl button:hover{background:var(--accent-soft);color:var(--accent)}
+.ctl button.big{width:42px;height:42px;background:var(--accent);color:#fff}
+.ctl svg{width:18px;height:18px;fill:currentColor}
+.seek{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--ink-faint);font-variant-numeric:tabular-nums}
+input[type=range]{flex:1;accent-color:var(--accent);height:4px;cursor:pointer}
+.vol{width:90px;flex:none}
+.msg{padding:26px;text-align:center;color:var(--ink-faint)}
+@media (max-width:700px){.player .meta{width:120px}.vol{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg>
+    <h1>Music</h1>
+  </div>
+  <div class="tabs"><button id="tTracks" class="on">Tracks</button><button id="tRadio">Radio</button></div>
+  <input class="filter" id="q" type="text" placeholder="Search tracks" autocomplete="off" spellcheck="false">
+  <div class="chips" id="chips"></div>
+  <div class="card list" id="list"></div>
+  <div class="player">
+    <img class="art" id="art" alt="">
+    <div class="meta"><b id="pt">Nothing playing</b><span id="pa">Pick a track or station</span></div>
+    <div class="mid">
+      <div class="ctl">
+        <button id="prev" title="Previous"><svg viewBox="0 0 16 16"><path d="M13 2.5v11L6 8zM3 2.5h2v11H3z"/></svg></button>
+        <button id="play" class="big" title="Play"><svg viewBox="0 0 16 16"><path id="pp" d="M4 2.5v11l9-5.5z"/></svg></button>
+        <button id="next" title="Next"><svg viewBox="0 0 16 16"><path d="M3 2.5v11l7-5.5zM11 2.5h2v11h-2z"/></svg></button>
+      </div>
+      <div class="seek"><span id="cur">0:00</span><input type="range" id="bar" min="0" max="1000" value="0"><span id="dur">0:00</span></div>
+    </div>
+    <input type="range" class="vol" id="vol" min="0" max="100" value="80" title="Volume">
+  </div>
+  <p class="note" style="margin:0 0 12px">Tracks come from <a href="#" data-u="https://audius.co/">Audius</a> and stations from the <a href="#" data-u="https://www.radio-browser.info/">Radio Browser</a> community database, both free public services. Orbit streams them and stores nothing. Artists own their music.</p>
+</div>
+<audio id="au" preload="none"></audio>
+<script>/*__COMMON_JS__*/</script>
+<script>
+var mode = 'tracks', items = [], idx = -1, au = $('au'), audiusHost = '';
+var CHIPS = { tracks: ['Trending', 'Electronic', 'Hip-Hop/Rap', 'Lo-Fi', 'Ambient', 'Rock', 'Pop', 'Jazz'], radio: ['Top stations', 'Lofi', 'Jazz', 'Classical', 'Rock', 'Chill', 'News', 'Dance'] };
+var RADIO_HOSTS = ['https://all.api.radio-browser.info', 'https://de1.api.radio-browser.info', 'https://fi1.api.radio-browser.info'];
+function msg(t) { var l = $('list'); l.textContent = ''; l.appendChild(el('div', 'msg', t)); }
+function jget(url) { return fetch(url, { headers: { Accept: 'application/json' } }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); }
+function audius() {
+  if (audiusHost) return Promise.resolve(audiusHost);
+  return jget('https://api.audius.co').then(function (j) {
+    var hosts = (j && j.data) || []; if (!hosts.length) throw new Error('no host');
+    audiusHost = hosts[Math.floor(Math.random() * hosts.length)]; return audiusHost;
+  });
+}
+function loadTracks(q, chip) {
+  msg('Loading…');
+  audius().then(function (h) {
+    var url = q ? h + '/v1/tracks/search?query=' + encodeURIComponent(q) + '&limit=40&app_name=Orbit'
+      : h + '/v1/tracks/trending?limit=40&app_name=Orbit' + (chip && chip !== 'Trending' ? '&genre=' + encodeURIComponent(chip) : '');
+    return jget(url).then(function (j) {
+      items = ((j && j.data) || []).filter(function (t) { return t && t.is_streamable !== false; }).map(function (t) {
+        return { title: t.title, by: (t.user && t.user.name) || '', art: t.artwork && (t.artwork['150x150'] || t.artwork['480x480']), url: h + '/v1/tracks/' + t.id + '/stream?app_name=Orbit', dur: t.duration };
+      });
+      draw();
+    });
+  }).catch(function () { audiusHost = ''; msg('Could not reach Audius. Check your connection and try again.'); });
+}
+function loadRadio(q, chip) {
+  msg('Loading…');
+  var path = q ? '/json/stations/search?name=' + encodeURIComponent(q) + '&limit=40&hidebroken=true&order=clickcount&reverse=true'
+    : chip && chip !== 'Top stations' ? '/json/stations/bytag/' + encodeURIComponent(chip.toLowerCase()) + '?limit=40&hidebroken=true&order=clickcount&reverse=true'
+    : '/json/stations/topclick/40?hidebroken=true';
+  var i = 0;
+  (function next() {
+    jget(RADIO_HOSTS[i] + path).then(function (j) {
+      items = (j || []).filter(function (s) { return s.url_resolved && /^https?:/.test(s.url_resolved); }).map(function (s) {
+        return { title: (s.name || '').trim(), by: [s.country, (s.tags || '').split(',')[0], s.bitrate ? s.bitrate + ' kbps' : ''].filter(Boolean).join('  ·  '), art: s.favicon && /^https?:/.test(s.favicon) ? s.favicon : '', url: s.url_resolved, live: true };
+      });
+      draw();
+    }).catch(function () { if (++i < RADIO_HOSTS.length) next(); else msg('Could not reach the radio directory. Check your connection and try again.'); });
+  })();
+}
+function fmt(t) { if (!isFinite(t)) return '0:00'; t = Math.floor(t); return Math.floor(t / 60) + ':' + ('0' + (t % 60)).slice(-2); }
+function draw() {
+  var l = $('list'); l.textContent = '';
+  if (!items.length) { msg('Nothing found.'); return; }
+  items.forEach(function (it, i) {
+    var r = el('div', 'row' + (i === idx ? ' on' : ''));
+    var a = document.createElement('img'); a.className = 'art'; a.alt = ''; a.loading = 'lazy'; if (it.art) a.src = it.art; a.addEventListener('error', function () { a.removeAttribute('src'); });
+    var t = el('div', 'rt'); t.appendChild(el('b', '', it.title)); t.appendChild(el('span', '', (it.live ? '' : (it.dur ? fmt(it.dur) + '  ·  ' : '')) + it.by));
+    var eq = el('div', 'eq' + (!au.paused ? ' go' : '')); eq.appendChild(el('i')); eq.appendChild(el('i')); eq.appendChild(el('i'));
+    r.appendChild(a); r.appendChild(t); r.appendChild(eq);
+    r.addEventListener('click', function () { playAt(i); });
+    l.appendChild(r);
+  });
+}
+function playAt(i) {
+  if (i < 0 || i >= items.length) return;
+  idx = i; var it = items[i];
+  au.src = it.url; au.play().catch(function () { $('pa').textContent = 'This one would not play. Try another.'; });
+  $('pt').textContent = it.title; $('pa').textContent = it.by; var a = $('art'); if (it.art) a.src = it.art; else a.removeAttribute('src');
+  try { if (navigator.mediaSession) navigator.mediaSession.metadata = new MediaMetadata({ title: it.title, artist: it.by, artwork: it.art ? [{ src: it.art }] : [] }); } catch (e) {}
+  draw();
+}
+function paintPlay() { $('pp').setAttribute('d', au.paused ? 'M4 2.5v11l9-5.5z' : 'M4 2.5h3v11H4zM9 2.5h3v11H9z'); $('play').title = au.paused ? 'Play' : 'Pause'; draw(); }
+function go(q, chip) { (mode === 'tracks' ? loadTracks : loadRadio)(q, chip); }
+function setMode(m) {
+  mode = m; $('tTracks').classList.toggle('on', m === 'tracks'); $('tRadio').classList.toggle('on', m === 'radio');
+  $('q').placeholder = m === 'tracks' ? 'Search tracks' : 'Search radio stations'; $('q').value = '';
+  var c = $('chips'); c.textContent = '';
+  CHIPS[m].forEach(function (n) { var b = el('button', '', n); b.addEventListener('click', function () { $('q').value = ''; go('', n); }); c.appendChild(b); });
+  go('', CHIPS[m][0]);
+}
+$('tTracks').addEventListener('click', function () { setMode('tracks'); });
+$('tRadio').addEventListener('click', function () { setMode('radio'); });
+var qt = 0; $('q').addEventListener('input', function () { clearTimeout(qt); qt = setTimeout(function () { go($('q').value.trim(), ''); }, 350); });
+$('play').addEventListener('click', function () { if (!au.src) { playAt(0); return; } au.paused ? au.play() : au.pause(); });
+$('prev').addEventListener('click', function () { playAt(idx > 0 ? idx - 1 : items.length - 1); });
+$('next').addEventListener('click', function () { playAt(idx + 1 < items.length ? idx + 1 : 0); });
+au.addEventListener('play', paintPlay); au.addEventListener('pause', paintPlay);
+au.addEventListener('ended', function () { if (!items[idx] || !items[idx].live) playAt(idx + 1 < items.length ? idx + 1 : 0); });
+au.addEventListener('timeupdate', function () { if (au.duration && isFinite(au.duration)) { $('bar').value = Math.round(au.currentTime / au.duration * 1000); $('dur').textContent = fmt(au.duration); } else { $('dur').textContent = 'live'; } $('cur').textContent = fmt(au.currentTime); });
+au.addEventListener('error', function () { if (au.src) $('pa').textContent = 'This one would not play. Try another.'; });
+$('bar').addEventListener('input', function () { if (au.duration && isFinite(au.duration)) au.currentTime = au.duration * $('bar').value / 1000; });
+$('vol').addEventListener('input', function () { au.volume = $('vol').value / 100; }); au.volume = 0.8;
+try { if (navigator.mediaSession) { navigator.mediaSession.setActionHandler('previoustrack', function () { $('prev').click(); }); navigator.mediaSession.setActionHandler('nexttrack', function () { $('next').click(); }); } } catch (e) {}
+document.addEventListener('keydown', function (e) { if (e.target.tagName === 'INPUT' && e.target.type === 'text') return; if (e.key === ' ') { e.preventDefault(); $('play').click(); } });
+document.querySelectorAll('a[data-u]').forEach(function (a) { a.addEventListener('click', function (e) { e.preventDefault(); send({ cmd: 'open', text: a.dataset.u }); }); });
+window.render = function () {};
+setMode('tracks');
+</script>
+</body>
+</html>

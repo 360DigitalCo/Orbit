@@ -33,7 +33,8 @@ function orbitKeyCmd(e) {
         case 'n': return 'private';
         case 'w': return 'closewindow';
         case 'r': return 'hard_reload';
-        case 'b': case 'o': return 'bookmarks';
+        case 'b': return 'bookmarks_bar';
+        case 'o': return 'bookmarks';
         case 'd': return 'bookmark_all';
         case 'delete': return 'clear_data';
         case 'tab': return 'prev_tab';

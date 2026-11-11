@@ -123,6 +123,7 @@ window.render = function (d) {
     th,
     row('Accent colour', 'Replaces the theme colour on buttons, highlights and the toolbar.', accWrap),
     bgRow,
+    row('Bookmarks bar', 'Shows your bookmarks and bookmark groups under the toolbar. Ctrl+Shift+B switches it.', toggle(lk.bookmarks_bar !== false, function (on) { pref('bookmarks_bar', on ? '1' : '0'); })),
     row('Animations', 'Page transitions, hover effects and tab motion. Turn off for a plainer, faster feel.', toggle(lk.motion !== 'off', function (on) { pref('motion', on ? 'on' : 'off'); })),
     row('Vertical tabs', 'Show tabs in a column on the left instead of across the top.', toggle(!!lk.vertical_tabs, function (on) { pref('vertical_tabs', on ? '1' : '0'); }))
   ]);

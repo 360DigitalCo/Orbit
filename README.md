@@ -35,6 +35,10 @@ Orbit is licensed under the **GNU AGPL v3.0**. It bundles work by 360Digital, Co
 | Notes | `orbit://notes`. Plain-text notes saved on your computer, with search. |
 | Apps | Menu, then Install this site as an app. The site opens in its own window with no tabs or toolbar and is listed at `orbit://apps`. Orbit does not create Start menu or desktop shortcuts. |
 | Pages | `orbit://version` (also `orbit://about`), `orbit://performance` (also `orbit://memory`; see and sleep tabs), `orbit://apps`, `orbit://notes`. |
+| Bookmarks bar and groups | A bar under the toolbar shows your bookmarks. Put bookmarks into groups on `orbit://bookmarks` (or right-click one on the bar); a group shows as a folder with a menu. Ctrl/Cmd + Shift + B shows or hides the bar. |
+| Music | `orbit://music`. Free tracks from the Audius public API and internet radio from the Radio Browser community directory. Needs a connection; nothing is stored. Plays while that tab is open. |
+| Right-click menus | Links, images, video and audio, selected text, text fields and plain pages each get the usual choices (open, save, copy, search, play/pause, picture in picture, undo/paste, reader, source, inspect). Tabs and the address bar have menus too. Paste depends on what the web engine allows. |
+| Smooth loading | Pages fade in instead of flashing white, and pages cannot be dragged past their edges. The address bar hides `https://` until you click it. |
 | Welcome tour | First launch opens `orbit://welcome`: look, tab layout, privacy, search engine, shortcuts. Run it again from Settings, About. |
 | Command palette | Ctrl/Cmd + Shift + A (or Ctrl/Cmd + Alt + K). Type to run any command, jump to an open tab, open an address or search. |
 | Reader mode | Menu, or Ctrl/Cmd + Alt + R. Shows the article as clean text (light, sepia, dark; size and width). Orbit's own simple article finder, so it will not work on every page. |

@@ -59,3 +59,5 @@ document.addEventListener('DOMContentLoaded', function () { send({ cmd: 'ready' 
 
 // Orbit draws its own menus; the system's right-click menu never opens on these pages.
 document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+
+/*__RIPPLE__*/

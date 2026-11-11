@@ -21,6 +21,9 @@ const MAX_KV_BYTES: usize = 64 * 1024;
 pub struct Bookmark {
     pub title: String,
     pub url: String,
+    /// Name of the bookmark group, or empty when it is not in one.
+    #[serde(default)]
+    pub group: String,
 }
 
 #[derive(Serialize, Deserialize, Clone)]
@@ -59,6 +62,8 @@ pub struct Data {
     pub next_download: u32,
     /// Sites installed as apps.
     pub apps: Vec<AppEntry>,
+    /// Bookmark groups, including ones with nothing in them yet.
+    pub bookmark_groups: Vec<String>,
 }
 
 #[derive(Serialize, Deserialize, Clone)]
@@ -136,9 +141,65 @@ impl Store {
         self.data.bookmarks.push(Bookmark {
             title: title.chars().take(200).collect(),
             url: url.to_string(),
+            group: String::new(),
         });
         self.save();
         true
+    }
+
+    fn clean_group(name: &str) -> String {
+        name.trim().chars().take(30).collect()
+    }
+
+    pub fn add_bookmark_group(&mut self, name: &str) {
+        let name = Self::clean_group(name);
+        if name.is_empty()
+            || self.data.bookmark_groups.contains(&name)
+            || self.data.bookmark_groups.len() >= 40
+        {
+            return;
+        }
+        self.data.bookmark_groups.push(name);
+        self.save();
+    }
+
+    pub fn set_bookmark_group(&mut self, url: &str, group: &str) {
+        let group = Self::clean_group(group);
+        if !group.is_empty() && !self.data.bookmark_groups.contains(&group) {
+            self.add_bookmark_group(&group);
+        }
+        if let Some(b) = self.data.bookmarks.iter_mut().find(|b| b.url == url) {
+            b.group = group;
+            self.save();
+        }
+    }
+
+    pub fn rename_bookmark_group(&mut self, old: &str, new: &str) {
+        let new = Self::clean_group(new);
+        if new.is_empty() || old == new || self.data.bookmark_groups.contains(&new) {
+            return;
+        }
+        for g in self
+            .data
+            .bookmark_groups
+            .iter_mut()
+            .filter(|g| g.as_str() == old)
+        {
+            *g = new.clone();
+        }
+        for b in self.data.bookmarks.iter_mut().filter(|b| b.group == old) {
+            b.group = new.clone();
+        }
+        self.save();
+    }
+
+    /// Removes the group. Its bookmarks stay, outside any group.
+    pub fn delete_bookmark_group(&mut self, name: &str) {
+        self.data.bookmark_groups.retain(|g| g != name);
+        for b in self.data.bookmarks.iter_mut().filter(|b| b.group == name) {
+            b.group.clear();
+        }
+        self.save();
     }
 
     pub fn remove_bookmark(&mut self, url: &str) {

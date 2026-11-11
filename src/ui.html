@@ -139,6 +139,21 @@
   #pal .none { padding: 22px; text-align: center; color: var(--ink-faint); }
   @keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
   @keyframes pop { from { opacity: 0; transform: translateY(-8px) scale(0.98); } to { opacity: 1; transform: none; } }
+  /* ----- bookmarks bar ----- */
+  #bmbar { display: none; height: 30px; align-items: center; gap: 2px; padding: 0 8px; background: var(--paper); border-bottom: 1px solid var(--tab-line); overflow: hidden; position: relative; z-index: 1; }
+  body.bm #bmbar { display: flex; }
+  body.bm #chrome { height: 108px; }
+  body.bm #backdrop { top: 108px; }
+  body.vert.bm:not(.rail) #chrome { height: 72px; }
+  body.vert.bm:not(.rail) #backdrop { top: 72px; }
+  body.rail #bmbar { display: none; }
+  .bmc { display: flex; align-items: center; gap: 6px; height: 24px; max-width: 170px; padding: 0 9px; border: 0; border-radius: 12px; background: none; color: var(--ink-soft); font: 12px system-ui, sans-serif; white-space: nowrap; cursor: pointer; flex: none; }
+  .bmc:hover { background: var(--hover); color: var(--ink); }
+  .bmc .t { overflow: hidden; text-overflow: ellipsis; }
+  .bmc svg { width: 14px; height: 14px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linejoin: round; }
+  .bmc .av { width: 14px; height: 14px; flex: none; border-radius: 4px; background: var(--accent-soft); color: var(--accent); font-size: 9px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+  .bmc.all { margin-left: auto; }
+  .bmhint { color: var(--ink-faint); font-size: 12px; padding: 0 8px; }
   /* ----- vertical tabs: the toolbar loses its tab row, the rail shows only the tabs ----- */
   body.vert:not(.rail) #chrome { height: 42px; }
   body.vert:not(.rail) #tabs { display: none; }
@@ -212,8 +227,13 @@
   #loadbar { display: none; position: absolute; left: 0; right: 0; top: 75px; height: 3px; pointer-events: none; }
 
   /* overlay (menu and confirmation) */
-  #scrim { display: none; position: fixed; top: 78px; left: 0; right: 0; bottom: 0; background: rgba(10, 20, 40, 0.2); }
-  body.overlay #scrim { display: block; }
+  #scrim { display: none; }
+  /* Shows behind the pages: while one is hidden (a menu is open) or has not drawn yet. */
+  #backdrop { position: fixed; top: 78px; left: 0; right: 0; bottom: 0; background: var(--paper); z-index: 0; }
+  body.vert:not(.rail) #backdrop { top: 42px; }
+  body.rail #backdrop, body.app #backdrop { display: none; }
+  body.app #chrome { display: none; }
+  body.overlay #backdrop { animation: fadein 0.18s ease; }
   #menuwrap { position: absolute; top: 78px; right: 10px; width: 272px; height: 0; z-index: 5; }
   .c-dropdown { position: relative; }
   .c-dropdown__menu {
@@ -275,7 +295,7 @@
 <div id="chrome">
   <div id="tabs">
     <div id="mark" title="Orbit">
-      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="19" cy="6.5" r="2.7" fill="currentColor"/></svg>
+      <svg viewBox="-2 -2 28 28" style="overflow:visible"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2.4"/><circle r="2.7" fill="currentColor"><animateMotion dur="3.6s" repeatCount="indefinite" calcMode="linear" path="M4.575 19.425 L19.425 4.575 A10.5 10.5 0 0 0 4.575 19.425"/></circle></svg>
     </div>
     <div id="strip" style="display:contents"></div>
     <button id="newtab" title="New tab"><svg class="i" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></svg></button>
@@ -296,6 +316,7 @@
     <button class="nb" id="dl" title="Downloads" hidden><svg class="i" viewBox="0 0 16 16"><path d="M8 2.5v8M4.5 7.5 8 11l3.5-3.5M3 13.5h10"/></svg><span class="ring"></span><span class="dot"></span></button>
     <button class="nb" id="menu" title="Menu" aria-haspopup="menu"><svg class="i" viewBox="0 0 16 16"><circle cx="8" cy="3.5" r="1.25" fill="currentColor" stroke="none"/><circle cx="8" cy="8" r="1.25" fill="currentColor" stroke="none"/><circle cx="8" cy="12.5" r="1.25" fill="currentColor" stroke="none"/></svg></button>
   </div>
+  <div id="bmbar"></div>
   <div id="loadbar" aria-hidden="true"><div class="loading-progress"></div></div>
 </div>
 
@@ -303,6 +324,7 @@
 <div id="pal"><div class="box" role="dialog" aria-label="Command palette"><input id="palq" type="text" spellcheck="false" autocomplete="off" placeholder="Type a command, or the name of an open tab"><div class="list" id="pall"></div></div></div>
 <div class="pop" id="pop"></div>
 <div id="scrim"></div>
+<div id="backdrop"></div>
 
 <div id="menuwrap">
   <div class="c-dropdown" id="dropdown" data-open="false">
@@ -316,11 +338,13 @@
       <button class="c-dropdown__item" role="menuitem" data-open="orbit://extensions">Extensions</button>
       <button class="c-dropdown__item" role="menuitem" data-open="orbit://settings">Settings</button>
       <button class="c-dropdown__item" role="menuitem" data-open="orbit://notes">Notes</button>
+      <button class="c-dropdown__item" role="menuitem" data-open="orbit://music">Music</button>
       <button class="c-dropdown__item" role="menuitem" data-open="orbit://apps">Apps</button>
       <button class="c-dropdown__item" role="menuitem" data-open="orbit://performance">Performance</button>
       <div class="menu-sep"></div>
       <button class="c-dropdown__item" role="menuitem" data-cmd="split">Split view</button>
       <button class="c-dropdown__item" role="menuitem" data-cmd="vertical">Vertical tabs</button>
+      <button class="c-dropdown__item" role="menuitem" data-cmd="bmbar">Bookmarks bar</button>
       <button class="c-dropdown__item" role="menuitem" data-cmd="install_app">Install this site as an app</button>
       <button class="c-dropdown__item" role="menuitem" data-cmd="palette">Command palette</button>
       <button class="c-dropdown__item" role="menuitem" data-cmd="reader">Reader mode</button>
@@ -508,27 +532,87 @@
       strip.appendChild(el);
     });
     updateSec();
+    renderBm();
     knownIds = {};
     state.tabs.forEach(function (t) { knownIds[t.id] = true; });
     updateButtons();
     var a = active();
-    if (a && document.activeElement !== addr) addr.value = (a.url === 'about:blank' || a.url.indexOf('orbit://newtab') === 0) ? '' : a.url;
+    if (a && document.activeElement !== addr) addr.value = shownUrl(a);
     loadbar.classList.toggle('on', !!(a && a.loading));
     star.hidden = !(a && a.bookmarkable);
     star.classList.toggle('on', !!(a && a.bookmarked));
   }
 
+  /*__RIPPLE__*/
   var RAIL = !!window.__RAIL;
   document.body.classList.toggle('rail', RAIL);
   function applyLook(s) {
     var l = s.look || {}, r = document.documentElement;
     document.body.classList.toggle('vert', !!s.vertical);
+    document.body.classList.toggle('app', !!s.app);
+    document.body.classList.toggle('bm', !!s.bmbar && !RAIL && !s.app);
     r.dataset.motion = l.motion === 'off' ? 'off' : 'on';
     if (/^#[0-9a-fA-F]{6}$/.test(l.accent || '')) {
       var n = parseInt(l.accent.slice(1), 16);
       r.style.setProperty('--accent', l.accent);
       r.style.setProperty('--accent-soft', 'rgba(' + (n >> 16) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',0.14)');
     } else { r.style.removeProperty('--accent'); r.style.removeProperty('--accent-soft'); }
+  }
+  // The address bar hides https:// and a bare trailing slash until it is focused.
+  function shownUrl(a) {
+    if (!a || a.url === 'about:blank' || a.url.indexOf('orbit://newtab') === 0) return '';
+    return a.url.replace(/^https:\/\//, '').replace(/^([^\/?#]+)\/$/, '$1');
+  }
+  addr.addEventListener('focus', function () {
+    var a = active();
+    if (a && a.url !== 'about:blank' && a.url.indexOf('orbit://newtab') !== 0 && addr.value === shownUrl(a)) { addr.value = a.url; addr.select(); }
+  });
+  addr.addEventListener('blur', function () { var a = active(); if (a) addr.value = shownUrl(a); });
+  // bookmarks bar: groups first, then loose bookmarks
+  var bmbar = document.getElementById('bmbar');
+  var FOLDER = 'M1.8 4.2V12.5h12.4V5.8H7.6L6.4 4.2z';
+  function bmGo(url) { send({ cmd: 'go', text: url }); }
+  function bmChip(b) {
+    var c = document.createElement('button'); c.type = 'button'; c.className = 'bmc'; c.title = b.title + '\n' + b.url;
+    var av = document.createElement('span'); av.className = 'av'; av.textContent = (b.title || b.url).replace(/^https?:\/\/(www\.)?/, '').charAt(0).toUpperCase();
+    var t = document.createElement('span'); t.className = 't'; t.textContent = b.title || b.url;
+    c.appendChild(av); c.appendChild(t);
+    c.addEventListener('click', function () { bmGo(b.url); });
+    c.addEventListener('auxclick', function (e) { if (e.button === 1) { e.preventDefault(); send({ cmd: 'open_new', text: b.url }); } });
+    c.addEventListener('contextmenu', function (e) { e.preventDefault(); e.stopPropagation(); bmMenu(b, e.clientX, e.clientY); });
+    return c;
+  }
+  function bmGroups() { var g = []; (state.bookmarks || []).forEach(function (b) { if (b.group && g.indexOf(b.group) < 0) g.push(b.group); }); return g; }
+  function bmMenu(b, x, y) {
+    var items = [{ label: 'Open in new tab', fn: function () { send({ cmd: 'open_new', text: b.url }); } }, '-'];
+    bmGroups().forEach(function (g) { if (g !== b.group) items.push({ label: 'Move to \u201c' + g + '\u201d', fn: function () { send({ cmd: 'bookmark_group', text: b.url, value: g }); } }); });
+    items.push({ label: 'Move to a new group', fn: function () { var n = 'Group ' + (bmGroups().length + 1); send({ cmd: 'bookmark_group', text: b.url, value: n }); } });
+    if (b.group) items.push({ label: 'Remove from group', fn: function () { send({ cmd: 'bookmark_group', text: b.url, value: '' }); } });
+    items.push('-'); items.push({ label: 'Delete', fn: function () { send({ cmd: 'bookmark_remove', text: b.url }); } });
+    openCtx(x, y, items);
+  }
+  function renderBm() {
+    bmbar.textContent = '';
+    if (!state.bmbar || RAIL) return;
+    var bms = state.bookmarks || [];
+    bmGroups().forEach(function (g) {
+      var members = bms.filter(function (b) { return b.group === g; });
+      var c = document.createElement('button'); c.type = 'button'; c.className = 'bmc'; c.title = g;
+      c.appendChild(svgPath(FOLDER));
+      var t = document.createElement('span'); t.className = 't'; t.textContent = g; c.appendChild(t);
+      c.addEventListener('click', function () {
+        var r = c.getBoundingClientRect(), items = members.map(function (b) { return { label: b.title || b.url, fn: function () { bmGo(b.url); } }; });
+        items.push('-'); items.push({ label: 'Open all in new tabs', fn: function () { members.forEach(function (b) { send({ cmd: 'open_new', text: b.url }); }); } });
+        openCtx(r.left, r.bottom + 2, items);
+      });
+      bmbar.appendChild(c);
+    });
+    bms.filter(function (b) { return !b.group; }).forEach(function (b) { bmbar.appendChild(bmChip(b)); });
+    if (!bms.length) { var h = document.createElement('span'); h.className = 'bmhint'; h.textContent = 'Bookmarks you save with the star appear here.'; bmbar.appendChild(h); }
+    var all = document.createElement('button'); all.type = 'button'; all.className = 'bmc all';
+    all.appendChild(svgPath(FOLDER)); var at = document.createElement('span'); at.className = 't'; at.textContent = 'All bookmarks'; all.appendChild(at);
+    all.addEventListener('click', function () { send({ cmd: 'open', text: 'orbit://bookmarks' }); });
+    bmbar.appendChild(all);
   }
   var secEl = document.getElementById('sec');
   var SEC_ICONS = {
@@ -559,6 +643,8 @@
     ['Reopen closed tab', 'Ctrl+Shift+T', { cmd: 'key', text: 'reopen_tab' }],
     ['Split view', 'Ctrl+Shift+S', { cmd: 'key', text: 'split' }],
     ['Vertical tabs', '', { cmd: 'key', text: 'vertical_tabs' }],
+    ['Show or hide bookmarks bar', 'Ctrl+Shift+B', { cmd: 'key', text: 'bookmarks_bar' }],
+    ['Music', '', { cmd: 'open', text: 'orbit://music' }],
     ['Reader mode', 'Ctrl+Alt+R', { cmd: 'key', text: 'reader' }],
     ['Dark pages on / off', 'Ctrl+Alt+D', { cmd: 'key', text: 'dark' }],
     ['Developer tools', 'F12', { cmd: 'key', text: 'devtools' }],
@@ -633,6 +719,25 @@
   });
   palEl.addEventListener('mousedown', function (e) { if (e.target === palEl) closeAll(); });
 
+  addr.addEventListener('contextmenu', function (e) {
+    e.preventDefault(); e.stopPropagation();
+    var a = active(), has = addr.selectionStart !== addr.selectionEnd;
+    function run(c) { return function () { addr.focus(); try { document.execCommand(c); } catch (x) {} }; }
+    var items = [];
+    if (has) { items.push({ label: 'Cut', fn: run('cut') }); items.push({ label: 'Copy', fn: run('copy') }); }
+    items.push({ label: 'Paste', fn: function () {
+      addr.focus();
+      var ok = false; try { ok = document.execCommand('paste'); } catch (x) {}
+      if (!ok && navigator.clipboard && navigator.clipboard.readText) navigator.clipboard.readText().then(function (t) { addr.setRangeText(t, addr.selectionStart, addr.selectionEnd, 'end'); }, function () {});
+    } });
+    items.push({ label: 'Paste and go', fn: function () {
+      var go = function (t) { if (t) send({ cmd: 'go', text: t }); };
+      if (navigator.clipboard && navigator.clipboard.readText) navigator.clipboard.readText().then(go, function () {});
+    } });
+    items.push({ label: 'Select all', fn: function () { addr.focus(); addr.select(); } });
+    if (a && /^https?:/.test(a.url)) { items.push('-'); items.push({ label: 'Copy page address', fn: function () { addr.focus(); var v = addr.value; addr.value = a.url; addr.select(); try { document.execCommand('copy'); } catch (x) {} addr.value = v; } }); }
+    openCtx(e.clientX, e.clientY, items);
+  });
   var knownIds = null, drag = null, pendingRender = false, hoverTimer = 0, popKind = '', seenDl = 0;
   var pop = document.getElementById('pop'), hoverEl = document.getElementById('hover');
   var medBtn = document.getElementById('med'), dlBtn = document.getElementById('dl');
@@ -818,7 +923,17 @@
       if (g.id !== t.group) items.push({ label: 'Add to ' + gname(g), color: gcolor(g), fn: function () { send({ cmd: 'tab_group_add', id: t.id, gid: g.id }); } });
     });
     items.push('-');
+    items.push({ label: 'New tab', fn: function () { send({ cmd: 'newtab' }); } });
+    items.push({ label: 'Reload', fn: function () { send({ cmd: 'tab_reload', id: t.id }); } });
+    items.push({ label: 'Duplicate', fn: function () { send({ cmd: 'tab_duplicate', id: t.id }); } });
+    if (t.media && t.media.on) items.push({ label: t.media.muted ? 'Unmute site' : 'Mute site', fn: function () { send({ cmd: 'media', id: t.id, text: 'mute' }); } });
+    items.push({ label: t.id === state.split ? 'Leave split view' : 'Open in split view', fn: function () { send({ cmd: 'tab_split', id: t.id }); } });
+    if (!t.asleep && !t.active) items.push({ label: 'Put to sleep', fn: function () { send({ cmd: 'sleep_tab', id: t.id }); } });
+    items.push('-');
     items.push({ label: 'Close tab', fn: function () { send({ cmd: 'closetab', id: t.id }); } });
+    items.push({ label: 'Close other tabs', fn: function () { send({ cmd: 'tab_close_others', id: t.id }); } });
+    items.push({ label: 'Close tabs to the right', fn: function () { send({ cmd: 'tab_close_right', id: t.id }); } });
+    items.push({ label: 'Reopen closed tab', fn: function () { send({ cmd: 'key', text: 'reopen_tab' }); } });
     openCtx(x, y, items);
   }
 
@@ -862,6 +977,12 @@
     cAccept.disabled = true;
   }
 
+  function closeMenusOnly() {
+    dropdown.dataset.open = 'false'; ctx.classList.remove('open'); pop.classList.remove('open'); closePalette(); popKind = '';
+    if (!dlgOpen() && !pickOpen()) setOverlay(false);
+  }
+  function dlgOpen() { var d = document.getElementById('dlgModal'); return !!(d && d.classList.contains('open')); }
+  function pickOpen() { var d = document.getElementById('pickModal'); return !!(d && d.classList.contains('open')); }
   function closeAll() {
     dropdown.dataset.open = 'false';
     ctx.classList.remove('open');
@@ -1037,6 +1158,7 @@
     fsList: function (r) { if (pk.open) renderPicker(r); },
     set: function (s) { state = s; applyLook(s); if (drag && drag.moved) { pendingRender = true; return; } render(); },
     palette: function () { openPalette(); },
+    blur: function () { closeMenusOnly(); },
     focusAddr: function () { addr.focus(); addr.select(); }
   };
 
@@ -1060,6 +1182,7 @@
       else if (cmd === 'devtools') { closeAll(); send({ cmd: 'devtools' }); }
       else if (cmd === 'split' || cmd === 'vertical' || cmd === 'install_app') { closeAll(); send({ cmd: cmd }); }
       else if (cmd === 'reader' || cmd === 'dark') { closeAll(); send({ cmd: 'key', text: cmd }); }
+      else if (cmd === 'bmbar') { closeAll(); send({ cmd: 'key', text: 'bookmarks_bar' }); }
       else if (cmd === 'palette') { closeAll(); openPalette(); }
       else if (cmd === 'clear') { showConfirm(); }
       else if (cmd === 'quit') { send({ cmd: 'quit' }); }

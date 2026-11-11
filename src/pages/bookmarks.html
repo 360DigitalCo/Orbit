@@ -5,7 +5,21 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Bookmarks</title>
 <style>/*__COMMON_CSS__*/
-/*__SKIN_PAGE_CSS__*/</style>
+/*__SKIN_PAGE_CSS__*/
+.tools{display:flex;gap:10px;margin-bottom:14px}
+.tools .filter{margin:0;flex:1}
+.newg{display:flex;gap:6px}
+.newg input{height:36px;width:160px;padding:0 12px;border:1px solid var(--tab-line);border-radius:18px;background:var(--field);color:var(--ink);outline:none}
+.newg input:focus{border-color:var(--accent)}
+.gh{display:flex;align-items:center;gap:8px;margin:18px 4px 8px;color:var(--ink-soft);font-weight:700;font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+.gh svg{width:16px;height:16px;fill:none;stroke:var(--accent);stroke-width:1.6;stroke-linejoin:round}
+.gh .g{flex:1}
+.gh input{height:28px;padding:0 10px;border:1px solid var(--accent);border-radius:14px;background:var(--field);color:var(--ink);outline:none;text-transform:none;letter-spacing:0;font-weight:600}
+.gh button{border:0;background:none;color:var(--ink-faint);cursor:pointer;font-size:12px;padding:4px 8px;border-radius:10px;text-transform:none;letter-spacing:0;font-weight:600}
+.gh button:hover{background:var(--accent-soft);color:var(--accent)}
+.row select{height:28px;max-width:140px;border:1px solid var(--tab-line);border-radius:14px;background:var(--field);color:var(--ink-soft);font-size:12px;padding:0 8px;outline:none}
+.gempty{padding:12px 16px;color:var(--ink-faint);font-size:13px}
+</style>
 </head>
 <body>
 <div class="wrap">
@@ -13,29 +27,68 @@
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M6 3.5h12v17l-6-4.2-6 4.2z"/></svg>
     <h1>Bookmarks</h1>
   </div>
-  <input class="filter" id="q" type="text" placeholder="Search bookmarks" autocomplete="off" spellcheck="false">
-  <div class="card list" id="list"></div>
-  <p class="note">Save the page you are on with the star in the address bar, or press Ctrl/Cmd + D.</p>
+  <div class="tools">
+    <input class="filter" id="q" type="text" placeholder="Search bookmarks" autocomplete="off" spellcheck="false">
+    <form class="newg" id="newg"><input id="gname" maxlength="30" placeholder="New group name" autocomplete="off"><button class="btn primary" type="submit">Add group</button></form>
+  </div>
+  <div id="out"></div>
+  <p class="note">Save the page you are on with the star in the address bar, or press Ctrl/Cmd + D. Bookmarks in a group show as a folder on the bookmarks bar.</p>
 </div>
 <script>/*__COMMON_JS__*/</script>
 <script>
-var all = [];
-function draw() {
-  var q = $('q').value.trim().toLowerCase();
-  var list = $('list'); list.textContent = '';
-  var shown = all.filter(function (b) { return !q || (b.title + ' ' + b.url).toLowerCase().indexOf(q) >= 0; });
-  if (!shown.length) { list.appendChild(el('div', 'empty', all.length ? 'Nothing matches.' : 'No bookmarks yet.')); return; }
-  shown.forEach(function (b) {
-    var row = el('div', 'row');
-    var t = el('div', 'rt'); t.appendChild(el('b', '', b.title)); t.appendChild(el('span', '', b.url));
-    row.appendChild(avatar(b.title, b.url)); row.appendChild(t);
-    row.appendChild(xButton('Remove bookmark', function () { send({ cmd: 'bookmark_remove', text: b.url }); }));
-    row.addEventListener('click', function () { send({ cmd: 'go', text: b.url }); });
-    list.appendChild(row);
-  });
+var all = [], groups = [], editing = '';
+var FOLDER = 'M1.8 4.2V12.5h12.4V5.8H7.6L6.4 4.2z';
+function folder() { var s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 16 16'); var p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', FOLDER); s.appendChild(p); return s; }
+function bmRow(b) {
+  var row = el('div', 'row'), t = el('div', 'rt');
+  t.appendChild(el('b', '', b.title)); t.appendChild(el('span', '', b.url));
+  row.appendChild(avatar(b.title, b.url)); row.appendChild(t);
+  var sel = el('select'); sel.title = 'Group';
+  var none = el('option', '', 'No group'); none.value = ''; sel.appendChild(none);
+  groups.forEach(function (g) { var o = el('option', '', g); o.value = g; sel.appendChild(o); });
+  sel.value = b.group || '';
+  sel.addEventListener('click', function (e) { e.stopPropagation(); });
+  sel.addEventListener('change', function () { send({ cmd: 'bookmark_group', text: b.url, value: sel.value }); });
+  row.appendChild(sel);
+  row.appendChild(xButton('Remove bookmark', function () { send({ cmd: 'bookmark_remove', text: b.url }); }));
+  row.addEventListener('click', function () { send({ cmd: 'go', text: b.url }); });
+  return row;
 }
-window.render = function (d) { all = d.bookmarks; draw(); };
+function section(name, members, q) {
+  var out = $('out');
+  var h = el('div', 'gh');
+  if (name) {
+    h.appendChild(folder());
+    if (editing === name) {
+      var inp = el('input'); inp.value = name; inp.maxLength = 30;
+      inp.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { editing = ''; if (inp.value.trim() && inp.value.trim() !== name) send({ cmd: 'bookmark_group_rename', text: name, value: inp.value.trim() }); else draw(); }
+        if (e.key === 'Escape') { editing = ''; draw(); }
+      });
+      h.appendChild(inp); setTimeout(function () { inp.focus(); inp.select(); }, 0);
+    } else h.appendChild(el('span', '', name));
+    h.appendChild(el('span', 'g'));
+    var ren = el('button', '', 'Rename'); ren.addEventListener('click', function () { editing = name; draw(); }); h.appendChild(ren);
+    var del = el('button', '', 'Delete group'); del.title = 'Bookmarks in it are kept'; del.addEventListener('click', function () { send({ cmd: 'bookmark_group_delete', text: name }); }); h.appendChild(del);
+  } else h.appendChild(el('span', '', groups.length ? 'Not in a group' : 'All bookmarks'));
+  out.appendChild(h);
+  var card = el('div', 'card list');
+  if (!members.length) card.appendChild(el('div', 'gempty', name ? 'Empty. Use the group menu on a bookmark to add it here.' : 'Nothing here.'));
+  members.forEach(function (b) { card.appendChild(bmRow(b)); });
+  out.appendChild(card);
+}
+function draw() {
+  var q = $('q').value.trim().toLowerCase(), out = $('out'); out.textContent = '';
+  if (!all.length && !groups.length) { var c = el('div', 'card list'); c.appendChild(el('div', 'empty', 'No bookmarks yet.')); out.appendChild(c); return; }
+  var match = function (b) { return !q || (b.title + ' ' + b.url).toLowerCase().indexOf(q) >= 0; };
+  groups.forEach(function (g) { var m = all.filter(function (b) { return b.group === g && match(b); }); if (!q || m.length) section(g, m, q); });
+  var loose = all.filter(function (b) { return !b.group && match(b); });
+  if (loose.length || !q) section('', loose, q);
+  if (q && !out.children.length) out.appendChild(el('div', 'empty', 'Nothing matches.'));
+}
+window.render = function (d) { all = d.bookmarks; groups = d.bookmark_groups || []; draw(); };
 $('q').addEventListener('input', draw);
+$('newg').addEventListener('submit', function (e) { e.preventDefault(); var v = $('gname').value.trim(); if (v) { send({ cmd: 'bookmark_group_new', text: v }); $('gname').value = ''; } });
 </script>
 </body>
 </html>
