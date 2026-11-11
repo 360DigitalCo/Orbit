@@ -57,6 +57,14 @@ pub struct Data {
     /// File names of user scripts that are switched off.
     pub scripts_off: Vec<String>,
     pub next_download: u32,
+    /// Sites installed as apps.
+    pub apps: Vec<AppEntry>,
+}
+
+#[derive(Serialize, Deserialize, Clone)]
+pub struct AppEntry {
+    pub name: String,
+    pub url: String,
 }
 
 pub struct Store {
@@ -238,7 +246,7 @@ impl Store {
     // ----- small values, theme, switches ----------------------------------
 
     pub fn kv_set(&mut self, key: &str, value: &str) {
-        if key != "todos" || value.len() > MAX_KV_BYTES {
+        if !matches!(key, "todos" | "notes") || value.len() > MAX_KV_BYTES {
             return;
         }
         if self.path.is_none() {
@@ -268,6 +276,27 @@ impl Store {
         self.data.overrides.clear();
         self.data.prefs.clear();
         self.data.theme.clear();
+        self.save();
+    }
+
+    pub fn add_app(&mut self, name: &str, url: &str) {
+        if self.data.apps.iter().any(|a| a.url == url) {
+            return;
+        }
+        let name = if name.trim().is_empty() {
+            url
+        } else {
+            name.trim()
+        };
+        self.data.apps.push(AppEntry {
+            name: name.chars().take(80).collect(),
+            url: url.to_string(),
+        });
+        self.save();
+    }
+
+    pub fn remove_app(&mut self, url: &str) {
+        self.data.apps.retain(|a| a.url != url);
         self.save();
     }
 

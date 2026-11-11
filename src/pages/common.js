@@ -21,22 +21,38 @@ function xButton(title, fn) {
   b.addEventListener('click', function (e) { e.stopPropagation(); fn(); });
   return b;
 }
+var BACKGROUNDS = {
+  aurora: ['linear-gradient(135deg,#e3f0ff,#efe3ff 55%,#ffe3f1)', 'linear-gradient(135deg,#0c1a33,#241344 55%,#3a1233)'],
+  dusk: ['linear-gradient(160deg,#ffe9d6,#ffd1e3 60%,#d9d3ff)', 'linear-gradient(160deg,#2a1530,#40204a 60%,#1c2250)'],
+  forest: ['linear-gradient(150deg,#e4f5e3,#d2eee6)', 'linear-gradient(150deg,#0d2418,#10302c)'],
+  ember: ['linear-gradient(150deg,#fff0d9,#ffd9cc)', 'linear-gradient(150deg,#2f1a0c,#3a1411)'],
+  ocean: ['linear-gradient(160deg,#dff3ff,#d3e4ff)', 'linear-gradient(160deg,#08213a,#0b2f55)'],
+  sand: ['linear-gradient(150deg,#f7f1e4,#eee3cf)', 'linear-gradient(150deg,#262017,#2e271b)'],
+  mist: ['linear-gradient(150deg,#f1f3f7,#e3e8f0)', 'linear-gradient(150deg,#171b22,#1f242e)'],
+  midnight: ['linear-gradient(160deg,#101830,#1b1245)', 'linear-gradient(160deg,#05070f,#0d0a24)']
+};
+function applyLook(l) {
+  l = l || {};
+  var r = document.documentElement, hex = /^#[0-9a-fA-F]{6}$/;
+  r.dataset.motion = l.motion === 'off' ? 'off' : 'on';
+  if (hex.test(l.accent || '')) {
+    var n = parseInt(l.accent.slice(1), 16);
+    r.style.setProperty('--accent', l.accent);
+    r.style.setProperty('--accent-soft', 'rgba(' + (n >> 16) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',0.14)');
+  } else { r.style.removeProperty('--accent'); r.style.removeProperty('--accent-soft'); }
+  var dark = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches, bg = '';
+  if (BACKGROUNDS[l.background]) bg = BACKGROUNDS[l.background][dark ? 1 : 0];
+  else if (/^grad:#[0-9a-fA-F]{6},#[0-9a-fA-F]{6}$/.test(l.background || '')) { var c = l.background.slice(5).split(','); bg = 'linear-gradient(150deg,' + c[0] + ',' + c[1] + ')'; }
+  if (bg) { r.style.setProperty('--bgimg', bg); r.dataset.bg = '1'; } else { r.style.removeProperty('--bgimg'); delete r.dataset.bg; }
+}
 window.orbitData = function (d) {
   document.documentElement.dataset.theme = d.theme || 'blue';
+  applyLook(d.look);
   if (window.render) window.render(d);
 };
+/*__KEYS__*/
 window.addEventListener('keydown', function (e) {
-  var mod = e.ctrlKey || e.metaKey, k = null;
-      var kk = String(e.key || '').toLowerCase();
-  if (mod && !e.shiftKey && !e.altKey) {
-    if (kk === 't') k = 'newtab'; else if (kk === 'w') k = 'closetab';
-    else if (kk === 'e') k = 'focus_addr'; else if (kk === 'r') k = 'reload';
-    else if (kk === 'd') k = 'bookmark'; else if (kk === 'h') k = 'history'; else if (kk === 'j') k = 'downloads';
-  } else if (mod && e.shiftKey && !e.altKey && (e.key === 'N' || kk === 'n')) {
-    k = 'private';
-  } else if (e.altKey && !mod) {
-    if (e.key === 'ArrowLeft') k = 'back'; else if (e.key === 'ArrowRight') k = 'forward';
-  }
+  var k = orbitKeyCmd(e);
   if (k) { e.preventDefault(); send({ cmd: 'key', text: k }); }
 }, true);
 document.addEventListener('DOMContentLoaded', function () { send({ cmd: 'ready' }); });

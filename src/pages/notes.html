@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Notes</title>
+<style>/*__COMMON_CSS__*/
+/*__SKIN_PAGE_CSS__*/
+.ns{display:grid;grid-template-columns:280px 1fr;gap:16px;height:calc(100vh - 140px);min-height:360px}
+.nl{display:flex;flex-direction:column;overflow:hidden}
+.nl input{margin:10px;height:34px;padding:0 12px;border:1px solid var(--tab-line);border-radius:17px;background:var(--field);color:var(--ink);outline:none}
+.nl input:focus{border-color:var(--accent)}
+.nl .items{overflow:auto;flex:1}
+.nl .row{flex-direction:column;align-items:flex-start;gap:2px}
+.nl .row.on{background:var(--accent-soft)}
+.nl .row b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nl .row span{font-size:12px;color:var(--ink-faint);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ne{display:flex;flex-direction:column;overflow:hidden}
+.ne textarea{flex:1;resize:none;border:0;outline:none;padding:18px 20px;background:transparent;color:var(--ink);font:inherit;line-height:1.55}
+.ne .bar{display:flex;align-items:center;gap:10px;padding:8px 14px;border-top:1px solid var(--tab-line);font-size:12px;color:var(--ink-faint)}
+.ne .bar .g{flex:1}
+@media (max-width:760px){.ns{grid-template-columns:1fr;height:auto}.ne{min-height:320px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7"/></svg>
+    <h1>Notes</h1>
+    <button class="btn primary" id="new">New note</button>
+  </div>
+  <div class="ns">
+    <div class="card nl"><input id="q" type="search" placeholder="Search notes" spellcheck="false"><div class="items" id="items"></div></div>
+    <div class="card ne">
+      <textarea id="body" placeholder="Start typing. Notes are saved on this computer as you type." spellcheck="true"></textarea>
+      <div class="bar"><span id="count"></span><span class="g"></span><button class="btn" id="copy">Copy</button><button class="btn danger" id="del">Delete</button></div>
+    </div>
+  </div>
+</div>
+<script>/*__COMMON_JS__*/</script>
+<script>
+var notes = [], cur = null, timer = 0, loaded = false;
+function load(d) { try { notes = JSON.parse((d.kv && d.kv.notes) || '[]'); } catch (e) { notes = []; } if (!Array.isArray(notes)) notes = []; }
+function save() { send({ cmd: 'kv_set', text: 'notes', value: JSON.stringify(notes.slice(0, 200)) }); }
+function titleOf(n) { var l = (n.body || '').split('\n')[0].trim(); return l || 'Untitled note'; }
+function ago(t) { var s = Math.max(0, Math.round(Date.now() / 1000 - t)); if (s < 60) return 'just now'; if (s < 3600) return Math.round(s / 60) + ' min ago'; if (s < 86400) return Math.round(s / 3600) + ' h ago'; return Math.round(s / 86400) + ' d ago'; }
+function list() {
+  var box = $('items'), q = $('q').value.toLowerCase(); box.textContent = '';
+  var shown = notes.filter(function (n) { return !q || (n.body || '').toLowerCase().indexOf(q) >= 0; });
+  if (!shown.length) box.appendChild(el('div', 'empty', notes.length ? 'No notes match.' : 'No notes yet.'));
+  shown.forEach(function (n) {
+    var r = el('div', 'row' + (n === cur ? ' on' : ''));
+    r.appendChild(el('b', '', titleOf(n)));
+    r.appendChild(el('span', '', ago(n.t) + '  ·  ' + ((n.body || '').split('\n').slice(1).join(' ').trim() || 'No more text')));
+    r.addEventListener('click', function () { cur = n; fill(); list(); });
+    box.appendChild(r);
+  });
+}
+function fill() { $('body').value = cur ? cur.body : ''; $('body').disabled = !cur; count(); }
+function count() { var t = $('body').value.trim(); $('count').textContent = cur ? (t ? t.split(/\s+/).length : 0) + ' words' : ''; }
+function newNote() { cur = { id: Date.now(), t: Math.round(Date.now() / 1000), body: '' }; notes.unshift(cur); fill(); list(); $('body').focus(); }
+window.render = function (d) {
+  if (loaded) return;       // later pushes must not overwrite what is being typed
+  loaded = true; load(d);
+  cur = notes[0] || null; fill(); list();
+};
+$('new').addEventListener('click', newNote);
+$('q').addEventListener('input', list);
+$('body').addEventListener('input', function () {
+  if (!cur) return;
+  cur.body = $('body').value; cur.t = Math.round(Date.now() / 1000); count();
+  clearTimeout(timer); timer = setTimeout(function () { notes.sort(function (a, b) { return b.t - a.t; }); save(); list(); }, 500);
+});
+$('copy').addEventListener('click', function () { var b = $('body'); b.select(); try { document.execCommand('copy'); } catch (e) {} });
+$('del').addEventListener('click', function () {
+  if (!cur) return;
+  notes = notes.filter(function (n) { return n !== cur; }); cur = notes[0] || null; save(); fill(); list();
+});
+</script>
+</body>
+</html>

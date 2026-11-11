@@ -54,6 +54,12 @@ window.render = function (d) {
   row.appendChild(t);
   row.appendChild(toggle(d.features.traceglyph, function (on) { send({ cmd: 'feature', text: 'traceglyph', open: on }); }));
   ex.appendChild(row);
+  var gr = el('div', 'row'); gr.style.cursor = 'default';
+  var gt = el('div', 'rt'); gt.appendChild(el('b', '', 'Writing assistant'));
+  var gs = el('span', '', 'Checks spelling, repeated words, capital letters and spacing as you type in text boxes, like Grammarly. Experimental: it uses simple built-in rules on your computer, no online service, and your text never leaves the page.'); gs.style.whiteSpace = 'normal'; gt.appendChild(gs);
+  gr.appendChild(gt);
+  gr.appendChild(toggle(!!d.features.grammar, function (on) { send({ cmd: 'feature', text: 'grammar', open: on }); }));
+  ex.appendChild(gr);
   var sc = $('scripts'); sc.textContent = '';
   if (!d.scripts.length) sc.appendChild(el('div', 'empty', 'No scripts found.'));
   d.scripts.forEach(function (s) {

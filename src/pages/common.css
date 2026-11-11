@@ -84,3 +84,14 @@ a { color: var(--accent); }
 .sub { margin: 26px 0 10px; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-soft); }
 .note { margin: 12px 2px; color: var(--ink-soft); font-size: 13px; }
 .mono { font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
+
+/* Background chosen on the Settings page. */
+html[data-bg] { background: var(--bgimg) fixed; min-height: 100%; }
+html[data-bg] body { background: transparent; }
+/* Motion: pages ease in, cards lift, and the switch in Settings turns all of it off. */
+@keyframes pagein { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.wrap, .page, .main section { animation: pagein 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.card, .row, .btn, .tile { transition: background-color 0.15s, transform 0.15s, box-shadow 0.15s, border-color 0.15s; }
+.btn:active { transform: scale(0.97); }
+html[data-motion="off"] *, html[data-motion="off"] *::before, html[data-motion="off"] *::after { animation: none !important; transition: none !important; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

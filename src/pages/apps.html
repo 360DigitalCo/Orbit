@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Apps</title>
+<style>/*__COMMON_CSS__*/
+/*__SKIN_PAGE_CSS__*/
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>
+    <h1>Apps</h1>
+  </div>
+  <div class="card list" id="list"></div>
+  <p class="note">Open a site and choose “Install this site as an app” in the menu. An app opens in its own window with no tabs or toolbar.</p>
+</div>
+<script>/*__COMMON_JS__*/</script>
+<script>
+window.render = function (d) {
+  var list = $('list'); list.textContent = '';
+  if (!d.apps.length) { list.appendChild(el('div', 'empty', 'No apps installed.')); return; }
+  d.apps.forEach(function (a) {
+    var row = el('div', 'row');
+    var rt = el('div', 'rt'); rt.appendChild(el('b', '', a.name)); rt.appendChild(el('span', '', a.url));
+    row.appendChild(avatar(a.name, a.url)); row.appendChild(rt);
+    row.addEventListener('click', function () { send({ cmd: 'app_open', text: a.url }); });
+    row.appendChild(xButton('Remove app', function () { send({ cmd: 'app_remove', text: a.url }); }));
+    list.appendChild(row);
+  });
+};
+</script>
+</body>
+</html>

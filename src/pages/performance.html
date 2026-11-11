@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Performance</title>
+<style>/*__COMMON_CSS__*/
+/*__SKIN_PAGE_CSS__*/
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17a8 8 0 1 1 16 0M12 17l4-5"/></svg>
+    <h1>Performance</h1>
+    <button class="btn" id="all">Sleep all background tabs</button>
+  </div>
+  <div class="card list" id="list"></div>
+  <p class="note" id="note"></p>
+</div>
+<script>/*__COMMON_JS__*/</script>
+<script>
+function idle(s) { if (s < 60) return s + ' s'; if (s < 3600) return Math.round(s / 60) + ' min'; return Math.round(s / 3600) + ' h'; }
+window.render = function (d) {
+  var p = d.perf, list = $('list'); list.textContent = '';
+  p.tabs.forEach(function (t) {
+    var row = el('div', 'row'); row.style.cursor = 'default';
+    var rt = el('div', 'rt'); rt.appendChild(el('b', '', t.title || t.url));
+    rt.appendChild(el('span', '', t.asleep ? 'Asleep. Uses no memory.' : t.active ? 'In use' : t.split ? 'In split view' : t.playing ? 'Playing media, never put to sleep' : 'Idle for ' + idle(t.idle)));
+    row.appendChild(avatar(t.title || '?', t.url));
+    row.appendChild(rt);
+    row.appendChild(el('span', 'pill ' + (t.asleep ? '' : 'good'), t.asleep ? 'Asleep' : 'Awake'));
+    if (!t.asleep && !t.active && !t.split) {
+      var b = el('button', 'btn', 'Sleep'); b.addEventListener('click', function () { send({ cmd: 'sleep_tab', id: t.id }); }); row.appendChild(b);
+    }
+    list.appendChild(row);
+  });
+  $('note').textContent = p.sleep_after_minutes > 0
+    ? 'Background tabs go to sleep after ' + p.sleep_after_minutes + ' minutes. Tabs playing audio or video are left alone. You can change this in Settings.'
+    : 'Automatic sleep is turned off. You can turn it on in Settings.';
+};
+$('all').addEventListener('click', function () { send({ cmd: 'sleep_all' }); });
+</script>
+</body>
+</html>

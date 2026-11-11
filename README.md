@@ -25,7 +25,19 @@ Orbit is licensed under the **GNU AGPL v3.0**. It bundles work by 360Digital, Co
 | Games, offline | `orbit://games` opens 45 of the 360 games, built into Orbit, no internet needed. Leaderboards, accounts and cloud saves need the online site. |
 | New tab page | SVG icons, search box, 360 apps, bookmarks, clock, calculator and a to-do list (saved on your computer). |
 | Error pages | If a site cannot be loaded (no Wi-Fi, unknown address, server down), Orbit shows its own "You are offline" / "This site can't be found" / "This site can't be reached" page instead of the web engine's (Edge, on Windows), and retries on its own when the network comes back. It works by noticing that no Orbit script ran on a finished load and then checking the network, so it cannot see HTTP errors such as 404. |
-| Pop-ups | `alert()` is drawn by Orbit. `confirm()`, `prompt()`, permission prompts, file pickers, sign-in prompts and right-click menus still come from the web engine or the OS: the web view library gives Orbit no hook for them. |
+| Pop-ups | `alert()`, `confirm()` and `prompt()` are Orbit's own dialogs and block the page like the real ones. File inputs open Orbit's own file picker. The right-click menu is Orbit's (links, images, selected text, Back/Forward/Reload). Camera, microphone, location, notification, clipboard-read and screen-capture requests are denied without any prompt. Downloads never ask where to save. If a page's security policy blocks Orbit's dialog channel, `alert()` falls back to a small in-page box and `confirm()` and `prompt()` answer "cancel". On Windows the Edge right-click menu, its keyboard shortcuts (print, find, F12) and autofill bubbles are switched off. Still drawn by the engine or OS because wry 0.57 has no hook for them: HTTP sign-in prompts, the "Leave site?" prompt, date, colour and drop-down pickers, and the right-click menu inside cross-origin frames. |
+| Settings | `orbit://settings` (menu, then Settings): theme, privacy switches, search engine, startup page, tab sleep, downloads folder, reset. Values are saved in `data.json` and win over `settings.json`. |
+| Tab drag and hover | Drag a tab sideways (up and down in the side rail) to reorder it. Hovering a tab shows a card with its title and site. Tabs playing sound show a speaker you can click to mute. |
+| Vertical tabs | Menu, then Vertical tabs, or Settings, then Appearance. Tabs move into a column on the left. |
+| Split view | Menu, then Split view (Ctrl/Cmd + Shift + S). Two tabs side by side; click a tab in the other half to swap it in. Press again to leave. |
+| Look | Settings, then Appearance: accent colour, a background (presets or your own two-colour gradient) and an animations switch. Backgrounds show on Orbit's own pages. |
+| Media and downloads | A media button on the toolbar controls whatever plays in any tab (play, pause, skip, mute, back/forward 10 s). A download button shows progress and opens finished files in their folder. Orbit controls media from inside the page; it does not add the Windows media overlay. |
+| Notes | `orbit://notes`. Plain-text notes saved on your computer, with search. |
+| Apps | Menu, then Install this site as an app. The site opens in its own window with no tabs or toolbar and is listed at `orbit://apps`. Orbit does not create Start menu or desktop shortcuts. |
+| Pages | `orbit://version` (also `orbit://about`), `orbit://performance` (also `orbit://memory`; see and sleep tabs), `orbit://apps`, `orbit://notes`. |
+| Developer tools | F12, Ctrl/Cmd + Shift + I / J / C. Console, network, elements (edit text and attributes, pick an element), sources, storage and more, written for Orbit. Switch off in Settings. |
+| Fingerprint protection | On by default. Adds small random noise to canvas, audio and similar readings and trims identifying details. Switch in Settings. |
+| Writing assistant (experimental) | Extensions page, then Experimental. Marks spelling, repeated words, capitals and spacing in text boxes. Built-in rules only, nothing is sent anywhere. |
 | TraceGlyph (experimental) | Off by default. Extensions page, then Experimental. Runs the technology detector from mthcht's TraceGlyph and lists results at `orbit://traceglyph`. |
 
 ### Your own scripts
@@ -147,7 +159,7 @@ Treat it as a solid baseline, not a replacement for uBlock Origin.
 ## Other limits
 
 - A sleeping tab also stops background audio. Keep a tab you are listening to selected, or set `sleep_after_minutes` to `0`.
-- Settings are still edited in `settings.json`, there is no settings page yet. `settings.json` is written once and never overwritten, so an older file keeps its old `homepage`; set it to `orbit://newtab` to get the new tab page.
+- `settings.json` is written once and never overwritten, so an older file keeps its old `homepage`; set it to `orbit://newtab` to get the new tab page.
 - Switches on the Extensions page override `settings.json` for the three built-in features.
 - No bookmark folders or import from other browsers yet. Tab groups last for the session.
 - Third-party iframes can call the browser's tab shortcuts (new tab, close tab, reload). Only the visible tab is honoured.

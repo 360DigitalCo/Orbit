@@ -364,26 +364,133 @@
     }, true);
   });
 
-  // ---- keyboard shortcuts forwarded to the browser ---------------------------
+  // ---- find in page ------------------------------------------------------------------------
+  var findHost = null, findInput, findCount, findCase;
+  function countMatches(q, matchCase) {
+    if (!q) return 0;
+    var n = 0, needle = matchCase ? q : q.toLowerCase();
+    var w = document.createTreeWalker(document.body || document.documentElement, NodeFilter.SHOW_TEXT, {
+      acceptNode: function (t) {
+        var p = t.parentNode && t.parentNode.nodeName;
+        return p === 'SCRIPT' || p === 'STYLE' || p === 'NOSCRIPT' ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT;
+      }
+    });
+    while (w.nextNode()) {
+      var t = matchCase ? w.currentNode.nodeValue : w.currentNode.nodeValue.toLowerCase(), i = -1;
+      while ((i = t.indexOf(needle, i + 1)) >= 0) n++;
+    }
+    return n;
+  }
+  function findGo(backwards) {
+    var q = findInput.value;
+    if (!q) { findCount.textContent = ''; return; }
+    var total = countMatches(q, findCase.checked);
+    var ok = window.find ? window.find(q, findCase.checked, !!backwards, true, false, false, false) : false;
+    findCount.textContent = ok ? total + ' match' + (total === 1 ? '' : 'es') : 'No matches';
+  }
+  function closeFind() {
+    if (findHost) { findHost.remove(); findHost = null; }
+    try { window.getSelection().removeAllRanges(); } catch (e) {}
+  }
+  function openFind() {
+    if (findHost) { findInput.focus(); findInput.select(); return; }
+    findHost = document.createElement('div');
+    findHost.style.cssText = 'all:initial;position:fixed;top:8px;right:16px;z-index:2147483647';
+    var root = findHost.attachShadow ? findHost.attachShadow({ mode: 'closed' }) : findHost;
+    var st = document.createElement('style');
+    st.textContent = '.f{display:flex;align-items:center;gap:6px;padding:6px 8px;border:1px solid #cdd7e8;border-radius:12px;background:#fff;color:#1b2433;box-shadow:0 8px 28px rgba(16,32,70,.22);font:13px system-ui,-apple-system,"Segoe UI",sans-serif;animation:in .14s ease-out}' +
+      '@keyframes in{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}' +
+      'input[type=text]{width:190px;border:1px solid #cdd7e8;border-radius:8px;padding:4px 8px;font:inherit;background:#fff;color:inherit;outline:none}input[type=text]:focus{border-color:#1a62e6}' +
+      'button{border:0;border-radius:8px;background:none;color:inherit;font:inherit;padding:3px 8px;cursor:pointer}button:hover{background:rgba(26,98,230,.12)}.c{min-width:70px;color:#55607a;font-size:12px}label{font-size:12px;color:#55607a}' +
+      '@media (prefers-color-scheme:dark){.f{background:#1f2735;color:#e8edf7;border-color:#2c3649}input[type=text]{background:#161c27;border-color:#2c3649}.c,label{color:#aab4c8}}';
+    var box = document.createElement('div'); box.className = 'f';
+    findInput = document.createElement('input'); findInput.type = 'text'; findInput.placeholder = 'Find in page';
+    findCount = document.createElement('span'); findCount.className = 'c';
+    var prev = document.createElement('button'); prev.textContent = '\u2191'; prev.title = 'Previous (Shift+Enter)';
+    var next = document.createElement('button'); next.textContent = '\u2193'; next.title = 'Next (Enter)';
+    var x = document.createElement('button'); x.textContent = '\u2715'; x.title = 'Close (Esc)';
+    var lab = document.createElement('label'); findCase = document.createElement('input'); findCase.type = 'checkbox';
+    lab.appendChild(findCase); lab.appendChild(document.createTextNode(' Aa'));
+    [findInput, findCount, lab, prev, next, x].forEach(function (c) { box.appendChild(c); });
+    root.appendChild(st); root.appendChild(box);
+    (document.body || document.documentElement).appendChild(findHost);
+    findInput.addEventListener('input', function () { findGo(false); });
+    findCase.addEventListener('change', function () { findGo(false); });
+    findInput.addEventListener('keydown', function (e) {
+      e.stopPropagation();
+      if (e.key === 'Enter') { e.preventDefault(); findGo(e.shiftKey); }
+      else if (e.key === 'Escape') { e.preventDefault(); closeFind(); }
+    });
+    prev.addEventListener('click', function () { findGo(true); });
+    next.addEventListener('click', function () { findGo(false); });
+    x.addEventListener('click', closeFind);
+    var sel = String(window.getSelection ? window.getSelection() : '');
+    if (sel && sel.length < 100) findInput.value = sel;
+    findInput.focus(); findInput.select();
+    if (findInput.value) findGo(false);
+  }
+
+  // ---- media: what is playing, and remote control from the toolbar ----------------------------
+  var mediaState = '';
+  var mediaHandlers = {};
+  try {
+    if (navigator.mediaSession && navigator.mediaSession.setActionHandler) {
+      var origSet = navigator.mediaSession.setActionHandler.bind(navigator.mediaSession);
+      navigator.mediaSession.setActionHandler = function (action, fn) { mediaHandlers[action] = fn; return origSet(action, fn); };
+    }
+  } catch (e) {}
+  function mediaEls() { return Array.prototype.slice.call(document.querySelectorAll('video,audio')); }
+  function reportMedia() {
+    if (!TOP || !window.ipc) return;
+    var els = mediaEls().filter(function (m) { return !m.ended && (m.currentTime > 0 || !m.paused); });
+    var playing = els.some(function (m) { return !m.paused; });
+    var any = els.length > 0;
+    var muted = any && els.every(function (m) { return m.muted || m.volume === 0; });
+    var md = navigator.mediaSession && navigator.mediaSession.metadata;
+    var info = JSON.stringify({
+      on: any, playing: playing, muted: muted,
+      title: (md && md.title) || document.title || location.hostname,
+      artist: (md && md.artist) || location.hostname,
+      art: md && md.artwork && md.artwork[0] ? md.artwork[0].src : '',
+      next: !!mediaHandlers.nexttrack, prev: !!mediaHandlers.previoustrack
+    });
+    if (info !== mediaState) { mediaState = info; window.ipc.postMessage('media:' + info); }
+  }
+  ['play', 'pause', 'ended', 'volumechange', 'loadedmetadata'].forEach(function (n) {
+    document.addEventListener(n, function () { setTimeout(reportMedia, 50); }, true);
+  });
+  setInterval(function () { if (mediaEls().length || mediaState) reportMedia(); }, 4000);
+  if (TOP) {
+    try {
+      Object.defineProperty(window, '__om' + TOKEN, {
+        enumerable: false,
+        value: function (cmd) {
+          var els = mediaEls().filter(function (m) { return !m.ended && (m.currentTime > 0 || !m.paused); });
+          if (cmd === 'toggle') {
+            var anyPlaying = els.some(function (m) { return !m.paused; });
+            els.forEach(function (m) { if (anyPlaying) m.pause(); else m.play(); });
+          } else if (cmd === 'mute') {
+            var allMuted = els.every(function (m) { return m.muted; });
+            els.forEach(function (m) { m.muted = !allMuted; });
+          } else if (cmd === 'next' && mediaHandlers.nexttrack) { try { mediaHandlers.nexttrack({ action: 'nexttrack' }); } catch (e) {} }
+          else if (cmd === 'prev' && mediaHandlers.previoustrack) { try { mediaHandlers.previoustrack({ action: 'previoustrack' }); } catch (e) {} }
+          else if (cmd === 'back10') els.forEach(function (m) { m.currentTime = Math.max(0, m.currentTime - 10); });
+          else if (cmd === 'fwd10') els.forEach(function (m) { m.currentTime += 10; });
+          setTimeout(reportMedia, 80);
+        }
+      });
+    } catch (e) {}
+  }
+
+  // ---- keyboard shortcuts forwarded to the browser ---------------------------------------------
+  /*__KEYS__*/
   if (TOP) {
     window.addEventListener('keydown', function (e) {
-      var mod = e.ctrlKey || e.metaKey;
-      var kk = String(e.key || '').toLowerCase();
-      var k = null;
-      if (mod && !e.shiftKey && !e.altKey) {
-        if (kk === 't') k = 'newtab';
-        else if (kk === 'w') k = 'closetab';
-        else if (kk === 'e') k = 'focus_addr';
-        else if (kk === 'r') k = 'reload';
-        else if (kk === 'd') k = 'bookmark';
-        else if (kk === 'h') k = 'history';
-        else if (kk === 'j') k = 'downloads';
-      } else if (mod && e.shiftKey && !e.altKey && (e.key === 'N' || kk === 'n')) {
-        k = 'private';
-      } else if (e.altKey && !mod) {
-        if (e.key === 'ArrowLeft') k = 'back';
-        else if (e.key === 'ArrowRight') k = 'forward';
-      }
+      var mod = e.ctrlKey || e.metaKey, fk = String(e.key || '').toLowerCase();
+      if (mod && !e.altKey && !e.shiftKey && fk === 'f') { e.preventDefault(); openFind(); return; }
+      if (findHost && (e.key === 'F3' || (mod && fk === 'g'))) { e.preventDefault(); findGo(e.shiftKey); return; }
+      if (!findHost && (e.key === 'F3' || (mod && fk === 'g'))) { e.preventDefault(); openFind(); return; }
+      var k = orbitKeyCmd(e);
       if (k && window.ipc) {
         e.preventDefault();
         window.ipc.postMessage(k);

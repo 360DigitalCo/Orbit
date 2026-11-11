@@ -98,7 +98,34 @@ window.render = function (d) {
   });
   var th = row('Theme', d.private ? 'Private windows always use the private theme.' : 'Each colour follows your system light or dark setting.');
   th.querySelector('.rt').appendChild(sw);
-  put('s-appearance', [th]);
+  var lk = d.look || {};
+  var acc = el('input'); acc.type = 'color'; acc.value = /^#[0-9a-f]{6}$/i.test(lk.accent || '') ? lk.accent : (THEMES.filter(function (t) { return t[0] === d.theme; })[0] || THEMES[0])[2];
+  acc.style.cssText = 'width:44px;height:30px;padding:0;border:1px solid var(--tab-line);border-radius:8px;background:none';
+  acc.addEventListener('change', function () { pref('accent', acc.value); });
+  var accWrap = el('div'); accWrap.style.cssText = 'display:flex;gap:8px;align-items:center'; accWrap.appendChild(acc);
+  var accReset = el('button', 'btn', 'Default'); accReset.addEventListener('click', function () { pref('accent', ''); }); accWrap.appendChild(accReset);
+  var bgSel = el('select');
+  [['', 'None'], ['aurora', 'Aurora'], ['dusk', 'Dusk'], ['forest', 'Forest'], ['ember', 'Ember'], ['ocean', 'Ocean'], ['sand', 'Sand'], ['mist', 'Mist'], ['midnight', 'Midnight'], ['custom', 'Custom gradient']].forEach(function (b) {
+    var o = el('option', '', b[1]); o.value = b[0]; bgSel.appendChild(o);
+  });
+  var isGrad = /^grad:/.test(lk.background || '');
+  bgSel.value = isGrad ? 'custom' : (lk.background || '');
+  var g = isGrad ? lk.background.slice(5).split(',') : ['#dfe9ff', '#f3e1ff'];
+  var c1 = el('input'), c2 = el('input'); c1.type = c2.type = 'color'; c1.value = g[0]; c2.value = g[1];
+  [c1, c2].forEach(function (c) { c.style.cssText = 'width:44px;height:30px;padding:0;border:1px solid var(--tab-line);border-radius:8px;background:none'; });
+  var gr = el('div'); gr.style.cssText = 'display:' + (isGrad ? 'flex' : 'none') + ';gap:8px;margin-top:8px'; gr.appendChild(c1); gr.appendChild(c2);
+  var setGrad = function () { pref('background', 'grad:' + c1.value + ',' + c2.value); };
+  c1.addEventListener('change', setGrad); c2.addEventListener('change', setGrad);
+  bgSel.addEventListener('change', function () { if (bgSel.value === 'custom') { gr.style.display = 'flex'; setGrad(); } else pref('background', bgSel.value); });
+  var bgRow = row('Background', 'Shows behind Orbit\u2019s own pages, such as the new tab page.', bgSel);
+  bgRow.querySelector('.rt').appendChild(gr);
+  put('s-appearance', [
+    th,
+    row('Accent colour', 'Replaces the theme colour on buttons, highlights and the toolbar.', accWrap),
+    bgRow,
+    row('Animations', 'Page transitions, hover effects and tab motion. Turn off for a plainer, faster feel.', toggle(lk.motion !== 'off', function (on) { pref('motion', on ? 'on' : 'off'); })),
+    row('Vertical tabs', 'Show tabs in a column on the left instead of across the top.', toggle(!!lk.vertical_tabs, function (on) { pref('vertical_tabs', on ? '1' : '0'); }))
+  ]);
 
   // Privacy and security
   var clear = el('button', 'btn danger', armedClear ? 'Click again to clear' : 'Clear browsing data');
@@ -111,6 +138,8 @@ window.render = function (d) {
     row('Hide cookie banners', 'Hides cookie and consent banners.', toggle(s.hide_cookie_banners, feature('hide_cookie_banners'))),
     row('Remove tracking from links', 'Removes tracking parameters from links and addresses.', toggle(s.strip_tracking_params, feature('strip_tracking_params'))),
     row('Save browsing history', d.private ? 'Private windows never save history.' : 'Pages you visit are listed on the History page.', toggle(s.save_history, feature('save_history'))),
+    row('Fingerprint protection', 'Makes canvas, audio, font and hardware details less unique so sites cannot recognise you by them. A few sites may look slightly different.', toggle(s.fingerprint_protection, feature('fingerprint_protection'))),
+    row('Developer tools', 'F12, Ctrl+Shift+I, J and C open Orbit\u2019s built-in tools: console, network, elements, sources and storage.', toggle(s.devtools, feature('devtools'))),
     row('Clear browsing data when Orbit closes', 'Removes cookies, cache and site data on exit.', toggle(s.clear_data_on_exit, feature('clear_data_on_exit'))),
     row('Clear browsing data now', 'Removes cookies, cache and site data for every tab and signs you out of sites.', clear),
     row('Site permissions', 'Orbit denies requests for the camera, microphone, location, notifications, clipboard reading, screen capture and similar powers, and never shows a system prompt for them.')
