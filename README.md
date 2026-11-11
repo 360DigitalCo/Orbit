@@ -35,6 +35,11 @@ Orbit is licensed under the **GNU AGPL v3.0**. It bundles work by 360Digital, Co
 | Notes | `orbit://notes`. Plain-text notes saved on your computer, with search. |
 | Apps | Menu, then Install this site as an app. The site opens in its own window with no tabs or toolbar and is listed at `orbit://apps`. Orbit does not create Start menu or desktop shortcuts. |
 | Pages | `orbit://version` (also `orbit://about`), `orbit://performance` (also `orbit://memory`; see and sleep tabs), `orbit://apps`, `orbit://notes`. |
+| Welcome tour | First launch opens `orbit://welcome`: look, tab layout, privacy, search engine, shortcuts. Run it again from Settings, About. |
+| Command palette | Ctrl/Cmd + Shift + A (or Ctrl/Cmd + Alt + K). Type to run any command, jump to an open tab, open an address or search. |
+| Reader mode | Menu, or Ctrl/Cmd + Alt + R. Shows the article as clean text (light, sepia, dark; size and width). Orbit's own simple article finder, so it will not work on every page. |
+| Dark pages | Menu, or Ctrl/Cmd + Alt + D. Inverts light websites; images and video stay normal. Switch in Settings. |
+| Site chip | The lock, warning or globe at the left of the address bar shows whether the page uses HTTPS. |
 | Developer tools | F12, Ctrl/Cmd + Shift + I / J / C. Console, network, elements (edit text and attributes, pick an element), sources, storage and more, written for Orbit. Switch off in Settings. |
 | Fingerprint protection | On by default. Adds small random noise to canvas, audio and similar readings and trims identifying details. Switch in Settings. |
 | Writing assistant (experimental) | Extensions page, then Experimental. Marks spelling, repeated words, capitals and spacing in text boxes. Built-in rules only, nothing is sent anywhere. |

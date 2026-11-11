@@ -139,6 +139,7 @@ window.render = function (d) {
     row('Remove tracking from links', 'Removes tracking parameters from links and addresses.', toggle(s.strip_tracking_params, feature('strip_tracking_params'))),
     row('Save browsing history', d.private ? 'Private windows never save history.' : 'Pages you visit are listed on the History page.', toggle(s.save_history, feature('save_history'))),
     row('Fingerprint protection', 'Makes canvas, audio, font and hardware details less unique so sites cannot recognise you by them. A few sites may look slightly different.', toggle(s.fingerprint_protection, feature('fingerprint_protection'))),
+    row('Dark pages', 'Darkens websites that only have a light design. Pages that are already dark are left alone. Ctrl+Alt+D switches it quickly.', toggle(!!s.force_dark, feature('force_dark'))),
     row('Developer tools', 'F12, Ctrl+Shift+I, J and C open Orbit\u2019s built-in tools: console, network, elements, sources and storage.', toggle(s.devtools, feature('devtools'))),
     row('Clear browsing data when Orbit closes', 'Removes cookies, cache and site data on exit.', toggle(s.clear_data_on_exit, feature('clear_data_on_exit'))),
     row('Clear browsing data now', 'Removes cookies, cache and site data for every tab and signs you out of sites.', clear),
@@ -199,8 +200,10 @@ window.render = function (d) {
 
   // About
   var cr = el('button', 'btn', 'Credits'); cr.addEventListener('click', function () { send({ cmd: 'go', text: 'orbit://credits' }); });
+  var tour = el('button', 'btn', 'Start tour'); tour.addEventListener('click', function () { send({ cmd: 'go', text: 'orbit://welcome' }); });
   put('s-about', [
     row('Orbit ' + s.version, 'Made by 360Digital, Co. Free software under the GNU Affero General Public License v3.0 only.', cr),
+    row('Welcome tour', 'Run the first-time setup again.', tour),
     row('Web engine', 'Pages are drawn by the engine that comes with your system: WebView2 on Windows, WebKit on macOS and Linux.')
   ]);
   mark();

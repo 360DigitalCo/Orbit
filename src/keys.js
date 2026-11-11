@@ -40,9 +40,16 @@ function orbitKeyCmd(e) {
         case 'pageup': return 'tab_left';
         case 'pagedown': return 'tab_right';
         case 's': return 'split';
+        case 'a': return 'palette';
         case '+': return 'zoom_in';
         case '_': return 'zoom_out';
       }
+    }
+  } else if (mod && a && !s) {
+    switch (k) {
+      case 'r': return 'reader';
+      case 'd': return 'dark';
+      case 'k': return 'palette';
     }
   } else if (a && !mod) {
     switch (k) {
