@@ -40,9 +40,11 @@ function applyLook(l) {
     r.style.setProperty('--accent', l.accent);
     r.style.setProperty('--accent-soft', 'rgba(' + (n >> 16) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',0.14)');
   } else { r.style.removeProperty('--accent'); r.style.removeProperty('--accent-soft'); }
-  var dark = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches, bg = '';
+  if (l.scheme === 'light' || l.scheme === 'dark') r.dataset.scheme = l.scheme; else delete r.dataset.scheme;
+  var dark = l.scheme === 'dark' || (l.scheme !== 'light' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches), bg = '';
   if (BACKGROUNDS[l.background]) bg = BACKGROUNDS[l.background][dark ? 1 : 0];
   else if (/^grad:#[0-9a-fA-F]{6},#[0-9a-fA-F]{6}$/.test(l.background || '')) { var c = l.background.slice(5).split(','); bg = 'linear-gradient(150deg,' + c[0] + ',' + c[1] + ')'; }
+  if (l.bgdata && /^data:image\/(png|jpeg|gif|webp);base64,/.test(l.bgdata)) bg = 'url("' + l.bgdata + '") center/cover no-repeat';
   if (bg) { r.style.setProperty('--bgimg', bg); r.dataset.bg = '1'; } else { r.style.removeProperty('--bgimg'); delete r.dataset.bg; }
 }
 window.orbitData = function (d) {

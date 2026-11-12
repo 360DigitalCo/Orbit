@@ -7,6 +7,7 @@
 // shows what happened.
 (function () {
   'use strict';
+  function __od(s) { var m = window.__orbitScheme; if (m === 'light') return ''; if (m === 'dark') return s.replace(/^@media \(prefers-color-scheme:dark\)\{/, '').replace(/\}$/, ''); return s; }
   if (window.top !== window || window.__orbitDT) return;
   if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
   if (location.hostname === '127.0.0.1' && /^\/games(\/|$)/.test(location.pathname)) return;   // built-in games run untouched
@@ -250,7 +251,7 @@
     '.tag{color:#8a2bb5}.an{color:#a35200}.av{color:#1a62e6}.txt{color:#55607a}.cm{color:#2e7d32}h4{margin:8px 0 4px;font:600 12px system-ui,sans-serif}pre{margin:0;white-space:pre-wrap;word-break:break-all}' +
     '.kv{display:grid;grid-template-columns:140px 1fr;gap:2px 8px}.kv div:nth-child(odd){color:#6b7790}' +
     '.gauge{display:inline-block;min-width:150px;margin:6px 10px 6px 0;padding:8px 12px;border:1px solid #cdd7e8;border-radius:10px}.gauge b{display:block;font:600 18px system-ui,sans-serif}' +
-    '@media (prefers-color-scheme:dark){.dt{background:#161c27;color:#e8edf7;border-color:#2c3649}.bar,th{background:#1f2735}.tools,.bar,.row,td,th,.cmd,.split>.r{border-color:#2c3649}' +
+    __od('@media (prefers-color-scheme:dark){.dt{background:#161c27;color:#e8edf7;border-color:#2c3649}.bar,th{background:#1f2735}.tools,.bar,.row,td,th,.cmd,.split>.r{border-color:#2c3649}') +
     '.tools input[type=text],.tools select,.cmd input,.tools button,.btn{background:#1a212d;color:#e8edf7;border-color:#2c3649}.row:hover,tr:hover td{background:#1d2533}.row.sel,tr.sel td,.node .nh.sel{background:#223a6b}' +
     '.warn{background:#2c2610;color:#f2c94c}.error{background:#321818;color:#ff8a80}.node .nh:hover{background:#1f2735}.gauge{border-color:#2c3649}}';
 

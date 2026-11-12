@@ -45,7 +45,7 @@
   --paper: #ffffff;
 }
 @media (prefers-color-scheme: dark) {
-  :root[data-theme="teal"] {
+  :root:not([data-scheme="light"])[data-theme="teal"] {
     --accent: #5ae2d4;
     --accent-soft: rgba(90, 226, 212, 0.16);
     --strip: #111d1c;
@@ -54,7 +54,7 @@
     --field: #13201f;
     --paper: #1d2f2e;
   }
-  :root[data-theme="violet"] {
+  :root:not([data-scheme="light"])[data-theme="violet"] {
     --accent: #b992fc;
     --accent-soft: rgba(185, 146, 252, 0.16);
     --strip: #15111c;
@@ -63,7 +63,7 @@
     --field: #181320;
     --paper: #241e2f;
   }
-  :root[data-theme="rose"] {
+  :root:not([data-scheme="light"])[data-theme="rose"] {
     --accent: #fc83ab;
     --accent-soft: rgba(252, 131, 171, 0.16);
     --strip: #1c1115;
@@ -72,7 +72,7 @@
     --field: #201317;
     --paper: #2f1e23;
   }
-  :root[data-theme="amber"] {
+  :root:not([data-scheme="light"])[data-theme="amber"] {
     --accent: #faa442;
     --accent-soft: rgba(250, 164, 66, 0.16);
     --strip: #1d1711;
@@ -81,7 +81,7 @@
     --field: #201a13;
     --paper: #2f271d;
   }
-  :root[data-theme="graphite"] {
+  :root:not([data-scheme="light"])[data-theme="graphite"] {
     --accent: #b3bac6;
     --accent-soft: rgba(179, 186, 198, 0.16);
     --strip: #161618;
@@ -91,6 +91,53 @@
     --paper: #252628;
   }
 }
+
+  :root[data-scheme="dark"][data-theme="teal"] {
+    --accent: #5ae2d4;
+    --accent-soft: rgba(90, 226, 212, 0.16);
+    --strip: #111d1c;
+    --tab-hover: #192a28;
+    --tab-line: #2b4643;
+    --field: #13201f;
+    --paper: #1d2f2e;
+  }
+  :root[data-scheme="dark"][data-theme="violet"] {
+    --accent: #b992fc;
+    --accent-soft: rgba(185, 146, 252, 0.16);
+    --strip: #15111c;
+    --tab-hover: #1f1929;
+    --tab-line: #352c44;
+    --field: #181320;
+    --paper: #241e2f;
+  }
+  :root[data-scheme="dark"][data-theme="rose"] {
+    --accent: #fc83ab;
+    --accent-soft: rgba(252, 131, 171, 0.16);
+    --strip: #1c1115;
+    --tab-hover: #29191e;
+    --tab-line: #442c34;
+    --field: #201317;
+    --paper: #2f1e23;
+  }
+  :root[data-scheme="dark"][data-theme="amber"] {
+    --accent: #faa442;
+    --accent-soft: rgba(250, 164, 66, 0.16);
+    --strip: #1d1711;
+    --tab-hover: #2a2219;
+    --tab-line: #46392b;
+    --field: #201a13;
+    --paper: #2f271d;
+  }
+  :root[data-scheme="dark"][data-theme="graphite"] {
+    --accent: #b3bac6;
+    --accent-soft: rgba(179, 186, 198, 0.16);
+    --strip: #161618;
+    --tab-hover: #1f2023;
+    --tab-line: #36373a;
+    --field: #18191b;
+    --paper: #252628;
+  }
+
 :root[data-theme="private"] {
   --accent: #ba95e4;
   --accent-soft: rgba(186, 149, 228, 0.16);

@@ -6,6 +6,7 @@
 // problems and sometimes flags text that is fine.
 (function () {
   'use strict';
+  function __od(s) { var m = window.__orbitScheme; if (m === 'light') return ''; if (m === 'dark') return s.replace(/^@media \(prefers-color-scheme:dark\)\{/, '').replace(/\}$/, ''); return s; }
   if (window.top !== window || window.__orbitWrite) return;
   if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
   try { Object.defineProperty(window, '__orbitWrite', { value: true }); } catch (e) { return; }
@@ -107,7 +108,7 @@
     '.panel{position:absolute;right:0;bottom:32px;width:300px;max-height:320px;overflow:auto;background:#fff;color:#1b2433;border:1px solid #cdd7e8;border-radius:12px;box-shadow:0 10px 32px rgba(16,32,70,.28);font:13px/1.4 system-ui,sans-serif;padding:8px}' +
     '.item{padding:8px;border-radius:8px}.item:hover{background:#eef2fa}.item b{display:block}.item small{color:#55607a}.item button{margin-top:6px;border:0;border-radius:14px;padding:4px 12px;background:#1a62e6;color:#fff;font:inherit;cursor:pointer}' +
     '.hd{padding:4px 8px 8px;font-weight:600}.hd span{float:right;color:#55607a;font-weight:400}.empty{padding:12px;color:#55607a}' +
-    '@media (prefers-color-scheme:dark){.panel{background:#1f2735;color:#e8edf7;border-color:#2c3649}.item:hover{background:#273248}.item small,.hd span,.empty{color:#aab4c8}}';
+    __od('@media (prefers-color-scheme:dark){.panel{background:#1f2735;color:#e8edf7;border-color:#2c3649}.item:hover{background:#273248}.item small,.hd span,.empty{color:#aab4c8}}');
   var badge = document.createElement('button');
   badge.className = 'badge'; badge.type = 'button'; badge.textContent = '✓';
   badge.title = 'Orbit Writing Assistant (experimental)';

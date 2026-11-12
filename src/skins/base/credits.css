@@ -8,7 +8,7 @@
   --green: #1a62e6;
 }
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-scheme="light"]) {
     --bg: #1a212d;
     --sidebar: #141a26;
     --border: #2c3649;
@@ -17,6 +17,16 @@
     --green: #6fa3ff;
   }
 }
+
+  :root[data-scheme="dark"] {
+    --bg: #1a212d;
+    --sidebar: #141a26;
+    --border: #2c3649;
+    --text: #e8edf7;
+    --muted: #aab4c8;
+    --green: #6fa3ff;
+  }
+
 * { margin: 0; padding: 0; box-sizing: border-box; }
 html { scroll-behavior: smooth; }
 body { font: 15px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--text); background: var(--bg); }

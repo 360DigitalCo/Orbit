@@ -172,3 +172,12 @@ Treat it as a solid baseline, not a replacement for uBlock Origin.
 - Switches on the Extensions page override `settings.json` for the three built-in features.
 - No bookmark folders or import from other browsers yet. Tab groups last for the session.
 - Third-party iframes can call the browser's tab shortcuts (new tab, close tab, reload). Only the visible tab is honoured.
+
+
+## People, guests and importing
+
+- `orbit://profile` is your user page: name, colour, other people, a Guest window, and bookmark import.
+- With more than one person set up, Orbit opens a "Who's using Orbit?" picker (`orbit://profiles`). `--profile <id>`, `--guest` and `--setup` do the same from the command line.
+- Each person has their own bookmarks, history, downloads and settings. On Windows (WebView2) and Linux (WebKitGTK) cookies and site logins are separate too; on macOS they are shared. A Guest window keeps nothing.
+- Import reads bookmarks from Chrome, Edge, Brave, Vivaldi, Opera and Chromium, or from any exported bookmarks HTML file. History and saved passwords are not imported.
+- Settings has Colour mode (system, light, dark) and a custom new tab background (PNG, JPG, GIF or WebP, up to 6 MB).

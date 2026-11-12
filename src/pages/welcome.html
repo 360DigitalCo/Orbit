@@ -80,7 +80,7 @@ function paint() {
   var id = STEPS[step];
   if (id === 'welcome') {
     var h = el('div', 'hero');
-    h.innerHTML = '<div class="orb"><svg viewBox="-2 -2 28 28" style="overflow:visible"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.8"/><circle r="2.2" fill="currentColor"><animateMotion dur="3.6s" repeatCount="indefinite" calcMode="linear" path="M4.575 19.425 L19.425 4.575 A10.5 10.5 0 0 0 4.575 19.425"/></circle></svg></div>';
+    h.innerHTML = '<div class="orb"><svg viewBox="-2 -2 28 28" style="overflow:visible" aria-hidden="true"><defs><clipPath id="ob-f-wl"><rect x="-4" y="12" width="32" height="16"/></clipPath></defs><g transform="rotate(-24 12 12)"><ellipse cx="12" cy="12" rx="10.5" ry="3.7" fill="none" stroke="currentColor" stroke-width="1.1" opacity=".5"/><circle r="1.9" style="fill:var(--paper,#fff)" stroke="currentColor" stroke-width="1.1"><animateMotion dur="5s" repeatCount="indefinite" path="M22.5 12 A10.5 3.7 0 1 1 1.5 12 A10.5 3.7 0 1 1 22.5 12"/></circle><circle cx="12" cy="12" r="5.8" fill="currentColor"/><path d="M1.5 12 A10.5 3.7 0 0 0 22.5 12" fill="none" stroke="currentColor" stroke-width="1.1" opacity=".5"/><g clip-path="url(#ob-f-wl)"><circle r="1.9" style="fill:var(--paper,#fff)" stroke="currentColor" stroke-width="1.1"><animateMotion dur="5s" repeatCount="indefinite" path="M22.5 12 A10.5 3.7 0 1 1 1.5 12 A10.5 3.7 0 1 1 22.5 12"/></circle></g></g></svg></div>';
     h.appendChild(el('h1', '', 'Welcome to Orbit'));
     h.appendChild(el('p', 'sub', 'A fast, private browser from 360Digital, Co. Let’s make it yours. It takes about a minute, and you can change everything later in Settings.'));
     box.appendChild(h); box.appendChild(nav(false, 'Get started'));

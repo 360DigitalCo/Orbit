@@ -13,7 +13,7 @@ use std::{
     fs,
     path::PathBuf,
     sync::{
-        atomic::{AtomicBool, Ordering},
+        atomic::{AtomicBool, AtomicU8, Ordering},
         Arc, Mutex, OnceLock,
     },
     time::{Duration, Instant},
@@ -21,6 +21,7 @@ use std::{
 
 mod gamesrv;
 mod hooks;
+mod import;
 mod store;
 mod ublock;
 mod userscripts;
@@ -76,6 +77,8 @@ static VERT: AtomicBool = AtomicBool::new(false);
 static SPLIT: AtomicBool = AtomicBool::new(false);
 static APPMODE: AtomicBool = AtomicBool::new(false);
 static BMBAR: AtomicBool = AtomicBool::new(true);
+/// 0 follows the system, 1 is light, 2 is dark.
+static SCHEME: AtomicU8 = AtomicU8::new(0);
 
 const NEWTAB_HTML: &str = include_str!("pages/newtab.html");
 const BOOKMARKS_HTML: &str = include_str!("pages/bookmarks.html");
@@ -90,6 +93,8 @@ const APPS_HTML: &str = include_str!("pages/apps.html");
 const WELCOME_HTML: &str = include_str!("pages/welcome.html");
 const MUSIC_HTML: &str = include_str!("pages/music.html");
 const UBLOCK_HTML: &str = include_str!("pages/ublock.html");
+const PROFILE_HTML: &str = include_str!("pages/profile.html");
+const TIP_JS: &str = include_str!("tip.js");
 const TRACEGLYPH_HTML: &str = include_str!("pages/traceglyph.html");
 const ERROR_HTML: &str = include_str!("pages/errorpage.html");
 const TG_TECH_JS: &str = include_str!("ext/traceglyph/tech-detect.js");
@@ -113,6 +118,8 @@ const APPS_URL: &str = "orbit://apps";
 const WELCOME_URL: &str = "orbit://welcome";
 const MUSIC_URL: &str = "orbit://music";
 const UBLOCK_URL: &str = "orbit://ublock";
+const PROFILE_URL: &str = "orbit://profile";
+const PROFILES_URL: &str = "orbit://profiles";
 
 const THEME_IDS: [&str; 6] = ["blue", "teal", "violet", "rose", "amber", "graphite"];
 const GROUP_COLORS: u32 = 8;
@@ -486,7 +493,12 @@ fn build_inject(s: &Settings) -> String {
                 "{}"
             },
         );
-    format!("{early}\n{main}")
+    let scheme = match SCHEME.load(Ordering::Relaxed) {
+        1 => "light",
+        2 => "dark",
+        _ => "system",
+    };
+    format!("window.__orbitScheme=\"{scheme}\";\n{early}\n{main}")
 }
 
 // ---------------------------------------------------------------------------
@@ -560,6 +572,8 @@ fn internal_title(url: &str) -> &'static str {
         WELCOME_URL => "Welcome to Orbit",
         MUSIC_URL => "Music",
         UBLOCK_URL => "Ad blocker",
+        PROFILE_URL => "You",
+        PROFILES_URL => "Who's using Orbit?",
         _ => "New tab",
     }
 }
@@ -583,6 +597,8 @@ fn normalize_internal(t: &str) -> Option<&'static str> {
         "orbit://welcome" | "orbit://tour" => Some(WELCOME_URL),
         "orbit://music" => Some(MUSIC_URL),
         "orbit://ublock" | "orbit://adblock" => Some(UBLOCK_URL),
+        "orbit://profile" | "orbit://user" | "orbit://people" => Some(PROFILE_URL),
+        "orbit://profiles" => Some(PROFILES_URL),
         _ => None,
     }
 }
@@ -604,6 +620,7 @@ fn page_html(url: &str) -> String {
         WELCOME_URL => WELCOME_HTML,
         MUSIC_URL => MUSIC_HTML,
         UBLOCK_URL => UBLOCK_HTML,
+        PROFILE_URL | PROFILES_URL => PROFILE_HTML,
         _ => return "<!doctype html><title>Orbit</title><p>Unknown page.</p>".to_string(),
     };
     tpl.replace("/*__COMMON_CSS__*/", PAGE_CSS)
@@ -796,18 +813,36 @@ fn lock_down<'a>(b: WebViewBuilder<'a>) -> WebViewBuilder<'a> {
 }
 
 /// What a page view shows before the page has drawn anything, so a dark system never flashes white.
+fn is_dark(window: &Window) -> bool {
+    match SCHEME.load(Ordering::Relaxed) {
+        1 => false,
+        2 => true,
+        _ => window.theme() == Some(winit::window::Theme::Dark),
+    }
+}
+
 fn page_bg(window: &Window) -> (u8, u8, u8, u8) {
-    match window.theme() {
-        Some(winit::window::Theme::Dark) => (31, 39, 53, 255),
-        _ => (255, 255, 255, 255),
+    if is_dark(window) {
+        (31, 39, 53, 255)
+    } else {
+        (255, 255, 255, 255)
     }
 }
 
 /// The toolbar's own colour, used before its page has loaded.
 fn chrome_bg(window: &Window) -> (u8, u8, u8, u8) {
-    match window.theme() {
-        Some(winit::window::Theme::Dark) => (18, 23, 34, 255),
-        _ => (222, 230, 243, 255),
+    if is_dark(window) {
+        (18, 23, 34, 255)
+    } else {
+        (222, 230, 243, 255)
+    }
+}
+
+fn scheme_from(prefs: &HashMap<String, String>) -> u8 {
+    match prefs.get("scheme").map(String::as_str) {
+        Some("light") => 1,
+        Some("dark") => 2,
+        _ => 0,
     }
 }
 
@@ -1061,6 +1096,9 @@ fn valid_background(s: &str) -> bool {
     if s.is_empty() || BACKGROUNDS.contains(&s) {
         return true;
     }
+    if let Some(name) = s.strip_prefix("file:") {
+        return matches!(name, "bg.png" | "bg.jpg" | "bg.jpeg" | "bg.gif" | "bg.webp");
+    }
     match s.strip_prefix("grad:").and_then(|r| r.split_once(',')) {
         Some((a, b)) => valid_hex(a) && valid_hex(b),
         None => false,
@@ -1073,6 +1111,36 @@ fn open_app_window(url: &str) {
             .arg("--app")
             .arg(url)
             .spawn();
+    }
+}
+
+fn base64_encode(b: &[u8]) -> String {
+    const T: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut out = String::with_capacity(b.len() / 3 * 4 + 4);
+    for c in b.chunks(3) {
+        let n = (c[0] as u32) << 16
+            | (*c.get(1).unwrap_or(&0) as u32) << 8
+            | *c.get(2).unwrap_or(&0) as u32;
+        out.push(T[(n >> 18) as usize & 63] as char);
+        out.push(T[(n >> 12) as usize & 63] as char);
+        out.push(if c.len() > 1 {
+            T[(n >> 6) as usize & 63] as char
+        } else {
+            '='
+        });
+        out.push(if c.len() > 2 {
+            T[n as usize & 63] as char
+        } else {
+            '='
+        });
+    }
+    out
+}
+
+/// Starts another Orbit process (another person, a guest window).
+fn spawn_orbit(args: &[&str]) {
+    if let Ok(exe) = std::env::current_exe() {
+        let _ = std::process::Command::new(exe).args(args).spawn();
     }
 }
 
@@ -1100,6 +1168,8 @@ enum UserEvent {
     /// A page asking for its site's element-hiding rules.
     Cosmetic(u32, String),
     Title(u32, String),
+    /// A page's preview image and description: tab id, JSON.
+    Meta(u32, String),
     /// Page load progress: tab id, url, whether the load just started.
     Loaded(u32, String, bool),
     NewTab(String),
@@ -1138,6 +1208,10 @@ struct UiMsg {
     n: u32,
     #[serde(default)]
     open: bool,
+    #[serde(default)]
+    x: f64,
+    #[serde(default)]
+    y: f64,
 }
 
 struct Group {
@@ -1166,6 +1240,8 @@ struct Tab {
     media: Option<serde_json::Value>,
     /// Page zoom, 1.0 is normal.
     zoom: f64,
+    /// The page's preview image and description, for the tab hover card.
+    meta: Option<serde_json::Value>,
 }
 
 struct App {
@@ -1197,6 +1273,18 @@ struct App {
     rail: Option<WebView>,
     /// Set when Orbit was started as an installed app: one site, no toolbar.
     app_url: Option<String>,
+    /// Why a file is being picked for one of Orbit's own pages ("background", "import").
+    pick_purpose: Option<&'static str>,
+    /// The tab whose page currently shows a tab hover card.
+    tip_tab: Option<u32>,
+    /// A short result line the profile and settings pages show (import counts and the like).
+    note: String,
+    /// The person this window belongs to.
+    me: store::Profile,
+    /// Opened for a new person: the first tab walks through setting up.
+    setup: bool,
+    /// Custom background image, as a data address: (file name, data).
+    bg_cache: std::cell::RefCell<Option<(String, String)>>,
 }
 
 impl App {
@@ -1209,6 +1297,7 @@ impl App {
         let base = settings.clone();
         apply_overrides(&mut settings, &store.data.overrides);
         apply_prefs(&mut settings, &store.data.prefs);
+        SCHEME.store(scheme_from(&store.data.prefs), Ordering::Relaxed);
         let inject = build_inject(&settings);
         let mut app = App {
             proxy,
@@ -1233,6 +1322,12 @@ impl App {
             split: None,
             rail: None,
             app_url: None,
+            pick_purpose: None,
+            tip_tab: None,
+            note: String::new(),
+            me: store::current_profile(),
+            setup: false,
+            bg_cache: std::cell::RefCell::new(None),
         };
         app.reload_scripts();
         app
@@ -1331,6 +1426,8 @@ impl App {
                     let _ = p_key.send_event(UserEvent::Cosmetic(id, host.to_string()));
                 } else if body == "alive" {
                     let _ = p_key.send_event(UserEvent::Alive(id));
+                } else if let Some(json) = body.strip_prefix("meta:") {
+                    let _ = p_key.send_event(UserEvent::Meta(id, json.to_string()));
                 } else if let Some(json) = body.strip_prefix("media:") {
                     let _ = p_key.send_event(UserEvent::Media(id, json.to_string()));
                 } else if let Some(json) = body.strip_prefix("pick:") {
@@ -1485,6 +1582,7 @@ impl App {
             "app": APPMODE.load(Ordering::Relaxed),
             "vertical": VERT.load(Ordering::Relaxed),
             "look": self.look(),
+            "me": serde_json::json!({ "name": self.me.name, "color": self.me.color, "guest": store::is_guest() }),
             "downloads": self.store.data.downloads.iter().take(8).map(|d| serde_json::json!({
                 "id": d.id, "name": d.name, "state": d.state,
             })).collect::<Vec<_>>(),
@@ -1583,6 +1681,7 @@ impl App {
             "accent": get("accent"),
             "background": get("background"),
             "motion": if get("motion") == "off" { "off" } else { "on" },
+            "scheme": match get("scheme").as_str() { "light" => "light", "dark" => "dark", _ => "system" },
             "vertical_tabs": get("vertical_tabs") == "1",
             "bookmarks_bar": get("bookmarks_bar") != "0",
         })
@@ -1778,6 +1877,7 @@ impl App {
             error: None,
             media: None,
             zoom: 1.0,
+            meta: None,
         });
         let last = self.tabs.len() - 1;
         self.activate(last);
@@ -1876,6 +1976,11 @@ impl App {
             "kv": d.kv,
             "look": self.look(),
         });
+        if url == NEWTAB_URL {
+            if let Some(d) = self.background_data() {
+                v["look"]["bgdata"] = serde_json::json!(d);
+            }
+        }
         match url {
             HISTORY_URL => {
                 v["history"] = serde_json::json!(d.history);
@@ -1921,6 +2026,35 @@ impl App {
             }
             APPS_URL => {
                 v["apps"] = serde_json::json!(d.apps);
+            }
+            PROFILE_URL | PROFILES_URL => {
+                let id_of = |i: &str| {
+                    if i.is_empty() {
+                        "default".to_string()
+                    } else {
+                        i.to_string()
+                    }
+                };
+                v["people"] = serde_json::json!(store::profiles()
+                    .iter()
+                    .map(|p| serde_json::json!({ "id": id_of(&p.id), "name": p.name, "color": p.color }))
+                    .collect::<Vec<_>>());
+                v["me"] = serde_json::json!({
+                    "id": id_of(&self.me.id), "name": self.me.name, "color": self.me.color,
+                    "guest": store::is_guest(),
+                });
+                v["mode"] = serde_json::json!(if url == PROFILES_URL {
+                    "picker"
+                } else if self.setup {
+                    "setup"
+                } else {
+                    "page"
+                });
+                v["found"] = serde_json::json!(import::detect()
+                    .iter()
+                    .map(|f| serde_json::json!({ "browser": f.browser, "count": f.count }))
+                    .collect::<Vec<_>>());
+                v["note"] = serde_json::json!(self.note);
             }
             UBLOCK_URL => {
                 v["ublock"] = ublock::summary();
@@ -2039,6 +2173,7 @@ impl App {
         let mut s = self.base.clone();
         apply_overrides(&mut s, &self.store.data.overrides);
         apply_prefs(&mut s, &self.store.data.prefs);
+        SCHEME.store(scheme_from(&self.store.data.prefs), Ordering::Relaxed);
         self.inject = build_inject(&s);
         self.settings = Arc::new(s);
         self.push_state();
@@ -2052,6 +2187,7 @@ impl App {
             "sleep_after_minutes" => value.trim().parse::<u64>().is_ok(),
             "vertical_tabs" => matches!(value.trim(), "0" | "1"),
             "motion" => matches!(value.trim(), "on" | "off"),
+            "scheme" => matches!(value.trim(), "system" | "light" | "dark"),
             "onboarded" => value.trim() == "1",
             "bookmarks_bar" => matches!(value.trim(), "0" | "1"),
             "accent" => valid_hex(value.trim()) || value.trim().is_empty(),
@@ -2074,6 +2210,152 @@ impl App {
     }
 
     // ----- pop-ups and file picker -----------------------------------------
+
+    fn show_tip(&mut self, m: &UiMsg) {
+        self.hide_tip();
+        if self.overlay {
+            return;
+        }
+        let Some(t) = self.tabs.iter().find(|t| t.id == m.id) else {
+            return;
+        };
+        let host = Url::parse(&t.url)
+            .ok()
+            .and_then(|u| u.host_str().map(str::to_string))
+            .unwrap_or_else(|| {
+                if t.url.starts_with("orbit://") {
+                    "Orbit".to_string()
+                } else {
+                    String::new()
+                }
+            });
+        let mut status: Vec<&str> = Vec::new();
+        if t.view.is_none() {
+            status.push("Sleeping to save memory");
+        }
+        if t.loading {
+            status.push("Loading");
+        }
+        if t.media
+            .as_ref()
+            .map(|x| x["playing"].as_bool() == Some(true))
+            .unwrap_or(false)
+        {
+            status.push("Playing audio");
+        }
+        let meta = t.meta.clone().unwrap_or(serde_json::Value::Null);
+        let d = serde_json::json!({
+            "title": t.title,
+            "host": host,
+            "status": status.join(" \u{b7} "),
+            "image": meta["image"],
+            "desc": meta["desc"],
+            "x": m.x,
+            "y": m.y,
+            "dark": m.open,
+        });
+        let Some(a) = self.tabs.get(self.active) else {
+            return;
+        };
+        let (aid, view) = (a.id, a.view.as_ref());
+        if let Some(v) = view {
+            let _ = v.evaluate_script(&format!("({TIP_JS})({d});"));
+            self.tip_tab = Some(aid);
+        }
+    }
+
+    fn hide_tip(&mut self) {
+        if let Some(id) = self.tip_tab.take() {
+            if let Some(v) = self
+                .tabs
+                .iter()
+                .find(|t| t.id == id)
+                .and_then(|t| t.view.as_ref())
+            {
+                let _ = v.evaluate_script(&format!("({TIP_JS})(null);"));
+            }
+        }
+    }
+
+    /// Opens Orbit's own file picker for one of Orbit's pages.
+    fn start_internal_pick(&mut self, tab: u32, purpose: &'static str, accept: &str) {
+        if self.pick.is_some() || self.ui.is_none() {
+            return;
+        }
+        self.pick = Some((tab, 0));
+        self.pick_purpose = Some(purpose);
+        let v = serde_json::json!({ "multiple": false, "accept": accept, "host": "" });
+        self.ui_script(&format!("window.orbit&&window.orbit.picker({v});"));
+    }
+
+    fn apply_picked(&mut self, purpose: &str, path: PathBuf) {
+        match purpose {
+            "background" => {
+                let ext = path
+                    .extension()
+                    .and_then(|e| e.to_str())
+                    .map(|e| e.to_ascii_lowercase())
+                    .unwrap_or_default();
+                let small = fs::metadata(&path)
+                    .map(|m| m.len() <= 6 * 1024 * 1024)
+                    .unwrap_or(false);
+                if !["png", "jpg", "jpeg", "gif", "webp"].contains(&ext.as_str()) {
+                    self.note = "Choose a PNG, JPG, GIF or WebP image.".into();
+                } else if !small {
+                    self.note = "That image is over 6 MB. Choose a smaller one.".into();
+                } else if let Some(dir) = store::profile_dir().map(|d| d.join("backgrounds")) {
+                    let _ = fs::remove_dir_all(&dir);
+                    let _ = fs::create_dir_all(&dir);
+                    let name = format!("bg.{ext}");
+                    if fs::copy(&path, dir.join(&name)).is_ok() {
+                        self.store.set_pref("background", &format!("file:{name}"));
+                        self.bg_cache.replace(None);
+                        self.note = "Background set.".into();
+                    } else {
+                        self.note = "Could not copy that image.".into();
+                    }
+                }
+                self.rebuild_settings();
+            }
+            "import" => {
+                self.note = match import::read(&path) {
+                    Some(items) => {
+                        let n = self.store.import_bookmarks(items);
+                        format!("Imported {n} new bookmarks.")
+                    }
+                    None => "Orbit could not read that file as a bookmarks file.".into(),
+                };
+                self.push_state();
+                self.push_pages();
+            }
+            _ => {}
+        }
+    }
+
+    /// The custom background as a data address, read once and kept.
+    fn background_data(&self) -> Option<String> {
+        let bg = self.store.data.prefs.get("background")?.clone();
+        let name = bg.strip_prefix("file:")?.to_string();
+        if let Some((n, d)) = &*self.bg_cache.borrow() {
+            if *n == name {
+                return Some(d.clone());
+            }
+        }
+        let path = store::profile_dir()?.join("backgrounds").join(&name);
+        let bytes = fs::read(path).ok()?;
+        if bytes.len() > 6 * 1024 * 1024 {
+            return None;
+        }
+        let mime = match name.rsplit('.').next() {
+            Some("png") => "image/png",
+            Some("gif") => "image/gif",
+            Some("webp") => "image/webp",
+            _ => "image/jpeg",
+        };
+        let data = format!("data:{mime};base64,{}", base64_encode(&bytes));
+        self.bg_cache.replace(Some((name, data.clone())));
+        Some(data)
+    }
 
     fn ui_script(&self, js: &str) {
         if let Some(ui) = &self.ui {
@@ -2133,6 +2415,16 @@ impl App {
         let Some((tab, req)) = self.pick.take() else {
             return;
         };
+        if let Some(purpose) = self.pick_purpose.take() {
+            if ok {
+                if let Ok(paths) = serde_json::from_str::<Vec<String>>(paths_json) {
+                    if let Some(p) = paths.first() {
+                        self.apply_picked(purpose, PathBuf::from(p));
+                    }
+                }
+            }
+            return;
+        }
         let mut out = Vec::new();
         if ok {
             if let Ok(paths) = serde_json::from_str::<Vec<String>>(paths_json) {
@@ -2585,6 +2877,8 @@ impl App {
         match m.cmd.as_str() {
             "ready" => self.push_state(),
             "overlay" => self.set_overlay(m.open),
+            "tip" => self.show_tip(&m),
+            "tip_hide" => self.hide_tip(),
             "go" => {
                 let u = resolve_input(&m.text, &self.settings);
                 self.navigate(&u);
@@ -2807,6 +3101,81 @@ impl App {
                 self.push_state();
                 self.push_pages();
             }
+            "profile_save" => {
+                if !store::is_guest() {
+                    store::update_profile(store::profile_id(), &m.text, &m.value);
+                    self.me = store::current_profile();
+                    if m.open {
+                        self.store.set_pref("accent", &m.value);
+                        self.rebuild_settings();
+                    }
+                }
+                self.push_state();
+                self.push_pages();
+            }
+            "profile_open" => {
+                let known = store::profiles()
+                    .iter()
+                    .any(|p| p.id == m.text || (p.id.is_empty() && m.text == "default"));
+                if known {
+                    spawn_orbit(&["--profile", &m.text]);
+                    if self.app_url.as_deref() == Some(PROFILES_URL) {
+                        el.exit();
+                    }
+                }
+            }
+            "profile_new" => {
+                if let Some(id) = store::add_profile(&m.text, &m.value) {
+                    spawn_orbit(&["--profile", &id, "--setup"]);
+                    if self.app_url.as_deref() == Some(PROFILES_URL) {
+                        el.exit();
+                    }
+                }
+                self.push_pages();
+            }
+            "profile_delete" => {
+                if m.text != "default" && m.text != store::profile_id() {
+                    store::remove_profile(&m.text);
+                }
+                self.push_pages();
+            }
+            "guest_open" => {
+                spawn_orbit(&["--guest"]);
+                if self.app_url.as_deref() == Some(PROFILES_URL) {
+                    el.exit();
+                }
+            }
+            "setup_done" => {
+                self.setup = false;
+                self.store.set_pref("onboarded", "1");
+                self.open_internal(WELCOME_URL);
+            }
+            "import_auto" => {
+                let found = import::detect().into_iter().find(|f| f.browser == m.text);
+                self.note = match found.and_then(|f| import::read(&f.path)) {
+                    Some(items) => {
+                        let n = self.store.import_bookmarks(items);
+                        format!("Imported {n} new bookmarks from {}.", m.text)
+                    }
+                    None => "Could not read that browser's bookmarks.".into(),
+                };
+                self.push_state();
+                self.push_pages();
+            }
+            "import_pick" => {
+                self.start_internal_pick(id, "import", ".html,.htm,.json,Bookmarks");
+            }
+            "bg_pick" => {
+                self.start_internal_pick(id, "background", ".png,.jpg,.jpeg,.gif,.webp");
+            }
+            "bg_clear" => {
+                if let Some(d) = store::profile_dir() {
+                    let _ = fs::remove_dir_all(d.join("backgrounds"));
+                }
+                self.store.set_pref("background", "");
+                self.bg_cache.replace(None);
+                self.rebuild_settings();
+            }
             "ubo_mine" => {
                 ublock::save_mine(&m.text);
                 self.rebuild_settings();
@@ -2895,10 +3264,14 @@ impl ApplicationHandler<UserEvent> for App {
             return;
         }
         let attrs = Window::default_attributes()
-            .with_title(if self.private {
-                "Orbit (Private)"
+            .with_title(if store::is_guest() {
+                "Orbit (Guest)".to_string()
+            } else if self.private {
+                "Orbit (Private)".to_string()
+            } else if !store::profile_id().is_empty() {
+                format!("Orbit ({})", self.me.name)
             } else {
-                "Orbit"
+                "Orbit".to_string()
             })
             .with_inner_size(WinSize::new(1280.0, 820.0))
             .with_min_inner_size(WinSize::new(480.0, 320.0));
@@ -2924,8 +3297,11 @@ impl ApplicationHandler<UserEvent> for App {
 
         let first_run = self.app_url.is_none()
             && !self.private
+            && !self.setup
             && self.store.data.prefs.get("onboarded").map(String::as_str) != Some("1");
-        let home = if first_run {
+        let home = if self.setup {
+            PROFILE_URL.to_string()
+        } else if first_run {
             WELCOME_URL.to_string()
         } else {
             self.app_url
@@ -3012,6 +3388,9 @@ impl ApplicationHandler<UserEvent> for App {
                     }
                     t.loading = started;
                     if started {
+                        t.meta = None;
+                    }
+                    if started {
                         t.alive = false;
                         t.error = None;
                         t.media = None;
@@ -3054,6 +3433,13 @@ impl ApplicationHandler<UserEvent> for App {
                     if self.settings.save_history {
                         self.store.add_history(&title, &url);
                         self.push_pages();
+                    }
+                }
+            }
+            UserEvent::Meta(id, json) => {
+                if json.len() < 2000 {
+                    if let Some(t) = self.tabs.iter_mut().find(|t| t.id == id) {
+                        t.meta = serde_json::from_str(&json).ok();
                     }
                 }
             }
@@ -3163,6 +3549,37 @@ impl ApplicationHandler<UserEvent> for App {
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let args: Vec<String> = std::env::args().collect();
+    let guest = args.iter().any(|a| a == "--guest");
+    let private = guest || args.iter().any(|a| a == "--private");
+    let flag_value = |name: &str| {
+        args.iter()
+            .position(|a| a == name)
+            .and_then(|i| args.get(i + 1))
+            .cloned()
+    };
+    let profile_arg = flag_value("--profile");
+    if let Some(id) = &profile_arg {
+        store::set_profile(if id == "default" { "" } else { id });
+    }
+    if guest {
+        store::set_guest();
+    }
+    // Another person's browsing data (cookies, logins, site storage) lives in their own folder:
+    // the process is pointed at it before any web view exists. WebView2 and WebKitGTK honour
+    // this; macOS's WebKit has no equivalent, so there people share site data.
+    if !private && !store::profile_id().is_empty() {
+        if let Some(dir) = store::profile_dir() {
+            #[cfg(windows)]
+            std::env::set_var("WEBVIEW2_USER_DATA_FOLDER", dir.join("webview"));
+            #[cfg(target_os = "linux")]
+            {
+                std::env::set_var("XDG_DATA_HOME", dir.join("xdg-data"));
+                std::env::set_var("XDG_CACHE_HOME", dir.join("xdg-cache"));
+            }
+            let _ = dir;
+        }
+    }
     // On Linux, Orbit runs through X11 (or XWayland on a Wayland desktop).
     #[cfg(target_os = "linux")]
     {
@@ -3172,14 +3589,17 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     gamesrv::start();
     let settings = load_settings();
-    let args: Vec<String> = std::env::args().collect();
-    let private = args.iter().any(|a| a == "--private");
-    let app_url = args
+    let mut app_url = args
         .iter()
         .position(|a| a == "--app")
         .and_then(|i| args.get(i + 1))
         .filter(|u| u.starts_with("https://") || u.starts_with("http://"))
         .cloned();
+    // With more than one person set up and nothing chosen, ask who is using Orbit.
+    let chosen = profile_arg.is_some() || private || app_url.is_some();
+    if !chosen && store::profiles().len() > 1 {
+        app_url = Some(PROFILES_URL.to_string());
+    }
     APPMODE.store(app_url.is_some(), Ordering::Relaxed);
     let store = Store::open(private);
 
@@ -3195,6 +3615,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let mut app = App::new(proxy, settings, store, private);
     app.app_url = app_url;
+    app.setup = args.iter().any(|a| a == "--setup");
     event_loop.run_app(&mut app)?;
     Ok(())
 }

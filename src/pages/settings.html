@@ -122,7 +122,17 @@ window.render = function (d) {
   put('s-appearance', [
     th,
     row('Accent colour', 'Replaces the theme colour on buttons, highlights and the toolbar.', accWrap),
+    row('Colour mode', 'Light, dark, or follow your computer.', (function () {
+      var s = el('select'); [['system', 'Same as system'], ['light', 'Light'], ['dark', 'Dark']].forEach(function (o) { var op = el('option', '', o[1]); op.value = o[0]; s.appendChild(op); });
+      s.value = lk.scheme || 'system'; s.addEventListener('change', function () { pref('scheme', s.value); }); return s;
+    })()),
     bgRow,
+    row('Custom background', 'Your own picture or animated GIF behind the new tab page (PNG, JPG, GIF or WebP, up to 6 MB). Chosen with Orbit\u2019s own file picker.', (function () {
+      var w = el('div'); w.style.cssText = 'display:flex;gap:8px';
+      var a = el('button', 'btn', 'Choose image'); a.addEventListener('click', function () { send({ cmd: 'bg_pick' }); });
+      var b = el('button', 'btn', 'Remove'); b.addEventListener('click', function () { send({ cmd: 'bg_clear' }); });
+      w.appendChild(a); if (/^file:/.test(lk.background || '')) w.appendChild(b); return w;
+    })()),
     row('Bookmarks bar', 'Shows your bookmarks and bookmark groups under the toolbar. Ctrl+Shift+B switches it.', toggle(lk.bookmarks_bar !== false, function (on) { pref('bookmarks_bar', on ? '1' : '0'); })),
     row('Animations', 'Page transitions, hover effects and tab motion. Turn off for a plainer, faster feel.', toggle(lk.motion !== 'off', function (on) { pref('motion', on ? 'on' : 'off'); })),
     row('Vertical tabs', 'Show tabs in a column on the left instead of across the top.', toggle(!!lk.vertical_tabs, function (on) { pref('vertical_tabs', on ? '1' : '0'); }))

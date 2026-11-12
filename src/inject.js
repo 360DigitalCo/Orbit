@@ -5,6 +5,7 @@
 // ClearURLs (Kevin Röbert and contributors). See CREDITS.md.
 (function () {
   'use strict';
+  function __od(s) { var m = window.__orbitScheme; if (m === 'light') return ''; if (m === 'dark') return s.replace(/^@media \(prefers-color-scheme:dark\)\{/, '').replace(/\}$/, ''); return s; }
   if (window.__orbitInjected) return;
   try { Object.defineProperty(window, '__orbitInjected', { value: true }); } catch (e) { return; }
 
@@ -134,6 +135,20 @@
         });
       });
     }).observe(document, { childList: true, subtree: true });
+  }
+
+  // ---- what the tab hover card shows: the page's own preview image and description ------
+  if (TOP && (location.protocol === 'http:' || location.protocol === 'https:') && window.ipc) {
+    var sendMeta = function () {
+      try {
+        var pick = function (sel) { var m = document.querySelector(sel); return m ? (m.getAttribute('content') || '') : ''; };
+        var img = pick('meta[property="og:image"]') || pick('meta[name="twitter:image"]');
+        if (img) { try { img = new URL(img, location.href).href; } catch (e) { img = ''; } }
+        var desc = pick('meta[property="og:description"]') || pick('meta[name="description"]');
+        window.ipc.postMessage('meta:' + JSON.stringify({ image: img.slice(0, 600), desc: desc.slice(0, 200) }));
+      } catch (e) {}
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', sendMeta); else sendMeta();
   }
 
   // ---- element hiding: ask the browser for this site's rules ----------------
@@ -430,7 +445,7 @@
       '.m button{display:flex;width:100%;padding:7px 12px;border:0;border-radius:8px;background:none;color:inherit;font:inherit;text-align:left;cursor:default;gap:24px}' +
       '.m button span{margin-left:auto;opacity:.5;font-size:12px;white-space:nowrap}' +
       '.m button:hover{background:rgba(26,98,230,.12);color:#1a62e6}.m hr{border:0;height:1px;margin:5px 4px;background:#cdd7e8}' +
-      '@media (prefers-color-scheme:dark){.m{background:#1f2735;color:#e8edf7;border-color:#2c3649}.m button:hover{background:rgba(111,163,255,.16);color:#6fa3ff}.m hr{background:#2c3649}}';
+      __od('@media (prefers-color-scheme:dark){.m{background:#1f2735;color:#e8edf7;border-color:#2c3649}.m button:hover{background:rgba(111,163,255,.16);color:#6fa3ff}.m hr{background:#2c3649}}');
     var m = document.createElement('div');
     m.className = 'm';
     items.forEach(function (it) {
@@ -493,7 +508,7 @@
       '@keyframes in{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}' +
       'input[type=text]{width:190px;border:1px solid #cdd7e8;border-radius:8px;padding:4px 8px;font:inherit;background:#fff;color:inherit;outline:none}input[type=text]:focus{border-color:#1a62e6}' +
       'button{border:0;border-radius:8px;background:none;color:inherit;font:inherit;padding:3px 8px;cursor:pointer}button:hover{background:rgba(26,98,230,.12)}.c{min-width:70px;color:#55607a;font-size:12px}label{font-size:12px;color:#55607a}' +
-      '@media (prefers-color-scheme:dark){.f{background:#1f2735;color:#e8edf7;border-color:#2c3649}input[type=text]{background:#161c27;border-color:#2c3649}.c,label{color:#aab4c8}}';
+      __od('@media (prefers-color-scheme:dark){.f{background:#1f2735;color:#e8edf7;border-color:#2c3649}input[type=text]{background:#161c27;border-color:#2c3649}.c,label{color:#aab4c8}}');
     var box = document.createElement('div'); box.className = 'f';
     findInput = document.createElement('input'); findInput.type = 'text'; findInput.placeholder = 'Find in page';
     findCount = document.createElement('span'); findCount.className = 'c';

@@ -8,6 +8,7 @@ use std::{
     collections::HashMap,
     fs,
     path::PathBuf,
+    sync::OnceLock,
     time::{SystemTime, UNIX_EPOCH},
 };
 
@@ -88,6 +89,171 @@ pub fn config_dir() -> Option<PathBuf> {
     directories::ProjectDirs::from("app", "orbit", "Orbit").map(|d| d.config_dir().to_path_buf())
 }
 
+// ----- people (profiles) ----------------------------------------------------
+//
+// Each person has their own data.json (bookmarks, history, downloads, preferences). The first
+// person keeps the original location; others live under `profiles/<id>/`. A person is chosen
+// when Orbit starts, so one process serves one person.
+
+static PROFILE: OnceLock<String> = OnceLock::new();
+static GUEST: OnceLock<bool> = OnceLock::new();
+
+/// Id of the person this process serves; empty for the first person.
+pub fn set_profile(id: &str) {
+    let clean: String = id
+        .chars()
+        .filter(|c| c.is_ascii_alphanumeric() || *c == '-')
+        .take(24)
+        .collect();
+    let _ = PROFILE.set(clean);
+}
+
+pub fn profile_id() -> &'static str {
+    PROFILE.get().map(String::as_str).unwrap_or("")
+}
+
+pub fn set_guest() {
+    let _ = GUEST.set(true);
+}
+
+pub fn is_guest() -> bool {
+    GUEST.get().copied().unwrap_or(false)
+}
+
+/// Where this person's files live.
+pub fn profile_dir() -> Option<PathBuf> {
+    let base = config_dir()?;
+    Some(if profile_id().is_empty() {
+        base
+    } else {
+        base.join("profiles").join(profile_id())
+    })
+}
+
+#[derive(Serialize, Deserialize, Clone)]
+pub struct Profile {
+    /// Empty for the first person.
+    pub id: String,
+    pub name: String,
+    pub color: String,
+}
+
+fn profiles_path() -> Option<PathBuf> {
+    config_dir().map(|d| d.join("profiles.json"))
+}
+
+pub fn profiles() -> Vec<Profile> {
+    let mut list: Vec<Profile> = profiles_path()
+        .and_then(|p| fs::read_to_string(p).ok())
+        .and_then(|t| serde_json::from_str(&t).ok())
+        .unwrap_or_default();
+    if !list.iter().any(|p| p.id.is_empty()) {
+        list.insert(
+            0,
+            Profile {
+                id: String::new(),
+                name: "Person 1".into(),
+                color: "#1a62e6".into(),
+            },
+        );
+    }
+    list
+}
+
+fn save_profiles(list: &[Profile]) {
+    if let Some(p) = profiles_path() {
+        if let Some(d) = p.parent() {
+            let _ = fs::create_dir_all(d);
+        }
+        if let Ok(t) = serde_json::to_string_pretty(list) {
+            let _ = fs::write(p, t);
+        }
+    }
+}
+
+fn clean_name(n: &str) -> String {
+    n.trim().chars().take(24).collect()
+}
+
+fn clean_color(c: &str) -> String {
+    let ok = c.len() == 7 && c.starts_with('#') && c[1..].chars().all(|ch| ch.is_ascii_hexdigit());
+    if ok {
+        c.to_string()
+    } else {
+        "#1a62e6".into()
+    }
+}
+
+/// Adds a person and returns their id.
+pub fn add_profile(name: &str, color: &str) -> Option<String> {
+    let mut list = profiles();
+    if list.len() >= 12 {
+        return None;
+    }
+    let id = format!(
+        "p{:x}",
+        SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map(|d| d.as_millis())
+            .unwrap_or(0)
+    );
+    let name = clean_name(name);
+    list.push(Profile {
+        id: id.clone(),
+        name: if name.is_empty() {
+            "New person".into()
+        } else {
+            name
+        },
+        color: clean_color(color),
+    });
+    save_profiles(&list);
+    Some(id)
+}
+
+pub fn update_profile(id: &str, name: &str, color: &str) {
+    let mut list = profiles();
+    if let Some(p) = list.iter_mut().find(|p| p.id == id) {
+        let n = clean_name(name);
+        if !n.is_empty() {
+            p.name = n;
+        }
+        p.color = clean_color(color);
+    }
+    save_profiles(&list);
+}
+
+/// Removes a person and their files. The first person cannot be removed.
+pub fn remove_profile(id: &str) {
+    if id.is_empty() || id.chars().any(|c| !(c.is_ascii_alphanumeric() || c == '-')) {
+        return;
+    }
+    let mut list = profiles();
+    list.retain(|p| p.id != id);
+    save_profiles(&list);
+    if let Some(d) = config_dir() {
+        let _ = fs::remove_dir_all(d.join("profiles").join(id));
+    }
+}
+
+pub fn current_profile() -> Profile {
+    if is_guest() {
+        return Profile {
+            id: "guest".into(),
+            name: "Guest".into(),
+            color: "#6b7a99".into(),
+        };
+    }
+    profiles()
+        .into_iter()
+        .find(|p| p.id == profile_id())
+        .unwrap_or(Profile {
+            id: String::new(),
+            name: "Person 1".into(),
+            color: "#1a62e6".into(),
+        })
+}
+
 pub fn scripts_dir() -> Option<PathBuf> {
     config_dir().map(|d| d.join("scripts"))
 }
@@ -101,7 +267,7 @@ impl Store {
                 path: None,
             };
         }
-        let path = config_dir().map(|d| d.join("data.json"));
+        let path = profile_dir().map(|d| d.join("data.json"));
         let data = path
             .as_ref()
             .and_then(|p| fs::read_to_string(p).ok())
@@ -125,6 +291,45 @@ impl Store {
     }
 
     // ----- bookmarks -------------------------------------------------------
+
+    /// Adds imported bookmarks (title, address, group) that are not saved yet. Returns how many were new.
+    pub fn import_bookmarks(&mut self, items: Vec<(String, String, String)>) -> usize {
+        let mut added = 0;
+        for (title, url, group) in items {
+            if !(url.starts_with("http://") || url.starts_with("https://"))
+                || self.data.bookmarks.len() >= 5000
+                || self.data.bookmarks.iter().any(|b| b.url == url)
+            {
+                continue;
+            }
+            let group = Self::clean_group(&group);
+            if !group.is_empty()
+                && !self.data.bookmark_groups.contains(&group)
+                && self.data.bookmark_groups.len() < 40
+            {
+                self.data.bookmark_groups.push(group.clone());
+            }
+            let group = if self.data.bookmark_groups.contains(&group) {
+                group
+            } else {
+                String::new()
+            };
+            self.data.bookmarks.push(Bookmark {
+                title: if title.trim().is_empty() {
+                    url.clone()
+                } else {
+                    title.chars().take(200).collect()
+                },
+                url,
+                group,
+            });
+            added += 1;
+        }
+        if added > 0 {
+            self.save();
+        }
+        added
+    }
 
     pub fn is_bookmarked(&self, url: &str) -> bool {
         self.data.bookmarks.iter().any(|b| b.url == url)

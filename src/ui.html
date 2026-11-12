@@ -20,7 +20,7 @@
     --shadow: 0 8px 28px rgba(16, 32, 70, 0.22);
   }
   @media (prefers-color-scheme: dark) {
-    :root {
+    :root:not([data-scheme="light"]) {
       --strip: #121722;
       --tab: transparent;
       --tab-hover: #1b2230;
@@ -36,6 +36,23 @@
       --shadow: 0 8px 28px rgba(0, 0, 0, 0.55);
     }
   }
+
+    :root[data-scheme="dark"] {
+      --strip: #121722;
+      --tab: transparent;
+      --tab-hover: #1b2230;
+      --tab-line: #2c3649;
+      --paper: #1f2735;
+      --field: #141a26;
+      --ink: #e8edf7;
+      --ink-soft: #aab4c8;
+      --ink-faint: #7a859b;
+      --accent: #6fa3ff;
+      --accent-soft: rgba(111, 163, 255, 0.16);
+      --hover: rgba(255, 255, 255, 0.09);
+      --shadow: 0 8px 28px rgba(0, 0, 0, 0.55);
+    }
+  
   /*__THEME_CSS__*/
   * { box-sizing: border-box; }
   html, body {
@@ -171,7 +188,8 @@
   .tab.split-pair::before { content: ""; position: absolute; left: 6px; top: 6px; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
   /* ----- motion ----- */
   :root { --ease: cubic-bezier(0.2, 0.8, 0.2, 1); --hover-hi: rgba(255, 255, 255, 0.55); }
-  @media (prefers-color-scheme: dark) { :root { --hover-hi: rgba(255, 255, 255, 0.10); } }
+  @media (prefers-color-scheme: dark) { :root:not([data-scheme="light"]) { --hover-hi: rgba(255, 255, 255, 0.10); } }
+ :root[data-scheme="dark"] { --hover-hi: rgba(255, 255, 255, 0.10); } 
   .tab { transition: background-color 0.16s var(--ease), color 0.16s var(--ease), transform 0.16s var(--ease), box-shadow 0.16s var(--ease); }
   .tab:not(.active):hover { background-image: radial-gradient(circle 70px at var(--mx, 50%) var(--my, 50%), var(--hover-hi), transparent 100%); }
   .tab.enter { animation: tabin 0.22s var(--ease); }
@@ -193,6 +211,8 @@
   .tab .aud { width: 16px; height: 16px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--accent); display: flex; align-items: center; justify-content: center; flex: none; }
   .tab .aud:hover { background: var(--hover); }
   .tab .aud svg { width: 12px; height: 12px; }
+  #prof { width: 26px; height: 26px; min-width: 26px; padding: 0; border-radius: 50%; background: var(--accent); color: #fff; font-size: 12px; font-weight: 700; margin: 0 4px 0 2px; }
+  body.app #prof { display: none; }
   #hover { display: none; position: fixed; top: 38px; z-index: 30; max-width: 320px; padding: 7px 12px; border: 1px solid var(--tab-line); border-radius: 10px; background: var(--paper); box-shadow: var(--shadow); pointer-events: none; }
   #hover.on { display: block; animation: popin 0.14s var(--ease); }
   #hover b { display: block; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -295,7 +315,7 @@
 <div id="chrome">
   <div id="tabs">
     <div id="mark" title="Orbit">
-      <svg viewBox="-2 -2 28 28" style="overflow:visible"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2.4"/><circle r="2.7" fill="currentColor"><animateMotion dur="3.6s" repeatCount="indefinite" calcMode="linear" path="M4.575 19.425 L19.425 4.575 A10.5 10.5 0 0 0 4.575 19.425"/></circle></svg>
+      <svg viewBox="-2 -2 28 28" style="overflow:visible" aria-hidden="true"><defs><clipPath id="ob-f-ui"><rect x="-4" y="12" width="32" height="16"/></clipPath></defs><g transform="rotate(-24 12 12)"><ellipse cx="12" cy="12" rx="10.5" ry="3.7" fill="none" stroke="currentColor" stroke-width="1.1" opacity=".5"/><circle r="1.9" style="fill:var(--paper,#fff)" stroke="currentColor" stroke-width="1.1"><animateMotion dur="5s" repeatCount="indefinite" path="M22.5 12 A10.5 3.7 0 1 1 1.5 12 A10.5 3.7 0 1 1 22.5 12"/></circle><circle cx="12" cy="12" r="5.8" fill="currentColor"/><path d="M1.5 12 A10.5 3.7 0 0 0 22.5 12" fill="none" stroke="currentColor" stroke-width="1.1" opacity=".5"/><g clip-path="url(#ob-f-ui)"><circle r="1.9" style="fill:var(--paper,#fff)" stroke="currentColor" stroke-width="1.1"><animateMotion dur="5s" repeatCount="indefinite" path="M22.5 12 A10.5 3.7 0 1 1 1.5 12 A10.5 3.7 0 1 1 22.5 12"/></circle></g></g></svg>
     </div>
     <div id="strip" style="display:contents"></div>
     <button id="newtab" title="New tab"><svg class="i" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></svg></button>
@@ -314,6 +334,7 @@
     </div>
     <button class="nb" id="med" title="Media controls" hidden><svg class="i" viewBox="0 0 16 16"><path d="M6 11.5V4l6-1.5V10"/><circle cx="4.5" cy="11.5" r="1.8"/><circle cx="10.5" cy="10" r="1.8"/></svg></button>
     <button class="nb" id="dl" title="Downloads" hidden><svg class="i" viewBox="0 0 16 16"><path d="M8 2.5v8M4.5 7.5 8 11l3.5-3.5M3 13.5h10"/></svg><span class="ring"></span><span class="dot"></span></button>
+    <button class="nb" id="prof" title="You"></button>
     <button class="nb" id="menu" title="Menu" aria-haspopup="menu"><svg class="i" viewBox="0 0 16 16"><circle cx="8" cy="3.5" r="1.25" fill="currentColor" stroke="none"/><circle cx="8" cy="8" r="1.25" fill="currentColor" stroke="none"/><circle cx="8" cy="12.5" r="1.25" fill="currentColor" stroke="none"/></svg></button>
   </div>
   <div id="bmbar"></div>
@@ -553,6 +574,9 @@
     document.body.classList.toggle('app', !!s.app);
     document.body.classList.toggle('bm', !!s.bmbar && !RAIL && !s.app);
     r.dataset.motion = l.motion === 'off' ? 'off' : 'on';
+    if (l.scheme === 'light' || l.scheme === 'dark') r.dataset.scheme = l.scheme; else delete r.dataset.scheme;
+    var me = s.me || {}, pb = document.getElementById('prof');
+    if (pb) { pb.textContent = (me.name || '?').trim().charAt(0).toUpperCase(); pb.style.background = me.color || ''; pb.title = (me.name || 'You') + (me.guest ? ' (Guest)' : ''); }
     if (/^#[0-9a-fA-F]{6}$/.test(l.accent || '')) {
       var n = parseInt(l.accent.slice(1), 16);
       r.style.setProperty('--accent', l.accent);
@@ -755,19 +779,19 @@
   }
 
   // hover bubble over the toolbar, like Chrome's tab hover card
-  function hideHover() { clearTimeout(hoverTimer); hoverEl.classList.remove('on'); }
+  function hideHover() { clearTimeout(hoverTimer); if (tipOn) { tipOn = false; send({ cmd: 'tip_hide' }); } }
+  var tipOn = false;
   function showHover(t, el) {
     clearTimeout(hoverTimer);
     if (drag && drag.moved) return;
     hoverTimer = setTimeout(function () {
       if (overlay) return;
-      var host = '';
-      try { host = new URL(t.url).host; } catch (e) { host = t.url.indexOf('orbit://') === 0 ? 'Orbit' : ''; }
-      hoverEl.querySelector('b').textContent = t.title || 'New tab';
-      hoverEl.querySelector('span').textContent = (t.asleep ? 'Sleeping to save memory. ' : '') + (t.media && t.media.playing ? 'Playing audio. ' : '') + host;
       var r = el.getBoundingClientRect();
-      hoverEl.style.left = Math.max(6, Math.min(r.left, window.innerWidth - 330)) + 'px';
-      hoverEl.classList.add('on');
+      var sch = document.documentElement.dataset.scheme;
+      var dark = sch === 'dark' || (sch !== 'light' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+      tipOn = true;
+      // The card is drawn inside the page, whose origin is the toolbar's bottom edge (or the rail's right edge).
+      send({ cmd: 'tip', id: t.id, x: RAIL ? 8 : Math.round(r.left), y: RAIL ? Math.round(r.top) : 8, open: dark });
     }, 420);
   }
 
@@ -1169,6 +1193,7 @@
   document.getElementById('fwd').addEventListener('click', function () { send({ cmd: 'forward' }); });
   document.getElementById('reload').addEventListener('click', function () { send({ cmd: 'reload' }); });
   document.getElementById('home').addEventListener('click', function () { send({ cmd: 'home' }); });
+  document.getElementById('prof').addEventListener('click', function () { send({ cmd: 'open', text: 'orbit://profile' }); });
   document.getElementById('menu').addEventListener('click', function () {
     if (overlay) closeAll(); else openMenu();
   });

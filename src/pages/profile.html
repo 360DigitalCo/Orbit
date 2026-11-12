@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>You</title>
+<style>/*__COMMON_CSS__*/
+/*__SKIN_PAGE_CSS__*/
+.stage{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px 20px;gap:18px}
+.stage.top{justify-content:flex-start}
+.panel{width:min(760px,100%);padding:26px 30px}
+h1.big{margin:0;font-size:34px;letter-spacing:-.01em;text-align:center}
+p.lead{margin:6px 0 24px;color:var(--ink-soft);text-align:center}
+.people{display:flex;flex-wrap:wrap;gap:18px;justify-content:center}
+.person{width:132px;padding:16px 8px 12px;border:1px solid var(--tab-line);border-radius:16px;background:var(--paper);cursor:pointer;text-align:center;transition:transform .15s,box-shadow .15s,border-color .15s;position:relative}
+.person:hover{transform:translateY(-3px);box-shadow:var(--shadow);border-color:var(--accent)}
+.person b{display:block;margin-top:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.av{width:68px;height:68px;border-radius:50%;margin:0 auto;display:flex;align-items:center;justify-content:center;color:#fff;font-size:28px;font-weight:700}
+.av.sm{width:38px;height:38px;font-size:16px}
+.av.lg{width:96px;height:96px;font-size:40px}
+.av.add{background:var(--field);color:var(--accent);border:2px dashed var(--tab-line)}
+.sw8{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.sw8 button{width:28px;height:28px;border-radius:50%;border:2px solid transparent;cursor:pointer;padding:0}
+.sw8 button.on{border-color:var(--ink);box-shadow:0 0 0 2px var(--paper) inset}
+input.txt{width:100%;padding:10px 14px;border:1px solid var(--tab-line);border-radius:12px;background:var(--field);color:var(--ink);font-size:15px;box-sizing:border-box}
+.bar{display:flex;gap:10px;align-items:center;margin-top:16px;flex-wrap:wrap}
+.bar .g{flex:1}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+.hdr{display:flex;gap:18px;align-items:center}
+.hdr .fields{flex:1;min-width:0}
+h2{font-size:15px;margin:22px 0 8px}
+.opts{display:flex;gap:10px;flex-wrap:wrap}
+.opt{border:2px solid var(--tab-line);border-radius:14px;padding:14px 22px;background:var(--paper);color:var(--ink);cursor:pointer;font-weight:600}
+.opt.on{border-color:var(--accent);background:var(--accent-soft)}
+.dots{display:flex;gap:8px;justify-content:center}
+.dots i{width:8px;height:8px;border-radius:50%;background:var(--tab-line)}
+.dots i.on{width:26px;border-radius:4px;background:var(--accent)}
+.note2{margin-top:10px;color:var(--ink-soft);font-size:13px}
+.xdel{position:absolute;top:6px;right:6px}
+</style>
+</head>
+<body>
+<div class="stage" id="root"></div>
+<script>/*__COMMON_JS__*/</script>
+<script>
+var COLORS = ['#1a62e6', '#0e9aa7', '#7a4cd8', '#d6336c', '#e8590c', '#2f9e44', '#6b7a99', '#c79200'];
+var D = null, step = 0, draft = { name: '', color: COLORS[0], scheme: 'system' };
+function pref(k, v) { send({ cmd: 'pref', text: k, value: String(v) }); }
+function avatar2(p, cls) { var a = el('div', 'av ' + (cls || ''), (p.name || '?').trim().charAt(0).toUpperCase()); a.style.background = p.color || COLORS[0]; return a; }
+function swatches(get, set) {
+  var w = el('div', 'sw8');
+  COLORS.forEach(function (c) {
+    var b = el('button'); b.style.background = c; b.setAttribute('aria-label', c);
+    if (get() === c) b.className = 'on';
+    b.addEventListener('click', function () { set(c); Array.prototype.forEach.call(w.children, function (x) { x.className = ''; }); b.className = 'on'; });
+    w.appendChild(b);
+  });
+  return w;
+}
+function importBlock() {
+  var box = el('div');
+  var f = D.found || [];
+  if (f.length) f.forEach(function (x) {
+    var r = el('div', 'row'); r.style.cursor = 'default';
+    var rt = el('div', 'rt'); rt.appendChild(el('b', '', x.browser)); rt.appendChild(el('span', '', x.count + ' bookmarks found on this computer'));
+    var b = el('button', 'btn', 'Import'); b.addEventListener('click', function () { send({ cmd: 'import_auto', text: x.browser }); });
+    r.appendChild(rt); r.appendChild(b); box.appendChild(r);
+  });
+  else box.appendChild(el('div', 'note2', 'No Chrome, Edge, Brave, Vivaldi, Opera or Chromium bookmarks were found in their usual places.'));
+  var fb = el('button', 'btn', 'Import from a file…'); fb.style.marginTop = '10px';
+  fb.addEventListener('click', function () { send({ cmd: 'import_pick' }); });
+  box.appendChild(fb);
+  box.appendChild(el('p', 'note2', 'Bookmarks only. Export a bookmarks HTML file from Firefox or Safari and choose it here. History and saved passwords are not imported: Orbit cannot read those stores, and it never copies another browser’s password store.'));
+  if (D.note) box.appendChild(el('p', 'note2', D.note));
+  return box;
+}
+function picker() {
+  var r = $('root'); r.textContent = '';
+  r.className = 'stage';
+  r.appendChild(el('h1', 'big', 'Who’s using Orbit?'));
+  r.appendChild(el('p', 'lead', 'Each person has their own bookmarks, history and settings.'));
+  var list = el('div', 'people');
+  D.people.forEach(function (p) {
+    var c = el('div', 'person'); c.appendChild(avatar2(p)); c.appendChild(el('b', '', p.name));
+    c.addEventListener('click', function () { send({ cmd: 'profile_open', text: p.id }); });
+    list.appendChild(c);
+  });
+  var g = el('div', 'person'); var ga = el('div', 'av', 'G'); ga.style.background = '#6b7a99'; g.appendChild(ga); g.appendChild(el('b', '', 'Guest'));
+  g.addEventListener('click', function () { send({ cmd: 'guest_open' }); });
+  list.appendChild(g);
+  var ad = el('div', 'person'); ad.appendChild(el('div', 'av add', '+')); ad.appendChild(el('b', '', 'Add person'));
+  ad.addEventListener('click', function () { newPerson(r); });
+  list.appendChild(ad);
+  r.appendChild(list);
+  r.appendChild(el('p', 'note2', 'A Guest window keeps nothing: no history, bookmarks or cookies are saved.'));
+}
+function newPerson(r) {
+  r.textContent = '';
+  var c = el('div', 'card panel');
+  c.appendChild(el('h2', '', 'Add a person'));
+  var n = el('input', 'txt'); n.placeholder = 'Name'; n.maxLength = 24; c.appendChild(n);
+  var col = COLORS[0];
+  c.appendChild(swatches(function () { return col; }, function (x) { col = x; }));
+  var bar = el('div', 'bar'); bar.appendChild(el('span', 'g'));
+  var cancel = el('button', 'btn', 'Cancel'); cancel.addEventListener('click', function () { render(D); });
+  var ok = el('button', 'btn pri', 'Create'); ok.addEventListener('click', function () { if (n.value.trim()) send({ cmd: 'profile_new', text: n.value.trim(), value: col }); });
+  bar.appendChild(cancel); bar.appendChild(ok); c.appendChild(bar);
+  r.appendChild(c); n.focus();
+}
+function userPage() {
+  var r = $('root'); r.textContent = ''; r.className = 'stage top';
+  var c = el('div', 'card panel');
+  var hd = el('div', 'hdr');
+  hd.appendChild(avatar2(D.me, 'lg'));
+  var fl = el('div', 'fields');
+  if (D.me.guest) { fl.appendChild(el('h2', '', 'Guest')); fl.appendChild(el('p', 'note2', 'Nothing in this window is saved.')); }
+  else {
+    var n = el('input', 'txt'); n.value = D.me.name; n.maxLength = 24; fl.appendChild(n);
+    var col = D.me.color;
+    fl.appendChild(swatches(function () { return col; }, function (x) { col = x; }));
+    var s = el('button', 'btn pri', 'Save'); s.addEventListener('click', function () { send({ cmd: 'profile_save', text: n.value, value: col, open: true }); });
+    fl.appendChild(s);
+  }
+  hd.appendChild(fl); c.appendChild(hd);
+  c.appendChild(el('h2', '', 'People'));
+  D.people.forEach(function (p) {
+    var row = el('div', 'row'); row.style.cursor = 'default';
+    row.appendChild(avatar2(p, 'sm'));
+    var rt = el('div', 'rt'); rt.appendChild(el('b', '', p.name + (p.id === D.me.id && !D.me.guest ? ' (you)' : ''))); row.appendChild(rt);
+    if (p.id !== D.me.id || D.me.guest) { var b = el('button', 'btn', 'Open'); b.addEventListener('click', function () { send({ cmd: 'profile_open', text: p.id }); }); row.appendChild(b); }
+    if (p.id !== 'default' && p.id !== D.me.id) row.appendChild(xButton('Remove ' + p.name + ' and their data', function () { if (confirm2(p.name)) send({ cmd: 'profile_delete', text: p.id }); }));
+    c.appendChild(row);
+  });
+  var bar = el('div', 'bar');
+  var add = el('button', 'btn', 'Add person'); add.addEventListener('click', function () { newPerson($('root')); });
+  var gst = el('button', 'btn', 'Open a Guest window'); gst.addEventListener('click', function () { send({ cmd: 'guest_open' }); });
+  bar.appendChild(add); bar.appendChild(gst); c.appendChild(bar);
+  if (!D.me.guest) { c.appendChild(el('h2', '', 'Import bookmarks')); c.appendChild(importBlock()); }
+  r.appendChild(c);
+}
+var armed = '';
+function confirm2(name) { if (armed === name) { armed = ''; return true; } armed = name; setTimeout(function () { armed = ''; }, 3000); return false; }
+function setup() {
+  var r = $('root'); r.textContent = ''; r.className = 'stage';
+  var c = el('div', 'card panel');
+  var dots = el('div', 'dots'); for (var i = 0; i < 3; i++) dots.appendChild(el('i', i === step ? 'on' : ''));
+  r.appendChild(dots);
+  if (step === 0) {
+    c.appendChild(el('h1', 'big', 'Set up your profile'));
+    c.appendChild(el('p', 'lead', 'Your bookmarks, history and settings are kept for you alone.'));
+    var n = el('input', 'txt'); n.placeholder = 'Your name'; n.maxLength = 24; n.value = draft.name || D.me.name; c.appendChild(n);
+    c.appendChild(swatches(function () { return draft.color; }, function (x) { draft.color = x; }));
+    var bar = el('div', 'bar'); bar.appendChild(el('span', 'g'));
+    var nx = el('button', 'btn pri', 'Next'); nx.addEventListener('click', function () { draft.name = n.value.trim() || D.me.name; step = 1; setup(); });
+    bar.appendChild(nx); c.appendChild(bar);
+  } else if (step === 1) {
+    c.appendChild(el('h1', 'big', 'Pick a look'));
+    c.appendChild(el('p', 'lead', 'You can change this any time in Settings.'));
+    var o = el('div', 'opts');
+    [['system', 'Same as system'], ['light', 'Light'], ['dark', 'Dark']].forEach(function (x) {
+      var b = el('button', 'opt' + (draft.scheme === x[0] ? ' on' : ''), x[1]);
+      b.addEventListener('click', function () { draft.scheme = x[0]; pref('scheme', x[0]); setup(); });
+      o.appendChild(b);
+    });
+    c.appendChild(o);
+    var bar2 = el('div', 'bar');
+    var bk = el('button', 'btn', 'Back'); bk.addEventListener('click', function () { step = 0; setup(); });
+    bar2.appendChild(bk); bar2.appendChild(el('span', 'g'));
+    var nx2 = el('button', 'btn pri', 'Next'); nx2.addEventListener('click', function () { step = 2; setup(); });
+    bar2.appendChild(nx2); c.appendChild(bar2);
+  } else {
+    c.appendChild(el('h1', 'big', 'Bring your bookmarks'));
+    c.appendChild(el('p', 'lead', 'Optional. You can do this later from your profile page.'));
+    c.appendChild(importBlock());
+    var bar3 = el('div', 'bar');
+    var bk2 = el('button', 'btn', 'Back'); bk2.addEventListener('click', function () { step = 1; setup(); });
+    bar3.appendChild(bk2); bar3.appendChild(el('span', 'g'));
+    var fin = el('button', 'btn pri', 'Finish');
+    fin.addEventListener('click', function () { send({ cmd: 'profile_save', text: draft.name || D.me.name, value: draft.color, open: true }); send({ cmd: 'setup_done' }); });
+    bar3.appendChild(fin); c.appendChild(bar3);
+  }
+  r.appendChild(c);
+}
+window.render = function (d) {
+  D = d;
+  if (d.mode === 'picker') picker();
+  else if (d.mode === 'setup') setup();
+  else userPage();
+};
+</script>
+</body>
+</html>
