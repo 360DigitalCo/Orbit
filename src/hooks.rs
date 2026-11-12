@@ -182,6 +182,30 @@ pub fn handle(
                 None => reply(responder, 404, "text/plain", b"unreadable".to_vec()),
             }
         }
+        "/ubo/start" => {
+            let host = q.get("h").cloned().unwrap_or_default();
+            reply(
+                responder,
+                200,
+                "application/json",
+                crate::ublock::start_json(&host).into_bytes(),
+            )
+        }
+        "/ubo/check" => {
+            let get = |k: &str| q.get(k).cloned().unwrap_or_default();
+            let rtype = get("t").parse::<u32>().unwrap_or(0);
+            let blocked = crate::ublock::is_blocked(&get("u"), &get("h"), rtype);
+            reply(
+                responder,
+                200,
+                "text/plain",
+                if blocked {
+                    b"1".to_vec()
+                } else {
+                    b"0".to_vec()
+                },
+            )
+        }
         _ => reply(responder, 404, "text/plain", b"no".to_vec()),
     }
 }

@@ -1,0 +1,1 @@
+! Replaced at build time by tools/build_ublock.py (uBlock filters, EasyList, EasyPrivacy).

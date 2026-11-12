@@ -5,7 +5,7 @@ function (mode, D) {
   // cannot cancel a request the page's own parser has already started.
   'use strict';
   var host = String(location.hostname || '').toLowerCase();
-  if (!host) return;
+  if (!host || host === '127.0.0.1' || host === 'localhost') return;
 
   function hostMatches(list) {
     for (var i = 0; i < list.length; i++) {
@@ -23,10 +23,17 @@ function (mode, D) {
   // ---------------------------------------------------------------- scriptlets
   if (mode === 'early') {
     var picked = [];
-    ['', ].concat(suffixes(host)).forEach(function (k) {
-      (D.scr[k] || []).forEach(function (s) { if (!s.x.length || !hostMatches(s.x)) picked.push(s); });
-    });
-    if (!picked.length) return;
+    var XO = XMLHttpRequest.prototype.open, XS = XMLHttpRequest.prototype.send;
+    // One blocking request to Orbit: the scriptlets for this site. Nothing from the lists is
+    // kept in the page.
+    try {
+      var q0 = new XMLHttpRequest();
+      XO.call(q0, 'GET', D.hook + '/ubo/start?k=' + D.token + '&h=' + encodeURIComponent(host), false);
+      XS.call(q0);
+      if (q0.status === 200) {
+        JSON.parse(q0.responseText).scr.forEach(function (s) { if (!s.x.length || !hostMatches(s.x)) picked.push(s); });
+      }
+    } catch (e) {}
 
     var noop = function () {};
     function val(v) {
@@ -91,6 +98,23 @@ function (mode, D) {
           try { Object.defineProperty(o, k, { configurable: true, get: function () { return cur; }, set: function () { throw new ReferenceError(k); } }); } catch (e) {}
         });
       },
+      'abort-current-script': function (a) {
+        var re = needleRe(a[1]);
+        trap(a[0], function (o, k) {
+          var cur = o[k];
+          try {
+            Object.defineProperty(o, k, {
+              configurable: true,
+              get: function () {
+                var cs = document.currentScript;
+                if (cs && (!re || re.test(cs.textContent || cs.src || ''))) throw new ReferenceError(k);
+                return cur;
+              },
+              set: function (v) { cur = v; }
+            });
+          } catch (e) {}
+        });
+      },
       'nowoif': function () { window.open = function () { return null; }; },
       'no-setTimeout-if': function (a) { wrapTimer('setTimeout', a[0]); },
       'no-setInterval-if': function (a) { wrapTimer('setInterval', a[0]); },
@@ -125,6 +149,9 @@ function (mode, D) {
       'remove-attr': function (a) { later(function () { each(a[1] || '[' + a[0] + ']', function (n) { n.removeAttribute(a[0]); }); }); },
       'remove-class': function (a) { later(function () { each(a[1] || '.' + a[0], function (n) { n.classList.remove(a[0]); }); }); }
     };
+    S.acs = S['abort-current-script'];
+    S['abort-current-inline-script'] = S['abort-current-script'];
+    S['prevent-window-open'] = function () { window.open = function () { return null; }; };
     S.aopr = S['abort-on-property-read'];
     S.aopw = S['abort-on-property-write'];
     S.set = S['set-constant'];
@@ -153,71 +180,38 @@ function (mode, D) {
       var f = S[s.n.replace(/\.js$/, '')];
       if (f) { try { f(s.a); } catch (e) {} }
     });
-    return;
-  }
 
-  // ------------------------------------------------------------ late: network
-  var T = { SCRIPT: 1, IMAGE: 2, XHR: 4, SUB: 8, OTHER: 16 };
-  var cache = {};
-  function re(src) {
-    var r = cache[src];
-    if (r === undefined) { try { r = new RegExp(src, 'i'); } catch (e) { r = null; } cache[src] = r; }
-    return r;
-  }
-  function regDomain(h) {
-    var p = h.split('.');
-    return p.length <= 2 ? h : p.slice(-2).join('.');
-  }
-  function ruleHits(r, url, rtype, third) {
-    if (r[1] && !(r[1] & rtype)) return false;
-    if (r[2] === 1 && !third) return false;
-    if (r[2] === 2 && third) return false;
-    if (r[3].length) {
-      var pos = false, any = false;
-      for (var i = 0; i < r[3].length; i++) {
-        var d = r[3][i];
-        if (d[0] === '~') { if (host === d.slice(1) || host.endsWith('.' + d.slice(1))) return false; }
-        else { any = true; if (host === d || host.endsWith('.' + d)) pos = true; }
-      }
-      if (any && !pos) return false;
-    }
-    var x = re(r[0]);
-    return !!x && x.test(url);
-  }
-  function anyHit(keyed, gen, url, h, rtype, third) {
-    var k = h, i;
-    for (;;) {
-      var l = keyed[k];
-      if (l) for (var j = 0; j < l.length; j++) if (ruleHits(l[j], url, rtype, third)) return true;
-      i = k.indexOf('.');
-      if (i < 0) break;
-      k = k.slice(i + 1);
-    }
-    for (var g = 0; g < gen.length; g++) if (ruleHits(gen[g], url, rtype, third)) return true;
-    return false;
-  }
-  function blocked(u, rtype) {
-    var x;
-    try { x = new URL(u, location.href); } catch (e) { return false; }
-    if (x.protocol !== 'http:' && x.protocol !== 'https:') return false;
-    var h = x.hostname.toLowerCase(), url = x.href;
-    var third = regDomain(h) !== regDomain(host);
-    if (anyHit(D.allow, D.allowGen, url, h, rtype, third)) return false;
-    return anyHit(D.block, D.blockGen, url, h, rtype, third);
-  }
-
-  var hasNet = D.blockGen.length || Object.keys(D.block).length;
-  if (hasNet) {
+    // ---- network: every request the page makes from script, or adds to the page, is checked
+    // with Orbit, which holds the whole rule set and answers in well under a millisecond.
+    var T = { SCRIPT: 1, IMAGE: 2, XHR: 4, SUB: 8, OTHER: 16 };
+    var cache = Object.create(null);
+    var blocked = function (u, rtype) {
+      var x;
+      try { x = new URL(u, location.href); } catch (e) { return false; }
+      if (x.protocol !== 'http:' && x.protocol !== 'https:') return false;
+      if (x.href.indexOf(D.hook) === 0) return false;
+      var key = rtype + ' ' + x.href;
+      var c = cache[key];
+      if (c !== undefined) return c;
+      var r = false;
+      try {
+        var q = new XMLHttpRequest();
+        XO.call(q, 'GET', D.hook + '/ubo/check?k=' + D.token + '&t=' + rtype + '&h=' + encodeURIComponent(host) + '&u=' + encodeURIComponent(x.href), false);
+        XS.call(q);
+        r = q.status === 200 && q.responseText === '1';
+      } catch (e) { r = false; }
+      cache[key] = r;
+      return r;
+    };
     var of = window.fetch;
     if (of) window.fetch = function (i) {
       var u = typeof i === 'string' ? i : (i && i.url) || '';
       if (blocked(u, T.XHR)) return Promise.reject(new TypeError('Failed to fetch'));
       return of.apply(this, arguments);
     };
-    var oo = XMLHttpRequest.prototype.open;
     XMLHttpRequest.prototype.open = function (m, u) {
       if (blocked(String(u), T.XHR)) arguments[1] = 'about:blank';
-      return oo.apply(this, arguments);
+      return XO.apply(this, arguments);
     };
     if (navigator.sendBeacon) {
       var ob = navigator.sendBeacon.bind(navigator);
@@ -241,6 +235,11 @@ function (mode, D) {
         set: function (v) { if (!blocked(String(v), typeOf[this.tagName])) d.set.call(this, v); }
       });
     });
+    var oa = Element.prototype.setAttribute;
+    Element.prototype.setAttribute = function (name, value) {
+      if (String(name).toLowerCase() === 'src' && typeOf[this.tagName] && blocked(String(value), typeOf[this.tagName])) return;
+      return oa.call(this, name, value);
+    };
     new MutationObserver(function (rs) {
       rs.forEach(function (r) {
         r.addedNodes.forEach(function (n) {
@@ -249,6 +248,7 @@ function (mode, D) {
         });
       });
     }).observe(document, { childList: true, subtree: true });
+    return;
   }
 
   // ---------------------------------------------------------- late: cosmetics

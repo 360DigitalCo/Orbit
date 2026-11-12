@@ -24,6 +24,7 @@ mod hooks;
 mod import;
 mod store;
 mod ublock;
+mod ubomatch;
 mod userscripts;
 
 use serde::{Deserialize, Serialize};
@@ -467,11 +468,7 @@ fn build_inject(s: &Settings) -> String {
     } else {
         ("\n".to_string(), "\n".to_string(), "\n".to_string())
     };
-    let early = if s.ublock {
-        ublock::early_script()
-    } else {
-        String::new()
-    };
+    let early = ublock::early_script(s.ublock);
     let main = INJECT_JS
         .replace("/*__KEYS__*/", KEYS_JS)
         .replace("__BLOCK__", flag(s.block_trackers))
