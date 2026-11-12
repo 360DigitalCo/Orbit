@@ -25,6 +25,11 @@ jobs:
           - os: macos-latest
             artifact: orbit-macos-arm64
             bin: orbit
+          # Intel Macs: built on the Apple silicon runner for the x86_64 target.
+          - os: macos-latest
+            artifact: orbit-macos-x86_64
+            bin: orbit
+            target: x86_64-apple-darwin
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -36,17 +41,33 @@ jobs:
           sudo apt-get install -y pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev libx11-dev
 
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
 
       - uses: Swatinem/rust-cache@v2
 
+      - name: Fetch uBlock-syntax filter lists
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/lists"
+          git clone --depth 1 https://github.com/easylist/easylist "$RUNNER_TEMP/lists/easylist"
+          git clone --depth 1 https://github.com/uBlockOrigin/uAssets "$RUNNER_TEMP/lists/uassets"
+          python3 -I tools/build_ublock.py --easylist "$RUNNER_TEMP/lists/easylist" --uassets "$RUNNER_TEMP/lists/uassets" --out src/filters/ublock_bundled.txt || python -I tools/build_ublock.py --easylist "$RUNNER_TEMP/lists/easylist" --uassets "$RUNNER_TEMP/lists/uassets" --out src/filters/ublock_bundled.txt
+
       - name: Build
-        run: cargo build --release
+        shell: bash
+        run: |
+          if [ -n "${{ matrix.target }}" ]; then
+            cargo build --release --target "${{ matrix.target }}"
+          else
+            cargo build --release
+          fi
 
       - name: Upload binary
         uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.artifact }}
-          path: target/release/${{ matrix.bin }}
+          path: ${{ matrix.target && format('target/{0}/release/{1}', matrix.target, matrix.bin) || format('target/release/{0}', matrix.bin) }}
           if-no-files-found: error
 
   release:
