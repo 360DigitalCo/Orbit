@@ -18,13 +18,16 @@ use std::{
     sync::{Mutex, OnceLock},
 };
 
+use crate::ubomatch;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
 const SEED: &str = include_str!("filters/ublock_seed.txt");
+/// uBlock filters, EasyList and EasyPrivacy, put together at build time by tools/build_ublock.py.
+const BUNDLED: &str = include_str!("filters/ublock_bundled.txt");
 const RUNTIME: &str = include_str!("ublock.js");
-/// Rules beyond this many are ignored, because every page gets the rules as script text.
-const MAX_NET_RULES: usize = 60_000;
+/// Generic element-hiding rules beyond this many are ignored: every page gets them as CSS.
+const MAX_GENERIC_COSMETIC: usize = 8_000;
 const MAX_LIST_BYTES: usize = 8 * 1024 * 1024;
 
 #[derive(Serialize, Deserialize, Clone, Default)]
@@ -38,11 +41,8 @@ pub struct ListMeta {
 
 #[derive(Default)]
 struct Compiled {
-    /// host key -> rules ([regex, types, party, domains])
-    block: HashMap<String, Vec<Value>>,
-    block_generic: Vec<Value>,
-    allow: HashMap<String, Vec<Value>>,
-    allow_generic: Vec<Value>,
+    block: ubomatch::Index,
+    allow: ubomatch::Index,
     /// domain ("" = everywhere) -> selectors
     hide: HashMap<String, Vec<String>>,
     unhide: HashMap<String, Vec<String>>,
@@ -102,6 +102,7 @@ fn clean_id(s: &str) -> String {
 fn compile_all() -> Compiled {
     let mut c = Compiled::default();
     parse_into(&mut c, SEED);
+    parse_into(&mut c, BUNDLED);
     parse_into(&mut c, &read_mine());
     if let Some(d) = dir() {
         for (id, meta) in read_index() {
@@ -203,18 +204,12 @@ pub fn summary() -> Value {
         .map(|e| (e.net_count, e.cosmetic_count, e.scriptlet_count, e.skipped))
         .unwrap_or_default();
     json!({ "mine": read_mine(), "lists": lists, "network": n, "cosmetic": c,
-            "scriptlets": s, "skipped": k, "limit": MAX_NET_RULES })
+            "scriptlets": s, "skipped": k, "bundled": BUNDLED.lines().filter(|l| !l.starts_with('!')).count() })
 }
 
 // ---------------------------------------------------------------------------
 // Parsing
 // ---------------------------------------------------------------------------
-
-const T_SCRIPT: u32 = 1;
-const T_IMAGE: u32 = 2;
-const T_XHR: u32 = 4;
-const T_SUB: u32 = 8;
-const T_OTHER: u32 = 16;
 
 fn parse_into(c: &mut Compiled, text: &str) {
     for raw in text.lines() {
@@ -314,6 +309,15 @@ fn parse_cosmetic(c: &mut Compiled, line: &str) -> bool {
         ]
         .iter()
         .any(|p| sel.contains(p));
+    if keys.len() == 1
+        && keys[0].is_empty()
+        && !procedural
+        && kind != "#@#"
+        && c.hide.get("").map_or(0, |v| v.len()) >= MAX_GENERIC_COSMETIC
+    {
+        c.skipped += 1;
+        return true;
+    }
     for k in keys {
         let entry = if negated.is_empty() {
             sel.to_string()
@@ -334,10 +338,6 @@ fn parse_cosmetic(c: &mut Compiled, line: &str) -> bool {
 }
 
 fn parse_network(c: &mut Compiled, line: &str) {
-    if c.net_count >= MAX_NET_RULES {
-        c.skipped += 1;
-        return;
-    }
     let mut s = line;
     let exception = s.starts_with("@@");
     if exception {
@@ -361,23 +361,22 @@ fn parse_network(c: &mut Compiled, line: &str) {
             None => (false, o),
         };
         let bit = match name {
-            "script" => T_SCRIPT,
-            "image" => T_IMAGE,
-            "xhr" | "xmlhttprequest" => T_XHR,
-            "subdocument" | "frame" => T_SUB,
+            "script" => ubomatch::T_SCRIPT,
+            "image" => ubomatch::T_IMAGE,
+            "xhr" | "xmlhttprequest" => ubomatch::T_XHR,
+            "subdocument" | "frame" => ubomatch::T_SUB,
             "other" | "ping" | "media" | "font" | "stylesheet" | "css" | "object" | "websocket" => {
-                T_OTHER
+                ubomatch::T_OTHER
             }
             _ => 0,
         };
         match name {
             "third-party" | "3p" => party = if neg { 2 } else { 1 },
             "first-party" | "1p" => party = if neg { 1 } else { 2 },
-            "important" | "match-case" | "all" | "popup" | "document" | "doc" | "badfilter" => {
-                if name == "badfilter" || name == "popup" || name == "document" || name == "doc" {
-                    c.skipped += 1;
-                    return;
-                }
+            "important" | "match-case" | "all" => {}
+            "badfilter" | "popup" | "document" | "doc" => {
+                c.skipped += 1;
+                return;
             }
             _ if name.starts_with("domain=") => {
                 domains = name[7..]
@@ -401,71 +400,28 @@ fn parse_network(c: &mut Compiled, line: &str) {
         }
     }
     if types == 0 && neg_types != 0 {
-        types = (T_SCRIPT | T_IMAGE | T_XHR | T_SUB | T_OTHER) & !neg_types;
+        types = (ubomatch::T_SCRIPT
+            | ubomatch::T_IMAGE
+            | ubomatch::T_XHR
+            | ubomatch::T_SUB
+            | ubomatch::T_OTHER)
+            & !neg_types;
     }
-    let (re, key) = to_regex(pattern);
-    let Some(re) = re else {
-        c.skipped += 1;
-        return;
+    let o = ubomatch::Options {
+        types,
+        party,
+        domains,
     };
-    let rule = json!([re, types, party, domains]);
-    c.net_count += 1;
-    let (map, generic) = if exception {
-        (&mut c.allow, &mut c.allow_generic)
+    let ok = if exception {
+        c.allow.add(pattern, o)
     } else {
-        (&mut c.block, &mut c.block_generic)
+        c.block.add(pattern, o)
     };
-    match key {
-        Some(k) => map.entry(k).or_default().push(rule),
-        None => generic.push(rule),
+    if ok {
+        c.net_count += 1;
+    } else {
+        c.skipped += 1;
     }
-}
-
-/// Converts an Adblock pattern to a JavaScript regular expression source, and returns the
-/// host it is anchored to (`||host`) so the page only tries rules that can match.
-fn to_regex(p: &str) -> (Option<String>, Option<String>) {
-    if p.len() > 2 && p.starts_with('/') && p.ends_with('/') {
-        return (Some(p[1..p.len() - 1].to_string()), None);
-    }
-    let mut key = None;
-    let mut body = p;
-    let mut out = String::new();
-    if let Some(rest) = body.strip_prefix("||") {
-        let end = rest
-            .find(|ch: char| !(ch.is_ascii_alphanumeric() || ch == '.' || ch == '-'))
-            .unwrap_or(rest.len());
-        let host = &rest[..end];
-        if !host.is_empty() && host.contains('.') {
-            key = Some(host.to_ascii_lowercase());
-        }
-        out.push_str("^[\\w-]+:\\/\\/(?:[^\\/?#]*\\.)?");
-        body = rest;
-    } else if let Some(rest) = body.strip_prefix('|') {
-        out.push('^');
-        body = rest;
-    }
-    let (body, anchored_end) = match body.strip_suffix('|') {
-        Some(b) => (b, true),
-        None => (body, false),
-    };
-    for ch in body.chars() {
-        match ch {
-            '*' => out.push_str(".*"),
-            '^' => out.push_str("(?:[^\\w\\-.%]|$)"),
-            '.' | '+' | '?' | '$' | '{' | '}' | '(' | ')' | '[' | ']' | '\\' | '/' | '|' => {
-                out.push('\\');
-                out.push(ch);
-            }
-            _ => out.push(ch),
-        }
-    }
-    if anchored_end {
-        out.push('$');
-    }
-    if out.is_empty() || out == ".*" {
-        return (None, None);
-    }
-    (Some(out), key)
 }
 
 // ---------------------------------------------------------------------------
@@ -493,44 +449,49 @@ fn collect<'a>(map: &'a HashMap<String, Vec<String>>, host: &str) -> Vec<&'a Str
     v
 }
 
-/// Runs at document start in every page and frame: scriptlets for every host. The page
-/// picks the entries for its own host.
-pub fn early_script() -> String {
-    let Ok(e) = engine().lock() else {
-        return String::new();
-    };
-    if e.scriptlets.is_empty() {
-        return String::new();
-    }
-    let data = json!({ "scr": e.scriptlets });
-    format!("({RUNTIME})('early',{});", data)
+/// True when a request is cancelled: a block rule matches and no exception rule does.
+pub fn is_blocked(url: &str, page_host: &str, rtype: u32) -> bool {
+    let Ok(e) = engine().lock() else { return false };
+    let page = page_host.to_ascii_lowercase();
+    e.block.matches(url, &page, rtype) && !e.allow.matches(url, &page, rtype)
 }
 
-/// Sent after the page starts loading: network rules, element hiding, procedural filters.
+/// What a page needs at document start: the scriptlets for its own host.
+pub fn start_json(host: &str) -> String {
+    let Ok(e) = engine().lock() else {
+        return "{\"scr\":[]}".into();
+    };
+    let mut scr: Vec<&Value> = Vec::new();
+    for k in std::iter::once(String::new()).chain(suffixes(host)) {
+        if let Some(v) = e.scriptlets.get(&k) {
+            scr.extend(v.iter());
+        }
+    }
+    json!({ "scr": scr }).to_string()
+}
+
+/// Runs at document start in every page and frame. It asks Orbit, through the hook address,
+/// which requests to cancel and which scriptlets to run; nothing from the lists is embedded.
+pub fn early_script(on: bool) -> String {
+    if !on {
+        return String::new();
+    }
+    format!(
+        "({RUNTIME})('early',{{hook:{},token:{}}});",
+        crate::js_string(crate::hooks::ORIGIN),
+        crate::js_string(crate::hooks::token())
+    )
+}
+
+/// Sent after the page starts loading: element hiding and procedural filters for this site.
 pub fn page_script(host: &str) -> Option<String> {
     let e = engine().lock().ok()?;
-    let mut net_block = e.block_generic.clone();
-    let mut net_allow = e.allow_generic.clone();
-    // Host-keyed rules are looked up by the page by request host, so they are all sent.
-    let block_keyed = &e.block;
-    let allow_keyed = &e.allow;
     let hide: Vec<&String> = collect(&e.hide, host);
     let unhide: Vec<&String> = collect(&e.unhide, host);
     let procs: Vec<&String> = collect(&e.proc_, host);
-    if net_block.is_empty()
-        && block_keyed.is_empty()
-        && hide.is_empty()
-        && procs.is_empty()
-        && net_allow.is_empty()
-    {
+    if hide.is_empty() && procs.is_empty() {
         return None;
     }
-    net_block.shrink_to_fit();
-    net_allow.shrink_to_fit();
-    let data = json!({
-        "block": block_keyed, "blockGen": net_block,
-        "allow": allow_keyed, "allowGen": net_allow,
-        "hide": hide, "unhide": unhide, "proc": procs,
-    });
+    let data = json!({ "hide": hide, "unhide": unhide, "proc": procs });
     Some(format!("({RUNTIME})('late',{});", data))
 }
