@@ -575,6 +575,7 @@
     document.body.classList.toggle('bm', !!s.bmbar && !RAIL && !s.app);
     r.dataset.motion = l.motion === 'off' ? 'off' : 'on';
     if (l.scheme === 'light' || l.scheme === 'dark') r.dataset.scheme = l.scheme; else delete r.dataset.scheme;
+    canMirror = !!s.mirror && !RAIL;
     var me = s.me || {}, pb = document.getElementById('prof');
     if (pb) { pb.textContent = (me.name || '?').trim().charAt(0).toUpperCase(); pb.style.background = me.color || ''; pb.title = (me.name || 'You') + (me.guest ? ' (Guest)' : ''); }
     if (/^#[0-9a-fA-F]{6}$/.test(l.accent || '')) {
@@ -992,7 +993,63 @@
     if (overlay === on) return;
     overlay = on;
     document.body.classList.toggle('overlay', on);
+    // Popups are drawn inside the page being viewed when they can be, so the page stays visible.
+    // A page waiting on alert()/confirm()/prompt() is frozen and cannot draw anything, so those
+    // dialogs still take over the window.
+    if (on) usedMirror = canMirror && !mirrorBroken && !dlgModal.classList.contains('open');
+    if (usedMirror) { if (on) mirrorStart(); else mirrorStop(); if (!on) usedMirror = false; return; }
     send({ cmd: 'overlay', open: on });
+  }
+
+  var usedMirror = false, canMirror = false, mirrorBroken = false, mirrorObs = null, mirrorT = 0, cssSent = false, cssCache = '';
+  function popupRoots() { return [dropdown, ctx, pop, palEl, modal, rModal, dlgModal, pickModal].filter(function (e) { return e; }); }
+  function openRoots() { return popupRoots().filter(function (e) { return e.dataset.open === 'true' || e.classList.contains('open'); }); }
+  // The toolbar's own stylesheet, rewritten to work inside a shadow root.
+  function shadowCss() {
+    if (cssCache) return cssCache;
+    var out = '';
+    Array.prototype.forEach.call(document.styleSheets, function (ss) {
+      try { Array.prototype.forEach.call(ss.cssRules, function (r) { out += r.cssText + '\n'; }); } catch (e) {}
+    });
+    out = out
+      .replace(/:root((?::not\((?:[^()])*\)|\[[^\]]*\])*)/g, function (m, g) { return g ? ':host(' + g + ')' : ':host'; })
+      .replace(/(^|[\s,>+~}{])body(?![\w-])/g, '$1.__b')
+      .replace(/(^|[\s,}{])html(?![\w-])/g, '$1:host');
+    cssCache = out;
+    return out;
+  }
+  function mirrorPaint() {
+    var roots = openRoots();
+    if (!roots.length) return;
+    var k = 0, parts = [];
+    roots.forEach(function (r) {
+      [r].concat(Array.prototype.slice.call(r.querySelectorAll('*'))).forEach(function (n) { n.setAttribute('data-mid', String(k++)); });
+      var rc = r.getBoundingClientRect(), cs = getComputedStyle(r);
+      var full = cs.position === 'fixed' && rc.width > innerWidth * 0.8 && rc.height > innerHeight * 0.6;
+      var c = r.cloneNode(true);
+      var a = r.querySelectorAll('input,textarea'), b = c.querySelectorAll('input,textarea');
+      for (var i = 0; i < a.length; i++) { if (b[i]) b[i].setAttribute('value', a[i].value); if (b[i] && b[i].tagName === 'TEXTAREA') b[i].textContent = a[i].value; }
+      parts.push({ html: c.outerHTML, x: rc.left, y: rc.top, w: Math.ceil(rc.width), h: Math.ceil(rc.height), full: full });
+    });
+    var ds = document.documentElement.dataset, attrs = {};
+    Object.keys(ds).forEach(function (n) { attrs[n.replace(/[A-Z]/g, function (m) { return '-' + m.toLowerCase(); })] = ds[n]; });
+    var payload = { parts: parts, attrs: attrs, bodyClass: document.body.className };
+    if (!cssSent) { payload.css = shadowCss(); cssSent = true; }
+    send({ cmd: 'mirror_show', text: JSON.stringify(payload) });
+  }
+  function mirrorStart() {
+    cssSent = false;
+    mirrorPaint();
+    if (!mirrorObs) {
+      mirrorObs = new MutationObserver(function () { clearTimeout(mirrorT); mirrorT = setTimeout(mirrorPaint, 30); });
+    }
+    popupRoots().forEach(function (r) { mirrorObs.observe(r, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class', 'style', 'data-open', 'disabled', 'hidden'] }); });
+    setTimeout(function () { if (overlay) mirrorPaint(); }, 260);
+  }
+  function mirrorStop() {
+    if (mirrorObs) mirrorObs.disconnect();
+    clearTimeout(mirrorT);
+    send({ cmd: 'mirror_hide' });
   }
 
   function hideConfirm() {
@@ -1170,6 +1227,18 @@
   }
 
   window.orbit = {
+    mev: function (raw) {
+      var m; try { m = JSON.parse(raw); } catch (e) { return; }
+      if (m.t === 'outside') { closeMenusOnly(); return; }
+      if (m.t === 'fail') { mirrorBroken = true; if (overlay) { mirrorObs && mirrorObs.disconnect(); send({ cmd: 'mirror_hide' }); send({ cmd: 'overlay', open: true }); } return; }
+      var el = m.mid ? document.querySelector('[data-mid="' + m.mid + '"]') : null;
+      if (m.t === 'click' && el) el.click();
+      else if (m.t === 'input' && el) { el.value = m.v; el.dispatchEvent(new Event('input', { bubbles: true })); }
+      else if (m.t === 'key') {
+        var tg = el || document.activeElement || document.body;
+        tg.dispatchEvent(new KeyboardEvent('keydown', { key: m.key, shiftKey: !!m.shift, bubbles: true, cancelable: true }));
+      }
+    },
     dialog: function (d) { dlgQueue.push(d); showNextDialog(); },
     picker: function (o) {
       pk.open = true; pk.multiple = !!o.multiple; pk.accept = acceptList(o.accept); pk.sel = [];

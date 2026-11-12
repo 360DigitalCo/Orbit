@@ -236,6 +236,25 @@ pub fn remove_profile(id: &str) {
     }
 }
 
+/// Whether Orbit shows the "Who's using Orbit?" window when it starts. On unless switched off.
+pub fn ask_on_startup() -> bool {
+    config_dir()
+        .map(|d| !d.join("no_picker").exists())
+        .unwrap_or(true)
+}
+
+pub fn set_ask_on_startup(on: bool) {
+    if let Some(d) = config_dir() {
+        let flag = d.join("no_picker");
+        if on {
+            let _ = fs::remove_file(flag);
+        } else {
+            let _ = fs::create_dir_all(&d);
+            let _ = fs::write(flag, "");
+        }
+    }
+}
+
 pub fn current_profile() -> Profile {
     if is_guest() {
         return Profile {

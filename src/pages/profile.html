@@ -37,6 +37,11 @@ h2{font-size:15px;margin:22px 0 8px}
 .dots i.on{width:26px;border-radius:4px;background:var(--accent)}
 .note2{margin-top:10px;color:var(--ink-soft);font-size:13px}
 .xdel{position:absolute;top:6px;right:6px}
+.pk-brand{font-size:15px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+.pk-foot{position:fixed;left:0;right:0;bottom:0;display:flex;align-items:center;gap:12px;padding:14px 22px;border-top:1px solid var(--tab-line);background:var(--paper)}
+.pk-foot .g{flex:1}
+.pk-ask{display:flex;align-items:center;font-size:13px;color:var(--ink-soft);cursor:pointer}
+.person{width:160px;padding:20px 10px 16px}
 </style>
 </head>
 <body>
@@ -77,22 +82,28 @@ function importBlock() {
 function picker() {
   var r = $('root'); r.textContent = '';
   r.className = 'stage';
-  r.appendChild(el('h1', 'big', 'Who’s using Orbit?'));
-  r.appendChild(el('p', 'lead', 'Each person has their own bookmarks, history and settings.'));
+  r.appendChild(el('div', 'pk-brand', 'Orbit'));
+  r.appendChild(el('h1', 'big', 'Who\u2019s using Orbit?'));
+  r.appendChild(el('p', 'lead', 'Choose a profile to open your bookmarks, history and settings.'));
   var list = el('div', 'people');
   D.people.forEach(function (p) {
-    var c = el('div', 'person'); c.appendChild(avatar2(p)); c.appendChild(el('b', '', p.name));
+    var c = el('div', 'person'); c.appendChild(avatar2(p, 'lg')); c.appendChild(el('b', '', p.name));
     c.addEventListener('click', function () { send({ cmd: 'profile_open', text: p.id }); });
     list.appendChild(c);
   });
-  var g = el('div', 'person'); var ga = el('div', 'av', 'G'); ga.style.background = '#6b7a99'; g.appendChild(ga); g.appendChild(el('b', '', 'Guest'));
-  g.addEventListener('click', function () { send({ cmd: 'guest_open' }); });
-  list.appendChild(g);
-  var ad = el('div', 'person'); ad.appendChild(el('div', 'av add', '+')); ad.appendChild(el('b', '', 'Add person'));
+  var ad = el('div', 'person'); ad.appendChild(el('div', 'av lg add', '+')); ad.appendChild(el('b', '', 'Add'));
   ad.addEventListener('click', function () { newPerson(r); });
   list.appendChild(ad);
   r.appendChild(list);
-  r.appendChild(el('p', 'note2', 'A Guest window keeps nothing: no history, bookmarks or cookies are saved.'));
+  var foot = el('div', 'pk-foot');
+  var g = el('button', 'btn', 'Browse as Guest'); g.addEventListener('click', function () { send({ cmd: 'guest_open' }); });
+  foot.appendChild(g);
+  foot.appendChild(el('span', 'g'));
+  var lab = el('label', 'pk-ask'); var cb = el('input'); cb.type = 'checkbox'; cb.checked = !!D.ask;
+  cb.addEventListener('change', function () { send({ cmd: 'ask_startup', value: cb.checked ? '1' : '0' }); });
+  lab.appendChild(cb); lab.appendChild(document.createTextNode(' Ask when Orbit starts'));
+  foot.appendChild(lab);
+  r.appendChild(foot);
 }
 function newPerson(r) {
   r.textContent = '';

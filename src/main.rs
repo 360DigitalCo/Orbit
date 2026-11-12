@@ -96,6 +96,8 @@ const MUSIC_HTML: &str = include_str!("pages/music.html");
 const UBLOCK_HTML: &str = include_str!("pages/ublock.html");
 const PROFILE_HTML: &str = include_str!("pages/profile.html");
 const TIP_JS: &str = include_str!("tip.js");
+const MIRROR_JS: &str = include_str!("mirror.js");
+const PICKERS_JS: &str = include_str!("pickers.js");
 const TRACEGLYPH_HTML: &str = include_str!("pages/traceglyph.html");
 const ERROR_HTML: &str = include_str!("pages/errorpage.html");
 const TG_TECH_JS: &str = include_str!("ext/traceglyph/tech-detect.js");
@@ -1167,6 +1169,8 @@ enum UserEvent {
     Title(u32, String),
     /// A page's preview image and description: tab id, JSON.
     Meta(u32, String),
+    /// An event from a popup copy drawn inside a page: tab id, JSON.
+    Mirror(u32, String),
     /// Page load progress: tab id, url, whether the load just started.
     Loaded(u32, String, bool),
     NewTab(String),
@@ -1274,6 +1278,8 @@ struct App {
     pick_purpose: Option<&'static str>,
     /// The tab whose page currently shows a tab hover card.
     tip_tab: Option<u32>,
+    /// The tab whose page currently shows a copy of a popup.
+    mirror_tab: Option<u32>,
     /// A short result line the profile and settings pages show (import counts and the like).
     note: String,
     /// The person this window belongs to.
@@ -1321,6 +1327,7 @@ impl App {
             app_url: None,
             pick_purpose: None,
             tip_tab: None,
+            mirror_tab: None,
             note: String::new(),
             me: store::current_profile(),
             setup: false,
@@ -1425,6 +1432,8 @@ impl App {
                     let _ = p_key.send_event(UserEvent::Alive(id));
                 } else if let Some(json) = body.strip_prefix("meta:") {
                     let _ = p_key.send_event(UserEvent::Meta(id, json.to_string()));
+                } else if let Some(json) = body.strip_prefix("mirror:") {
+                    let _ = p_key.send_event(UserEvent::Mirror(id, json.to_string()));
                 } else if let Some(json) = body.strip_prefix("media:") {
                     let _ = p_key.send_event(UserEvent::Media(id, json.to_string()));
                 } else if let Some(json) = body.strip_prefix("pick:") {
@@ -1447,6 +1456,7 @@ impl App {
         if self.settings.devtools {
             builder = builder.with_initialization_script(DEVTOOLS_JS);
         }
+        builder = builder.with_initialization_script(PICKERS_JS);
         builder = builder.with_initialization_script(
             READER_JS
                 .replace("__DARK__", flag(self.settings.force_dark))
@@ -1514,6 +1524,7 @@ impl App {
             .with_bounds(content_rect(window))
             .with_background_color(page_bg(window))
             .with_html(page_html(url))
+            .with_initialization_script(PICKERS_JS)
             .with_navigation_handler(|u| {
                 u.starts_with("about:") || u.starts_with("data:") || u.contains("wry.localhost")
             })
@@ -1579,6 +1590,7 @@ impl App {
             "app": APPMODE.load(Ordering::Relaxed),
             "vertical": VERT.load(Ordering::Relaxed),
             "look": self.look(),
+            "mirror": self.tabs.get(self.active).map(|t| t.view.is_some()).unwrap_or(false),
             "me": serde_json::json!({ "name": self.me.name, "color": self.me.color, "guest": store::is_guest() }),
             "downloads": self.store.data.downloads.iter().take(8).map(|d| serde_json::json!({
                 "id": d.id, "name": d.name, "state": d.state,
@@ -2052,6 +2064,7 @@ impl App {
                     .map(|f| serde_json::json!({ "browser": f.browser, "count": f.count }))
                     .collect::<Vec<_>>());
                 v["note"] = serde_json::json!(self.note);
+                v["ask"] = serde_json::json!(store::ask_on_startup());
             }
             UBLOCK_URL => {
                 v["ublock"] = ublock::summary();
@@ -2258,6 +2271,48 @@ impl App {
         if let Some(v) = view {
             let _ = v.evaluate_script(&format!("({TIP_JS})({d});"));
             self.tip_tab = Some(aid);
+        }
+    }
+
+    /// Draws the toolbar's open popups inside the page being viewed.
+    fn mirror_show(&mut self, payload: &str) {
+        self.hide_tip();
+        let (Some(w), Some(a)) = (&self.window, self.tabs.get(self.active)) else {
+            return;
+        };
+        let Ok(mut d) = serde_json::from_str::<serde_json::Value>(payload) else {
+            return;
+        };
+        d["ox"] = serde_json::json!(rail_width(w));
+        d["oy"] = serde_json::json!(top_height(w));
+        d["internal"] = serde_json::json!(is_internal(&a.url) || a.error.is_some());
+        let aid = a.id;
+        let Some(v) = a.view.as_ref() else { return };
+        let _ = v.evaluate_script(&format!("({MIRROR_JS})({d});"));
+        let _ = v.focus();
+        self.mirror_tab = Some(aid);
+    }
+
+    fn mirror_hide(&mut self) {
+        if let Some(id) = self.mirror_tab.take() {
+            if let Some(v) = self
+                .tabs
+                .iter()
+                .find(|t| t.id == id)
+                .and_then(|t| t.view.as_ref())
+            {
+                let _ = v.evaluate_script(&format!("({MIRROR_JS})(null);"));
+            }
+        }
+    }
+
+    /// A click or key in a popup copy: the real popup in the toolbar handles it.
+    fn mirror_event(&mut self, id: u32, json: &str) {
+        if self.mirror_tab == Some(id) {
+            self.ui_script(&format!(
+                "window.orbit&&window.orbit.mev({});",
+                js_string(json)
+            ));
         }
     }
 
@@ -2874,6 +2929,8 @@ impl App {
         match m.cmd.as_str() {
             "ready" => self.push_state(),
             "overlay" => self.set_overlay(m.open),
+            "mirror_show" => self.mirror_show(&m.text),
+            "mirror_hide" => self.mirror_hide(),
             "tip" => self.show_tip(&m),
             "tip_hide" => self.hide_tip(),
             "go" => {
@@ -3098,6 +3155,8 @@ impl App {
                 self.push_state();
                 self.push_pages();
             }
+            "mirror_ev" => self.mirror_event(id, &m.text),
+            "ask_startup" => store::set_ask_on_startup(m.value == "1"),
             "profile_save" => {
                 if !store::is_guest() {
                     store::update_profile(store::profile_id(), &m.text, &m.value);
@@ -3260,8 +3319,11 @@ impl ApplicationHandler<UserEvent> for App {
         if self.window.is_some() {
             return;
         }
+        let picker = self.app_url.as_deref() == Some(PROFILES_URL);
         let attrs = Window::default_attributes()
-            .with_title(if store::is_guest() {
+            .with_title(if picker {
+                "Orbit: who's using Orbit?".to_string()
+            } else if store::is_guest() {
                 "Orbit (Guest)".to_string()
             } else if self.private {
                 "Orbit (Private)".to_string()
@@ -3270,7 +3332,11 @@ impl ApplicationHandler<UserEvent> for App {
             } else {
                 "Orbit".to_string()
             })
-            .with_inner_size(WinSize::new(1280.0, 820.0))
+            .with_inner_size(if picker {
+                WinSize::new(960.0, 680.0)
+            } else {
+                WinSize::new(1280.0, 820.0)
+            })
             .with_min_inner_size(WinSize::new(480.0, 320.0));
         let window = Arc::new(
             el.create_window(attrs)
@@ -3433,6 +3499,7 @@ impl ApplicationHandler<UserEvent> for App {
                     }
                 }
             }
+            UserEvent::Mirror(id, json) => self.mirror_event(id, &json),
             UserEvent::Meta(id, json) => {
                 if json.len() < 2000 {
                     if let Some(t) = self.tabs.iter_mut().find(|t| t.id == id) {
@@ -3594,7 +3661,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .cloned();
     // With more than one person set up and nothing chosen, ask who is using Orbit.
     let chosen = profile_arg.is_some() || private || app_url.is_some();
-    if !chosen && store::profiles().len() > 1 {
+    if !chosen && (store::profiles().len() > 1 || store::ask_on_startup()) {
         app_url = Some(PROFILES_URL.to_string());
     }
     APPMODE.store(app_url.is_some(), Ordering::Relaxed);
