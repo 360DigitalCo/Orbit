@@ -2065,6 +2065,15 @@ impl App {
                     .collect::<Vec<_>>());
                 v["note"] = serde_json::json!(self.note);
                 v["ask"] = serde_json::json!(store::ask_on_startup());
+                v["acct"] = serde_json::json!(store::account_load());
+                if url == PROFILE_URL && !store::is_guest() {
+                    let n = d.history.len().saturating_sub(400);
+                    v["history"] = serde_json::json!(d.history[n..]);
+                    v["prefs"] = serde_json::json!({
+                        "accent": d.prefs.get("accent"),
+                        "scheme": d.prefs.get("scheme"),
+                    });
+                }
             }
             UBLOCK_URL => {
                 v["ublock"] = ublock::summary();
@@ -3157,6 +3166,55 @@ impl App {
             }
             "mirror_ev" => self.mirror_event(id, &m.text),
             "ask_startup" => store::set_ask_on_startup(m.value == "1"),
+            "acct_save" => {
+                store::account_save(&m.text);
+            }
+            "acct_clear" => {
+                store::account_clear();
+                self.push_pages();
+            }
+            "sync_merge" => {
+                if !store::is_guest() {
+                    // text: JSON {bookmarks:[{title,link}], prefs:{accent,scheme}} from the 360 account.
+                    if let Ok(v) = serde_json::from_str::<serde_json::Value>(&m.text) {
+                        let items: Vec<(String, String, String)> = v["bookmarks"]
+                            .as_array()
+                            .map(|a| {
+                                a.iter()
+                                    .filter_map(|b| {
+                                        let link = b["link"].as_str()?.to_string();
+                                        let title = b["title"].as_str().unwrap_or("").to_string();
+                                        Some((title, link, String::new()))
+                                    })
+                                    .collect()
+                            })
+                            .unwrap_or_default();
+                        let added = self.store.import_bookmarks(items);
+                        let mut changed = false;
+                        for k in ["accent", "scheme"] {
+                            if let Some(val) = v["prefs"][k].as_str() {
+                                let ok = match k {
+                                    "scheme" => matches!(val, "system" | "light" | "dark"),
+                                    _ => val.len() == 7 && val.starts_with('#'),
+                                };
+                                if ok
+                                    && self.store.data.prefs.get(k).map(|x| x.as_str()) != Some(val)
+                                {
+                                    self.store.set_pref(k, val);
+                                    changed = true;
+                                }
+                            }
+                        }
+                        if changed {
+                            self.rebuild_settings();
+                        }
+                        if added > 0 || changed {
+                            self.push_state();
+                        }
+                    }
+                }
+                self.push_pages();
+            }
             "profile_save" => {
                 if !store::is_guest() {
                     store::update_profile(store::profile_id(), &m.text, &m.value);

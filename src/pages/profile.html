@@ -146,8 +146,104 @@ function userPage() {
   var add = el('button', 'btn', 'Add person'); add.addEventListener('click', function () { newPerson($('root')); });
   var gst = el('button', 'btn', 'Open a Guest window'); gst.addEventListener('click', function () { send({ cmd: 'guest_open' }); });
   bar.appendChild(add); bar.appendChild(gst); c.appendChild(bar);
+  if (!D.me.guest) { c.appendChild(el('h2', '', '360 account')); c.appendChild(acctBlock()); }
   if (!D.me.guest) { c.appendChild(el('h2', '', 'Import bookmarks')); c.appendChild(importBlock()); }
   r.appendChild(c);
+}
+
+// ----- 360 account (Supabase) ---------------------------------------------
+var SB = 'https://wiswfpfsjiowtrdyqpxy.supabase.co', SBKEY = 'sb_publishable_thiEv1nfaZ1ng1Wd1IG5Vw_r68ix0B9';
+var acctMsg = '', acctBusy = false;
+function acctGet() { try { return D && D.acct ? JSON.parse(D.acct) : null; } catch (e) { return null; } }
+function sbFetch(path, opt, token) {
+  opt = opt || {}; opt.headers = Object.assign({ apikey: SBKEY, 'Content-Type': 'application/json' }, opt.headers || {});
+  opt.headers.Authorization = 'Bearer ' + (token || SBKEY);
+  return fetch(SB + path, opt).then(function (r) {
+    return r.text().then(function (t) {
+      var j = null; try { j = t ? JSON.parse(t) : null; } catch (e) {}
+      if (!r.ok) throw new Error((j && (j.msg || j.error_description || j.message || j.error)) || ('Error ' + r.status));
+      return j;
+    });
+  });
+}
+function sessionOf(j, prev) {
+  return { access: j.access_token, refresh: j.refresh_token, exp: Math.floor(Date.now() / 1000) + (j.expires_in || 3600),
+    uid: j.user.id, email: j.user.email, synced: prev ? prev.synced : 0 };
+}
+function acctSave(a) { D.acct = JSON.stringify(a); send({ cmd: 'acct_save', text: D.acct }); }
+function acctToken(a) {
+  if (a.exp > Date.now() / 1000 + 60) return Promise.resolve(a);
+  return sbFetch('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: JSON.stringify({ refresh_token: a.refresh }) })
+    .then(function (j) { var n = sessionOf(j, a); acctSave(n); return n; });
+}
+function acctSignIn(email, pw) {
+  acctBusy = true; acctMsg = 'Signing in…'; userPage();
+  sbFetch('/auth/v1/token?grant_type=password', { method: 'POST', body: JSON.stringify({ email: email, password: pw }) })
+    .then(function (j) { var a = sessionOf(j, null); acctSave(a); acctBusy = false; acctMsg = ''; acctSync(); })
+    .catch(function (e) { acctBusy = false; acctMsg = /invalid/i.test(e.message) ? 'Wrong email or password.' : e.message; userPage(); });
+}
+function acctSync() {
+  var a = acctGet(); if (!a) return;
+  acctBusy = true; acctMsg = 'Syncing…'; userPage();
+  acctToken(a).then(function (a) {
+    var uid = a.uid, tk = a.access, jobs = [];
+    // bookmarks: union by link
+    jobs.push(sbFetch('/rest/v1/bookmarks?select=title,link&user_id=eq.' + uid + '&limit=5000', {}, tk).then(function (remote) {
+      remote = remote || [];
+      var have = {}; remote.forEach(function (b) { if (b.link) have[b.link] = 1; });
+      var up = (D.bookmarks || []).filter(function (b) { return !have[b.url]; }).slice(0, 500)
+        .map(function (b) { return { user_id: uid, title: b.title || b.url, link: b.url }; });
+      var p = up.length ? sbFetch('/rest/v1/bookmarks', { method: 'POST', body: JSON.stringify(up), headers: { Prefer: 'return=minimal' } }, tk) : Promise.resolve();
+      return p.then(function () { return { remote: remote, pushed: up.length }; });
+    }));
+    // history: push visits since the last sync
+    var since = a.synced || 0;
+    var hs = (D.history || []).filter(function (h) { return h.time > since && /^https?:/.test(h.url); }).slice(-300)
+      .map(function (h) { return { user_id: uid, url: h.url, title: h.title || null, visited_at: new Date(h.time * (h.time < 1e12 ? 1000 : 1)).toISOString() }; });
+    jobs.push(hs.length ? sbFetch('/rest/v1/orbit_history', { method: 'POST', body: JSON.stringify(hs), headers: { Prefer: 'return=minimal' } }, tk) : Promise.resolve());
+    // settings: read-modify-write only the "orbit" key
+    jobs.push(sbFetch('/rest/v1/user_settings?select=settings&user_id=eq.' + uid, {}, tk).then(function (rows) {
+      var cur = (rows && rows[0] && rows[0].settings) || {}, remote = cur.orbit || {}, mine = D.prefs || {};
+      var merged = Object.assign({}, remote);
+      ['accent', 'scheme'].forEach(function (k) { if (mine[k]) merged[k] = mine[k]; });
+      var pull = {}; ['accent', 'scheme'].forEach(function (k) { if (!mine[k] && remote[k]) pull[k] = remote[k]; });
+      cur.orbit = merged;
+      var w = (rows && rows.length)
+        ? sbFetch('/rest/v1/user_settings?user_id=eq.' + uid, { method: 'PATCH', body: JSON.stringify({ settings: cur, updated_at: new Date().toISOString() }), headers: { Prefer: 'return=minimal' } }, tk)
+        : sbFetch('/rest/v1/user_settings', { method: 'POST', body: JSON.stringify({ user_id: uid, settings: cur }), headers: { Prefer: 'return=minimal' } }, tk);
+      return w.then(function () { return pull; });
+    }));
+    return Promise.all(jobs).then(function (r) {
+      a.synced = Math.floor(Date.now() / 1000); acctSave(a);
+      acctMsg = 'Synced ' + new Date().toLocaleTimeString() + ' — ' + r[0].remote.length + ' bookmarks in your account.';
+      send({ cmd: 'sync_merge', text: JSON.stringify({ bookmarks: r[0].remote, prefs: r[2] }) });
+    });
+  }).catch(function (e) { acctMsg = 'Sync failed: ' + e.message; })
+    .then(function () { acctBusy = false; userPage(); });
+}
+function acctOut() { send({ cmd: 'acct_clear' }); D.acct = ''; acctMsg = ''; userPage(); }
+function acctBlock() {
+  var box = el('div'), a = acctGet();
+  if (a) {
+    var r = el('div', 'row'); r.style.cursor = 'default';
+    var rt = el('div', 'rt'); rt.appendChild(el('b', '', a.email)); rt.appendChild(el('span', '', 'Signed in to 360. Bookmarks, recent history and your colours sync with your account.')); r.appendChild(rt);
+    box.appendChild(r);
+    var bar = el('div', 'bar');
+    var sy = el('button', 'btn pri', 'Sync now'); sy.disabled = acctBusy; sy.addEventListener('click', acctSync);
+    var so = el('button', 'btn', 'Sign out'); so.addEventListener('click', acctOut);
+    bar.appendChild(sy); bar.appendChild(so); box.appendChild(bar);
+  } else {
+    var em = el('input', 'txt'); em.type = 'email'; em.placeholder = '360 email'; em.autocomplete = 'username';
+    var pw = el('input', 'txt'); pw.type = 'password'; pw.placeholder = 'Password'; pw.autocomplete = 'current-password'; pw.style.marginTop = '8px';
+    box.appendChild(em); box.appendChild(pw);
+    var go = function () { if (em.value.trim() && pw.value) acctSignIn(em.value.trim(), pw.value); };
+    pw.addEventListener('keydown', function (e) { if (e.key === 'Enter') go(); });
+    var b2 = el('div', 'bar'); var si = el('button', 'btn pri', 'Sign in'); si.disabled = acctBusy; si.addEventListener('click', go);
+    b2.appendChild(si); box.appendChild(b2);
+  }
+  if (acctMsg) box.appendChild(el('p', 'note2', acctMsg));
+  box.appendChild(el('p', 'note2', 'Uses your 360 account. Accounts with two-step verification are not supported here yet. Your sign-in is kept on this computer in your Orbit profile folder.'));
+  return box;
 }
 var armed = '';
 function confirm2(name) { if (armed === name) { armed = ''; return true; } armed = name; setTimeout(function () { armed = ''; }, 3000); return false; }

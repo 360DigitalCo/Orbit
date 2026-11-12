@@ -120,6 +120,46 @@ pub fn is_guest() -> bool {
     GUEST.get().copied().unwrap_or(false)
 }
 
+// ----- 360 account -----------------------------------------------------
+
+fn account_path() -> Option<PathBuf> {
+    if is_guest() {
+        return None;
+    }
+    profile_dir().map(|d| d.join("account.json"))
+}
+
+/// The saved 360 sign-in (a small JSON text), or empty when signed out.
+pub fn account_load() -> String {
+    account_path()
+        .and_then(|p| fs::read_to_string(p).ok())
+        .unwrap_or_default()
+}
+
+pub fn account_save(json: &str) {
+    if json.len() > 16 * 1024 {
+        return;
+    }
+    if let Some(p) = account_path() {
+        if let Some(d) = p.parent() {
+            let _ = fs::create_dir_all(d);
+        }
+        if fs::write(&p, json).is_ok() {
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::PermissionsExt;
+                let _ = fs::set_permissions(&p, fs::Permissions::from_mode(0o600));
+            }
+        }
+    }
+}
+
+pub fn account_clear() {
+    if let Some(p) = account_path() {
+        let _ = fs::remove_file(p);
+    }
+}
+
 /// Where this person's files live.
 pub fn profile_dir() -> Option<PathBuf> {
     let base = config_dir()?;
