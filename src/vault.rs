@@ -12,13 +12,16 @@ use std::{
 };
 
 use argon2::Argon2;
+use base64::{engine::general_purpose::STANDARD_NO_PAD as B64, Engine};
 use chacha20poly1305::{
-    aead::{Aead, KeyInit},
+    aead::{Aead, KeyInit, Payload},
     ChaCha20Poly1305, Key, Nonce,
 };
 use serde::{Deserialize, Serialize};
 
 const MAX_ENTRIES: usize = 2000;
+/// The sealed copy kept in the 360 account may not be larger than this many characters.
+const MAX_BLOB: usize = 60_000;
 const IDLE_LOCK: Duration = Duration::from_secs(30 * 60);
 
 #[derive(Serialize, Deserialize, Clone)]
@@ -62,17 +65,11 @@ fn path() -> Option<std::path::PathBuf> {
 }
 
 fn hex(b: &[u8]) -> String {
-    b.iter().map(|x| format!("{x:02x}")).collect()
+    B64.encode(b)
 }
 
 fn unhex(s: &str) -> Option<Vec<u8>> {
-    if s.len() % 2 != 0 {
-        return None;
-    }
-    (0..s.len())
-        .step_by(2)
-        .map(|i| u8::from_str_radix(s.get(i..i + 2)?, 16).ok())
-        .collect()
+    B64.decode(s).ok()
 }
 
 fn derive(pw: &str, salt: &[u8]) -> Option<[u8; 32]> {
@@ -83,13 +80,47 @@ fn derive(pw: &str, salt: &[u8]) -> Option<[u8; 32]> {
     Some(key)
 }
 
-fn seal(key: &[u8; 32], salt: &[u8], entries: &[Entry]) -> Option<String> {
+/// Compact form of the entries: rows without field names, then DEFLATE-compressed. The version
+/// byte (2) tells it apart from the older plain-JSON form. Compression has to happen before
+/// sealing: sealed data looks random and no longer shrinks.
+fn pack(entries: &[Entry]) -> Vec<u8> {
+    let rows: Vec<(&str, &str, &str, u64)> = entries
+        .iter()
+        .map(|e| (e.host.as_str(), e.user.as_str(), e.pass.as_str(), e.time))
+        .collect();
+    let json = serde_json::to_vec(&rows).unwrap_or_default();
+    let mut out = vec![2u8];
+    out.extend(miniz_oxide::deflate::compress_to_vec(&json, 9));
+    out
+}
+
+fn unpack(plain: &[u8]) -> Option<Vec<Entry>> {
+    if plain.first() == Some(&2) {
+        let json = miniz_oxide::inflate::decompress_to_vec_with_limit(&plain[1..], 8 << 20).ok()?;
+        let rows: Vec<(String, String, String, u64)> = serde_json::from_slice(&json).ok()?;
+        Some(
+            rows.into_iter()
+                .map(|(host, user, pass, time)| Entry {
+                    host,
+                    user,
+                    pass,
+                    time,
+                })
+                .collect(),
+        )
+    } else {
+        serde_json::from_slice::<Vec<Entry>>(plain).ok()
+    }
+}
+
+/// `aad` ties the sealed data to a person: a copy cannot be opened under another account.
+fn seal_aad(key: &[u8; 32], salt: &[u8], entries: &[Entry], aad: &[u8]) -> Option<String> {
     let mut nonce = [0u8; 12];
     getrandom::getrandom(&mut nonce).ok()?;
-    let plain = serde_json::to_vec(entries).ok()?;
+    let plain = pack(entries);
     let cipher = ChaCha20Poly1305::new(Key::from_slice(key));
     let data = cipher
-        .encrypt(Nonce::from_slice(&nonce), plain.as_ref())
+        .encrypt(Nonce::from_slice(&nonce), Payload { msg: &plain, aad })
         .ok()?;
     serde_json::to_string(&File {
         salt: hex(salt),
@@ -99,8 +130,21 @@ fn seal(key: &[u8; 32], salt: &[u8], entries: &[Entry]) -> Option<String> {
     .ok()
 }
 
+fn open_aad(key: &[u8; 32], f: &File, aad: &[u8]) -> Option<Vec<Entry>> {
+    let nonce = unhex(&f.nonce)?;
+    let data = unhex(&f.data)?;
+    if nonce.len() != 12 {
+        return None;
+    }
+    let cipher = ChaCha20Poly1305::new(Key::from_slice(key));
+    let plain = cipher
+        .decrypt(Nonce::from_slice(&nonce), Payload { msg: &data, aad })
+        .ok()?;
+    unpack(&plain)
+}
+
 fn write_out(o: &Open, salt: &[u8]) {
-    if let (Some(p), Some(text)) = (path(), seal(&o.key, salt, &o.entries)) {
+    if let (Some(p), Some(text)) = (path(), seal_aad(&o.key, salt, &o.entries, b"local")) {
         if let Some(d) = p.parent() {
             let _ = fs::create_dir_all(d);
         }
@@ -164,21 +208,13 @@ pub fn create(pw: &str) -> bool {
 
 pub fn unlock(pw: &str) -> bool {
     let Some(f) = read_file() else { return false };
-    let (Some(salt), Some(nonce), Some(data)) = (unhex(&f.salt), unhex(&f.nonce), unhex(&f.data))
-    else {
+    let Some(salt) = unhex(&f.salt) else {
         return false;
     };
-    if nonce.len() != 12 {
-        return false;
-    }
     let Some(key) = derive(pw, &salt) else {
         return false;
     };
-    let cipher = ChaCha20Poly1305::new(Key::from_slice(&key));
-    let Ok(plain) = cipher.decrypt(Nonce::from_slice(&nonce), data.as_ref()) else {
-        return false;
-    };
-    let Ok(entries) = serde_json::from_slice::<Vec<Entry>>(&plain) else {
+    let Some(entries) = open_aad(&key, &f, b"local") else {
         return false;
     };
     *state().lock().unwrap_or_else(|e| e.into_inner()) = Some(Open {
@@ -277,4 +313,86 @@ pub fn compare(host: &str, user: &str, pass: &str) -> Option<u8> {
             None => 0,
         },
     )
+}
+
+/// The sealed copy for the person's 360 account: compressed, sealed with their key and tied to
+/// their account id. The server only ever sees this text; it cannot be read without the master
+/// password. None while locked, or when the copy would be too large to keep there.
+pub fn export_blob(uid: &str) -> Option<String> {
+    let salt = salt_now()?;
+    let blob = with(|o| seal_aad(&o.key, &salt, &o.entries, uid.as_bytes()))??;
+    (blob.len() <= MAX_BLOB).then_some(blob)
+}
+
+pub struct Merged {
+    /// True when the account's copy lacks something this computer has.
+    pub upload: bool,
+    pub added: usize,
+}
+
+/// Folds the account's sealed copy into the open vault. The newer of two versions of a login wins.
+/// Deletions are not carried across computers. After a merge this computer uses the account
+/// copy's salt, so every computer ends up with the same key for the same master password.
+pub fn merge_remote(blob: &str, pw: &str, uid: &str) -> Result<Merged, &'static str> {
+    let remote: Option<(File, Vec<u8>)> = if blob.is_empty() {
+        None
+    } else {
+        let f: File =
+            serde_json::from_str(blob).map_err(|_| "The saved copy could not be read.")?;
+        let salt = unhex(&f.salt).ok_or("The saved copy could not be read.")?;
+        Some((f, salt))
+    };
+    let local_salt = salt_now().ok_or("Unlock the vault first.")?;
+    let local_key = derive(pw, &local_salt).ok_or("Could not check the master password.")?;
+    let mut result = Err("Unlock the vault first.");
+    with(|o| {
+        if o.key != local_key {
+            result = Err("That is not this computer's master password.");
+            return;
+        }
+        let Some((f, salt)) = &remote else {
+            result = Ok(Merged {
+                upload: true,
+                added: 0,
+            });
+            return;
+        };
+        let Some(rkey) = derive(pw, salt) else {
+            result = Err("Could not check the master password.");
+            return;
+        };
+        let Some(theirs) = open_aad(&rkey, f, uid.as_bytes()) else {
+            result = Err("The saved copy was made with a different master password.");
+            return;
+        };
+        let mut added = 0;
+        for r in &theirs {
+            match o
+                .entries
+                .iter_mut()
+                .find(|e| e.host == r.host && e.user == r.user)
+            {
+                Some(e) => {
+                    if r.time > e.time {
+                        e.pass = r.pass.clone();
+                        e.time = r.time;
+                    }
+                }
+                None if o.entries.len() < MAX_ENTRIES => {
+                    o.entries.push(r.clone());
+                    added += 1;
+                }
+                None => {}
+            }
+        }
+        let upload = o.entries.iter().any(|e| {
+            !theirs
+                .iter()
+                .any(|r| r.host == e.host && r.user == e.user && r.pass == e.pass)
+        });
+        o.key = rkey;
+        write_out(o, salt);
+        result = Ok(Merged { upload, added });
+    });
+    result
 }

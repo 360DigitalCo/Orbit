@@ -63,3 +63,28 @@ document.addEventListener('DOMContentLoaded', function () { send({ cmd: 'ready' 
 document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
 
 /*__RIPPLE__*/
+
+// ----- 360 account helpers (Supabase), shared by the You and Passwords pages -----
+var SB = 'https://wiswfpfsjiowtrdyqpxy.supabase.co', SBKEY = 'sb_publishable_thiEv1nfaZ1ng1Wd1IG5Vw_r68ix0B9';
+function acctGet() { try { return D && D.acct ? JSON.parse(D.acct) : null; } catch (e) { return null; } }
+function sbFetch(path, opt, token) {
+  opt = opt || {}; opt.headers = Object.assign({ apikey: SBKEY, 'Content-Type': 'application/json' }, opt.headers || {});
+  opt.headers.Authorization = 'Bearer ' + (token || SBKEY);
+  return fetch(SB + path, opt).then(function (r) {
+    return r.text().then(function (t) {
+      var j = null; try { j = t ? JSON.parse(t) : null; } catch (e) {}
+      if (!r.ok) throw new Error((j && (j.msg || j.error_description || j.message || j.error)) || ('Error ' + r.status));
+      return j;
+    });
+  });
+}
+function sessionOf(j, prev) {
+  return { access: j.access_token, refresh: j.refresh_token, exp: Math.floor(Date.now() / 1000) + (j.expires_in || 3600),
+    uid: j.user.id, email: j.user.email, synced: prev ? prev.synced : 0 };
+}
+function acctSave(a) { D.acct = JSON.stringify(a); send({ cmd: 'acct_save', text: D.acct }); }
+function acctToken(a) {
+  if (a.exp > Date.now() / 1000 + 60) return Promise.resolve(a);
+  return sbFetch('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: JSON.stringify({ refresh_token: a.refresh }) })
+    .then(function (j) { var n = sessionOf(j, a); acctSave(n); return n; });
+}

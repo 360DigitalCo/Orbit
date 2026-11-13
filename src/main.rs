@@ -1327,6 +1327,9 @@ struct App {
     mirror_tab: Option<u32>,
     /// A short result line the profile and settings pages show (import counts and the like).
     note: String,
+    /// A sealed password copy waiting to be uploaded to the 360 account, and what happened.
+    vault_out: Option<String>,
+    vault_msg: String,
     /// The person this window belongs to.
     me: store::Profile,
     /// Opened for a new person: the first tab walks through setting up.
@@ -1374,6 +1377,8 @@ impl App {
             tip_tab: None,
             mirror_tab: None,
             note: String::new(),
+            vault_out: None,
+            vault_msg: String::new(),
             me: store::current_profile(),
             setup: false,
             bg_cache: std::cell::RefCell::new(None),
@@ -2125,7 +2130,10 @@ impl App {
                 v["vault"] = serde_json::json!({
                     "status": vault::status(),
                     "entries": vault::list().unwrap_or_default(),
+                    "out": self.vault_out,
+                    "msg": self.vault_msg,
                 });
+                v["acct"] = serde_json::json!(store::account_load());
                 v["note"] = serde_json::json!(self.note);
             }
             PERMS_URL => {
@@ -3243,6 +3251,32 @@ impl App {
                     "That master password is not right.".into()
                 };
                 self.push_pages();
+            }
+            "vault_merge" => {
+                match vault::merge_remote(&m.text, &m.value, &m.url) {
+                    Ok(r) => {
+                        self.vault_out = if r.upload {
+                            vault::export_blob(&m.url)
+                        } else {
+                            None
+                        };
+                        self.note = if r.upload && self.vault_out.is_none() {
+                            "Your passwords are too large to keep in your account.".into()
+                        } else {
+                            String::new()
+                        };
+                        self.vault_msg = format!("{} added from your account", r.added);
+                    }
+                    Err(e) => {
+                        self.vault_out = None;
+                        self.vault_msg = String::new();
+                        self.note = e.into();
+                    }
+                }
+                self.push_pages();
+            }
+            "vault_out_done" => {
+                self.vault_out = None;
             }
             "vault_lock" => {
                 vault::lock();
