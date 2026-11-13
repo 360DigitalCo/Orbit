@@ -85,6 +85,17 @@ fn decode(s: &str) -> String {
     String::from_utf8_lossy(&out).into_owned()
 }
 
+/// The site a hook request came from, as the engine reports it (empty or opaque origins give none).
+fn origin_host(req: &Request<Vec<u8>>) -> Option<String> {
+    let o = req.headers().get(header::ORIGIN)?.to_str().ok()?;
+    let h = url::Url::parse(o).ok()?.host_str()?.to_string();
+    if h.is_empty() || (h.ends_with(".localhost") && h.starts_with("orbit")) {
+        None
+    } else {
+        Some(h)
+    }
+}
+
 fn query(q: &str) -> HashMap<String, String> {
     q.split('&')
         .filter_map(|p| p.split_once('='))
@@ -181,6 +192,67 @@ pub fn handle(
                 }
                 None => reply(responder, 404, "text/plain", b"unreadable".to_vec()),
             }
+        }
+        "/perm" | "/perm/set" => {
+            let Some(host) = origin_host(&req) else {
+                return reply(
+                    responder,
+                    200,
+                    "application/json",
+                    br#"{"v":"ask"}"#.to_vec(),
+                );
+            };
+            let key = q.get("p").cloned().unwrap_or_default();
+            if uri.path() == "/perm/set" {
+                crate::sites::set(&host, &key, q.get("v").map(String::as_str).unwrap_or(""));
+            }
+            let v = crate::sites::get(&host, &key);
+            reply(
+                responder,
+                200,
+                "application/json",
+                format!("{{\"v\":\"{v}\"}}").into_bytes(),
+            )
+        }
+        // Saved logins are only ever offered to the page's own address (taken from the request
+        // itself, not from anything the page says), and only while the vault is unlocked.
+        "/pw/find" => {
+            let host = origin_host(&req).unwrap_or_default();
+            let list: Vec<serde_json::Value> = crate::vault::for_host(&host)
+                .into_iter()
+                .take(5)
+                .map(|e| serde_json::json!({ "user": e.user, "pass": e.pass }))
+                .collect();
+            reply(
+                responder,
+                200,
+                "application/json",
+                serde_json::json!(list).to_string().into_bytes(),
+            )
+        }
+        "/pw/can" => {
+            let host = origin_host(&req).unwrap_or_default();
+            let get = |k: &str| q.get(k).cloned().unwrap_or_default();
+            let s = crate::vault::compare(&host, &get("u"), &get("p"))
+                .map(i32::from)
+                .unwrap_or(-1);
+            reply(
+                responder,
+                200,
+                "application/json",
+                format!("{{\"s\":{s}}}").into_bytes(),
+            )
+        }
+        "/pw/save" => {
+            let host = origin_host(&req).unwrap_or_default();
+            let get = |k: &str| q.get(k).cloned().unwrap_or_default();
+            let ok = crate::vault::put(&host, &get("u"), &get("p"));
+            reply(
+                responder,
+                200,
+                "application/json",
+                format!("{{\"ok\":{ok}}}").into_bytes(),
+            )
         }
         "/ubo/start" => {
             let host = q.get("h").cloned().unwrap_or_default();

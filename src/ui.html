@@ -219,6 +219,10 @@
   .tab .aud { width: 16px; height: 16px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--accent); display: flex; align-items: center; justify-content: center; flex: none; }
   .tab .aud:hover { background: var(--hover); }
   .tab .aud svg { width: 12px; height: 12px; }
+  #prof { position: relative; overflow: visible; }
+  #prof[data-sync]:not([data-sync="off"])::after { content: ""; position: absolute; right: -2px; bottom: -2px; width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--paper); background: #2f9e44; }
+  #prof[data-sync="stale"]::after { background: #c79200; }
+  #prof[data-sync="err"]::after { background: #d6336c; }
   #prof img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; }
   #prof { width: 26px; height: 26px; min-width: 26px; padding: 0; border-radius: 50%; background: var(--accent); color: #fff; font-size: 12px; font-weight: 700; margin: 0 4px 0 2px; }
   body.app #prof { display: none; }
@@ -371,6 +375,8 @@
       <button class="c-dropdown__item" role="menuitem" data-open="orbit://notes">Notes</button>
       <button class="c-dropdown__item" role="menuitem" data-open="orbit://music">Music</button>
       <button class="c-dropdown__item" role="menuitem" data-open="orbit://ublock">Ad blocker</button>
+      <button class="c-dropdown__item" role="menuitem" data-open="orbit://passwords">Passwords</button>
+      <button class="c-dropdown__item" role="menuitem" data-open="orbit://permissions">Site permissions</button>
       <button class="c-dropdown__item" role="menuitem" data-open="orbit://apps">Apps</button>
       <button class="c-dropdown__item" role="menuitem" data-open="orbit://performance">Performance</button>
       <div class="menu-sep"></div>
@@ -589,7 +595,16 @@
     if (l.scheme === 'light' || l.scheme === 'dark') r.dataset.scheme = l.scheme; else delete r.dataset.scheme;
     canMirror = !!s.mirror && !RAIL;
     var me = s.me || {}, pb = document.getElementById('prof');
-    if (pb) { pb.textContent = (me.name || '?').trim().charAt(0).toUpperCase(); pb.style.background = me.color || ''; if (me.avatar) { var im = document.createElement('img'); im.src = me.avatar; im.alt = ''; im.referrerPolicy = 'no-referrer'; im.addEventListener('error', function () { im.remove(); }); pb.textContent = ''; pb.appendChild(im); } pb.title = (me.name || 'You') + (me.guest ? ' (Guest)' : ''); }
+    if (pb) { pb.textContent = (me.name || '?').trim().charAt(0).toUpperCase(); pb.style.background = me.color || ''; if (me.avatar) { var im = document.createElement('img'); im.src = me.avatar; im.alt = ''; im.referrerPolicy = 'no-referrer'; im.addEventListener('error', function () { im.remove(); }); pb.textContent = ''; pb.appendChild(im); } pb.title = (me.name || 'You') + (me.guest ? ' (Guest)' : '');
+      var sy = me.sync || {}, age = sy.synced ? (Date.now() / 1000 - sy.synced) : 0, ss = 'off', tip = '';
+      if (sy.signed) {
+        if (sy.err) { ss = 'err'; tip = 'Sync problem: ' + sy.err; }
+        else if (!sy.synced) { ss = 'stale'; tip = 'Signed in to 360, not synced yet'; }
+        else if (age > 86400) { ss = 'stale'; tip = 'Last synced ' + Math.floor(age / 86400) + ' day(s) ago'; }
+        else { ss = 'ok'; tip = age < 120 ? 'Synced just now' : 'Synced ' + (age < 7200 ? Math.floor(age / 60) + ' min' : Math.floor(age / 3600) + ' h') + ' ago'; }
+        pb.title += ' \u2014 ' + tip;
+      }
+      pb.dataset.sync = ss; }
     if (/^#[0-9a-fA-F]{6}$/.test(l.accent || '')) {
       var n = parseInt(l.accent.slice(1), 16);
       r.style.setProperty('--accent', l.accent);
@@ -697,6 +712,8 @@
     ['Bookmarks', 'Ctrl+Shift+B', { cmd: 'open', text: 'orbit://bookmarks' }],
     ['History', 'Ctrl+H', { cmd: 'open', text: 'orbit://history' }],
     ['Downloads', 'Ctrl+J', { cmd: 'open', text: 'orbit://downloads' }],
+    ['Passwords', '', { cmd: 'open', text: 'orbit://passwords' }],
+    ['Site permissions', '', { cmd: 'open', text: 'orbit://permissions' }],
     ['Notes', '', { cmd: 'open', text: 'orbit://notes' }],
     ['Apps', '', { cmd: 'open', text: 'orbit://apps' }],
     ['Performance', '', { cmd: 'open', text: 'orbit://performance' }],

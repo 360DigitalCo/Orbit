@@ -175,6 +175,16 @@ pub fn account_avatar(id: &str) -> String {
         .unwrap_or_default()
 }
 
+/// {signed, email, synced, err} for the sync dot next to the profile picture.
+pub fn account_status() -> serde_json::Value {
+    let v = serde_json::from_str::<serde_json::Value>(&account_load()).unwrap_or_default();
+    serde_json::json!({
+        "signed": v["uid"].is_string(),
+        "synced": v["synced"].as_u64().unwrap_or(0),
+        "err": v["err"].as_str().unwrap_or(""),
+    })
+}
+
 pub fn account_clear() {
     if let Some(p) = account_path() {
         let _ = fs::remove_file(p);

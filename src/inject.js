@@ -276,6 +276,121 @@
   };
   window.print = function () { window.alert('Printing is not available in Orbit yet.'); };
 
+  // ---- per-site permissions and saved logins --------------------------------------------------
+  // Both answer from Orbit's own hook address. The site is taken from the request itself, so a
+  // page can only ever read or change the settings and logins of its own address.
+  function hookJson(path) {
+    try {
+      var x = new XMLHttpRequest();
+      x.open('GET', HOOK + path + (path.indexOf('?') < 0 ? '?' : '&') + 'k=' + TOKEN + '&t=' + Date.now(), false);
+      x.send();
+      return x.status === 200 ? JSON.parse(x.responseText) : null;
+    } catch (e) { return null; }
+  }
+  var PERM_TEXT = { camera: 'use your camera', microphone: 'use your microphone', location: 'know your location',
+    notifications: 'show notifications', clipboard: 'read what you copied' };
+  function permit(key) {
+    var r = hookJson('/perm?p=' + key), v = r ? r.v : 'ask';
+    if (v === 'allow') return true;
+    if (v === 'block') return false;
+    var a = ask('confirm', (location.host || 'This site') + ' wants to ' + PERM_TEXT[key] +
+      '.\n\nOK allows it and remembers. Cancel says no this time. Change it any time at orbit://permissions.');
+    if (a && a.ok) { hookJson('/perm/set?p=' + key + '&v=allow'); return true; }
+    return false;
+  }
+  function denied() { return new DOMException('Permission denied', 'NotAllowedError'); }
+  try {
+    var pmd = navigator.mediaDevices;
+    if (pmd && pmd.getUserMedia) {
+      var pgum = pmd.getUserMedia.bind(pmd);
+      pmd.getUserMedia = function (c) {
+        c = c || {};
+        if (c.video && !permit('camera')) return Promise.reject(denied());
+        if (c.audio && !permit('microphone')) return Promise.reject(denied());
+        return pgum(c);
+      };
+    }
+    var pgeo = navigator.geolocation;
+    if (pgeo) {
+      ['getCurrentPosition', 'watchPosition'].forEach(function (n) {
+        var orig = pgeo[n].bind(pgeo);
+        pgeo[n] = function (ok, bad, opt) {
+          if (!permit('location')) {
+            if (typeof bad === 'function') setTimeout(function () { bad({ code: 1, message: 'User denied Geolocation', PERMISSION_DENIED: 1, POSITION_UNAVAILABLE: 2, TIMEOUT: 3 }); }, 0);
+            return 0;
+          }
+          return orig(ok, bad, opt);
+        };
+      });
+    }
+    if (window.Notification && Notification.requestPermission) {
+      var prp = Notification.requestPermission.bind(Notification);
+      Notification.requestPermission = function (pclip) {
+        if (!permit('notifications')) { if (typeof pclip === 'function') pclip('denied'); return Promise.resolve('denied'); }
+        return prp(pclip);
+      };
+    }
+    var pclip = navigator.clipboard;
+    if (pclip) {
+      ['read', 'readText'].forEach(function (n) {
+        if (!pclip[n]) return;
+        var orig = pclip[n].bind(pclip);
+        pclip[n] = function () { return permit('clipboard') ? orig() : Promise.reject(denied()); };
+      });
+    }
+    var realOpen = window.open;
+    window.open = function () {
+      var r = hookJson('/perm?p=popups');
+      if (r && r.v === 'block') return null;
+      return realOpen.apply(window, arguments);
+    };
+  } catch (e) {}
+
+  if (TOP) (function () {
+    var enc = encodeURIComponent;
+    function userFieldFor(pw) {
+      var root = pw.form || document, best = null;
+      var c = root.querySelectorAll('input[type=text],input[type=email],input[type=tel],input:not([type])');
+      for (var i = 0; i < c.length; i++) if (c[i].compareDocumentPosition(pw) & 4) best = c[i];
+      return best;
+    }
+    function put(el, v) {
+      var d = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+      if (d && d.set) d.set.call(el, v); else el.value = v;
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    document.addEventListener('focusin', function (e) {
+      var t = e.target;
+      if (!t || t.tagName !== 'INPUT') return;
+      var pw = t.type === 'password' ? t : null, uf = null;
+      if (!pw) {
+        var root = t.form || document, all = root.querySelectorAll('input[type=password]');
+        for (var i = 0; i < all.length; i++) if (t.compareDocumentPosition(all[i]) & 4) { pw = all[i]; break; }
+        if (!pw) return;
+        uf = t;
+      } else uf = userFieldFor(pw);
+      if (pw.value) return;
+      var list = hookJson('/pw/find');
+      if (!list || !list.length) return;
+      var hit = list[0];
+      if (uf && !uf.value) put(uf, hit.user);
+      put(pw, hit.pass);
+    }, true);
+    document.addEventListener('submit', function (e) {
+      try {
+        var f = e.target, pw = f && f.querySelector && f.querySelector('input[type=password]');
+        if (!pw || !pw.value) return;
+        var u = userFieldFor(pw), user = u ? u.value : '';
+        var r = hookJson('/pw/can?u=' + enc(user) + '&p=' + enc(pw.value));
+        if (!r || r.s === -1 || r.s === 1) return;
+        var a = ask('confirm', (r.s === 2 ? 'Update' : 'Save') + ' the password for ' + (user || 'this account') + ' on ' +
+          location.host + '?\n\nIt is kept encrypted on this computer only.');
+        if (a && a.ok) hookJson('/pw/save?u=' + enc(user) + '&p=' + enc(pw.value));
+      } catch (_) {}
+    }, true);
+  })();
+
   // ---- file inputs: Orbit's own picker ----------------------------------------------------
   var pickReq = 0, pickInputs = {};
   function pickFor(input) {

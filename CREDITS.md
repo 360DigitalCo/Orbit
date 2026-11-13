@@ -32,7 +32,7 @@ Commit hashes are the versions used for the data currently in `src/filters/`. Th
 - [wry](https://github.com/tauri-apps/wry), the web view layer. Tauri Programme within The Commons Conservancy and contributors. Apache-2.0 or MIT.
 - [winit](https://github.com/rust-windowing/winit), windowing. The winit contributors. Apache-2.0.
 - [gtk-rs](https://gtk-rs.org/), GTK bindings on Linux. The gtk-rs contributors. MIT.
-- serde, serde_json, url, directories and base64, by their authors. MIT or Apache-2.0.
+- serde, serde_json, url, directories, base64, rfd, getrandom, and the RustCrypto crates argon2 and chacha20poly1305 (used by the password vault), by their authors. MIT or Apache-2.0.
 
 Pages are drawn by the web engine that ships with the operating system: WebView2 on Windows, WebKit on macOS and Linux.
 

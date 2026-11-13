@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Site permissions</title>
+<style>/*__COMMON_CSS__*/
+/*__SKIN_PAGE_CSS__*/
+.bar{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}
+.btn{padding:7px 16px;border:1px solid var(--tab-line);border-radius:18px;background:var(--paper);color:var(--ink);font-weight:600;cursor:pointer}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+input.txt{width:100%;padding:9px 14px;border:1px solid var(--tab-line);border-radius:12px;background:var(--field);color:var(--ink);font-size:14px;box-sizing:border-box;margin-top:8px}
+h2{font-size:15px;margin:22px 0 8px}
+.st{font-size:12px;color:var(--ink-soft)}
+select{padding:5px 8px;border:1px solid var(--tab-line);border-radius:10px;background:var(--field);color:var(--ink)}
+.mono{font-family:ui-monospace,Consolas,monospace}
+.grid{display:grid;grid-template-columns:1fr repeat(6,auto);gap:8px 12px;align-items:center;font-size:13px}
+.grid .h{font-size:11px;color:var(--ink-soft);text-transform:capitalize}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg><h1>Site permissions</h1></div>
+  <div id="root"></div>
+</div>
+<script>/*__COMMON_JS__*/</script>
+<script>
+
+var D = null, LABEL = { camera: 'Camera', microphone: 'Microphone', location: 'Location', notifications: 'Notifications', clipboard: 'Clipboard', popups: 'Pop-ups' };
+function sel(host, key, cur) {
+  var s = el('select');
+  (key === 'popups' ? [['allow', 'Allow'], ['block', 'Block']] : [['ask', 'Ask'], ['allow', 'Allow'], ['block', 'Block']]).forEach(function (o) {
+    var op = el('option', '', o[1]); op.value = o[0]; if (o[0] === cur) op.selected = true; s.appendChild(op);
+  });
+  s.addEventListener('change', function () { send({ cmd: 'perm_set', text: host, value: key + ':' + s.value }); });
+  return s;
+}
+function render(d) {
+  D = d; var r = $('root'); r.textContent = '';
+  var c = el('div', 'card'); c.style.padding = '18px 22px';
+  if (d.off) c.appendChild(el('p', 'st', 'Guest and private windows do not keep site choices; they last until the window closes.'));
+  var hosts = Object.keys(d.perms).sort();
+  if (!hosts.length) c.appendChild(el('p', '', 'No site has its own settings yet. When a site asks to use your camera, microphone, location, notifications or clipboard, Orbit asks you first, and what you choose is listed here.'));
+  else {
+    var g = el('div', 'grid'); g.appendChild(el('span', 'h', 'Site'));
+    d.keys.forEach(function (k) { g.appendChild(el('span', 'h', LABEL[k])); });
+    hosts.forEach(function (h) {
+      var row = d.perms[h], t = el('b', '', h); g.appendChild(t);
+      d.keys.forEach(function (k) { g.appendChild(sel(h, k, row[k] || (k === 'popups' ? 'allow' : 'ask'))); });
+    });
+    c.appendChild(g);
+    var bar = el('div', 'bar');
+    var sel2 = el('select'); hosts.forEach(function (h) { var o = el('option', '', h); o.value = h; sel2.appendChild(o); });
+    var fg = el('button', 'btn', 'Reset this site to defaults'); fg.addEventListener('click', function () { send({ cmd: 'perm_forget', text: sel2.value }); });
+    bar.appendChild(sel2); bar.appendChild(fg); c.appendChild(bar);
+  }
+  r.appendChild(c);
+  r.appendChild(el('h2', '', 'Add a site'));
+  var a = el('div', 'card'); a.style.padding = '14px 22px';
+  var h = el('input', 'txt'); h.placeholder = 'Site, for example example.com'; h.style.marginTop = '0'; a.appendChild(h);
+  var bar2 = el('div', 'bar'), blk = el('button', 'btn', 'Block camera, microphone and location'); blk.addEventListener('click', function () {
+    var site = h.value.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+    if (!site) return; ['camera', 'microphone', 'location'].forEach(function (k) { send({ cmd: 'perm_set', text: site, value: k + ':block' }); });
+  });
+  bar2.appendChild(blk); a.appendChild(bar2); r.appendChild(a);
+  r.appendChild(el('p', 'st', 'Settings are kept on this computer and apply to the exact site name. Orbit asks before a site can use these features and remembers an Allow. Cancel in the question means no this time only. Orbit cannot stop the web engine from also showing its own permission question after you allow a site.'));
+}
+window.render = render;
+
+</script>
+</body>
+</html>

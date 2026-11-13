@@ -192,14 +192,18 @@ function acctSync() {
       remote = remote || [];
       var have = {}; remote.forEach(function (b) { if (b.link) have[b.link] = 1; });
       var up = (D.bookmarks || []).filter(function (b) { return !have[b.url]; }).slice(0, 500)
-        .map(function (b) { return { user_id: uid, title: b.title || b.url, link: b.url }; });
+        .map(function (b) { return { user_id: uid, title: (b.title || b.url).slice(0, 120), link: b.url }; });
       var p = up.length ? sbFetch('/rest/v1/bookmarks', { method: 'POST', body: JSON.stringify(up), headers: { Prefer: 'return=minimal' } }, tk) : Promise.resolve();
       return p.then(function () { return { remote: remote, pushed: up.length }; });
     }));
     // history: push visits since the last sync
-    var since = a.synced || 0;
-    var hs = (D.history || []).filter(function (h) { return h.time > since && /^https?:/.test(h.url); }).slice(-300)
-      .map(function (h) { return { user_id: uid, url: h.url, title: h.title || null, visited_at: new Date(h.time * (h.time < 1e12 ? 1000 : 1)).toISOString() }; });
+    // History is off unless the person turns it on; then only new, distinct addresses, at most 50 per sync.
+    var since = a.synced || 0, seen = {};
+    var hs = !a.hist ? [] : (D.history || []).filter(function (h) {
+      if (h.time <= since || !/^https?:/.test(h.url) || h.url.length > 300 || seen[h.url]) return false;
+      return (seen[h.url] = 1);
+    }).slice(-50)
+      .map(function (h) { return { user_id: uid, url: h.url, title: h.title ? h.title.slice(0, 120) : null, visited_at: new Date(h.time * (h.time < 1e12 ? 1000 : 1)).toISOString() }; });
     jobs.push(hs.length ? sbFetch('/rest/v1/orbit_history', { method: 'POST', body: JSON.stringify(hs), headers: { Prefer: 'return=minimal' } }, tk) : Promise.resolve());
     // settings: read-modify-write only the "orbit" key
     jobs.push(sbFetch('/rest/v1/user_settings?select=settings&user_id=eq.' + uid, {}, tk).then(function (rows) {
@@ -208,6 +212,7 @@ function acctSync() {
       ['accent', 'scheme'].forEach(function (k) { if (mine[k]) merged[k] = mine[k]; });
       var pull = {}; ['accent', 'scheme'].forEach(function (k) { if (!mine[k] && remote[k]) pull[k] = remote[k]; });
       cur.orbit = merged;
+      if (JSON.stringify(merged) === JSON.stringify(remote) && rows && rows.length) return Promise.resolve(pull);
       var w = (rows && rows.length)
         ? sbFetch('/rest/v1/user_settings?user_id=eq.' + uid, { method: 'PATCH', body: JSON.stringify({ settings: cur, updated_at: new Date().toISOString() }), headers: { Prefer: 'return=minimal' } }, tk)
         : sbFetch('/rest/v1/user_settings', { method: 'POST', body: JSON.stringify({ user_id: uid, settings: cur }), headers: { Prefer: 'return=minimal' } }, tk);
@@ -217,11 +222,14 @@ function acctSync() {
       var u = rows && rows[0] && rows[0].avatar_url; return /^https:\/\//.test(u || '') ? u : '';
     }).catch(function () { return ''; }));
     return Promise.all(jobs).then(function (r) {
-      a.synced = Math.floor(Date.now() / 1000); a.avatar = r[3] || ''; acctSave(a);
+      a.synced = Math.floor(Date.now() / 1000); a.avatar = r[3] || ''; delete a.err; acctSave(a);
       acctMsg = 'Synced ' + new Date().toLocaleTimeString() + ' — ' + r[0].remote.length + ' bookmarks in your account.';
       send({ cmd: 'sync_merge', text: JSON.stringify({ bookmarks: r[0].remote, prefs: r[2] }) });
     });
-  }).catch(function (e) { acctMsg = 'Sync failed: ' + e.message; })
+  }).catch(function (e) {
+    acctMsg = 'Sync failed: ' + e.message;
+    var cur = acctGet(); if (cur) { cur.err = String(e.message).slice(0, 80); acctSave(cur); }
+  })
     .then(function () { acctBusy = false; userPage(); });
 }
 function acctOut() { send({ cmd: 'acct_clear' }); D.acct = ''; acctMsg = ''; userPage(); }
@@ -235,6 +243,10 @@ function acctBlock() {
     var sy = el('button', 'btn pri', 'Sync now'); sy.disabled = acctBusy; sy.addEventListener('click', acctSync);
     var so = el('button', 'btn', 'Sign out'); so.addEventListener('click', acctOut);
     bar.appendChild(sy); bar.appendChild(so); box.appendChild(bar);
+    var hl = el('label', 'pk-ask'); hl.style.marginTop = '10px'; var hc = el('input'); hc.type = 'checkbox'; hc.checked = !!a.hist;
+    hc.addEventListener('change', function () { a.hist = hc.checked; acctSave(a); });
+    hl.appendChild(hc); hl.appendChild(document.createTextNode(' Also sync browsing history (off by default; uses more of the shared 360 storage)'));
+    box.appendChild(hl);
   } else {
     var em = el('input', 'txt'); em.type = 'email'; em.placeholder = '360 email'; em.autocomplete = 'username';
     var pw = el('input', 'txt'); pw.type = 'password'; pw.placeholder = 'Password'; pw.autocomplete = 'current-password'; pw.style.marginTop = '8px';
@@ -295,8 +307,13 @@ window.render = function (d) {
   D = d;
   if (d.mode === 'picker') picker();
   else if (d.mode === 'setup') setup();
-  else userPage();
+  else {
+    userPage();
+    var a0 = acctGet();
+    if (a0 && !acctBusy && !autoDone && Date.now() / 1000 - (a0.synced || 0) > 3600) { autoDone = true; acctSync(); }
+  }
 };
+var autoDone = false;
 </script>
 </body>
 </html>

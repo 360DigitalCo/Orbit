@@ -22,10 +22,12 @@ use std::{
 mod gamesrv;
 mod hooks;
 mod import;
+mod sites;
 mod store;
 mod ublock;
 mod ubomatch;
 mod userscripts;
+mod vault;
 
 use serde::{Deserialize, Serialize};
 use store::Store;
@@ -94,6 +96,8 @@ const APPS_HTML: &str = include_str!("pages/apps.html");
 const WELCOME_HTML: &str = include_str!("pages/welcome.html");
 const MUSIC_HTML: &str = include_str!("pages/music.html");
 const UBLOCK_HTML: &str = include_str!("pages/ublock.html");
+const PASSWORDS_HTML: &str = include_str!("pages/passwords.html");
+const PERMS_HTML: &str = include_str!("pages/permissions.html");
 const PROFILE_HTML: &str = include_str!("pages/profile.html");
 const TIP_JS: &str = include_str!("tip.js");
 const MIRROR_JS: &str = include_str!("mirror.js");
@@ -121,6 +125,8 @@ const APPS_URL: &str = "orbit://apps";
 const WELCOME_URL: &str = "orbit://welcome";
 const MUSIC_URL: &str = "orbit://music";
 const UBLOCK_URL: &str = "orbit://ublock";
+const PASSWORDS_URL: &str = "orbit://passwords";
+const PERMS_URL: &str = "orbit://permissions";
 const PROFILE_URL: &str = "orbit://profile";
 const PROFILES_URL: &str = "orbit://profiles";
 
@@ -571,6 +577,8 @@ fn internal_title(url: &str) -> &'static str {
         WELCOME_URL => "Welcome to Orbit",
         MUSIC_URL => "Music",
         UBLOCK_URL => "Ad blocker",
+        PASSWORDS_URL => "Passwords",
+        PERMS_URL => "Site permissions",
         PROFILE_URL => "You",
         PROFILES_URL => "Who's using Orbit?",
         _ => "New tab",
@@ -596,6 +604,8 @@ fn normalize_internal(t: &str) -> Option<&'static str> {
         "orbit://welcome" | "orbit://tour" => Some(WELCOME_URL),
         "orbit://music" => Some(MUSIC_URL),
         "orbit://ublock" | "orbit://adblock" => Some(UBLOCK_URL),
+        "orbit://passwords" | "orbit://vault" => Some(PASSWORDS_URL),
+        "orbit://permissions" | "orbit://sites" => Some(PERMS_URL),
         "orbit://profile" | "orbit://user" | "orbit://people" => Some(PROFILE_URL),
         "orbit://profiles" => Some(PROFILES_URL),
         _ => None,
@@ -619,6 +629,8 @@ fn page_html(url: &str) -> String {
         WELCOME_URL => WELCOME_HTML,
         MUSIC_URL => MUSIC_HTML,
         UBLOCK_URL => UBLOCK_HTML,
+        PASSWORDS_URL => PASSWORDS_HTML,
+        PERMS_URL => PERMS_HTML,
         PROFILE_URL | PROFILES_URL => PROFILE_HTML,
         _ => return "<!doctype html><title>Orbit</title><p>Unknown page.</p>".to_string(),
     };
@@ -1624,7 +1636,7 @@ impl App {
             "vertical": VERT.load(Ordering::Relaxed),
             "look": self.look(),
             "mirror": self.tabs.get(self.active).map(|t| t.view.is_some()).unwrap_or(false),
-            "me": serde_json::json!({ "name": self.me.name, "color": self.me.color, "guest": store::is_guest(), "avatar": store::account_avatar(&self.me.id) }),
+            "me": serde_json::json!({ "name": self.me.name, "color": self.me.color, "guest": store::is_guest(), "avatar": store::account_avatar(&self.me.id), "sync": store::account_status() }),
             "downloads": self.store.data.downloads.iter().take(8).map(|d| serde_json::json!({
                 "id": d.id, "name": d.name, "state": d.state,
             })).collect::<Vec<_>>(),
@@ -2108,6 +2120,18 @@ impl App {
                         "scheme": d.prefs.get("scheme"),
                     });
                 }
+            }
+            PASSWORDS_URL => {
+                v["vault"] = serde_json::json!({
+                    "status": vault::status(),
+                    "entries": vault::list().unwrap_or_default(),
+                });
+                v["note"] = serde_json::json!(self.note);
+            }
+            PERMS_URL => {
+                v["perms"] = sites::all();
+                v["keys"] = serde_json::json!(sites::KEYS);
+                v["off"] = serde_json::json!(store::is_guest() || self.private);
             }
             UBLOCK_URL => {
                 v["ublock"] = ublock::summary();
@@ -3204,6 +3228,44 @@ impl App {
             }
             "mirror_ev" => self.mirror_event(id, &m.text),
             "ask_startup" => store::set_ask_on_startup(m.value == "1"),
+            "vault_create" => {
+                self.note = if vault::create(&m.text) {
+                    String::new()
+                } else {
+                    "Choose a master password of at least 8 characters.".into()
+                };
+                self.push_pages();
+            }
+            "vault_unlock" => {
+                self.note = if vault::unlock(&m.text) {
+                    String::new()
+                } else {
+                    "That master password is not right.".into()
+                };
+                self.push_pages();
+            }
+            "vault_lock" => {
+                vault::lock();
+                self.push_pages();
+            }
+            "vault_add" => {
+                vault::put(&m.text, &m.value, &m.url);
+                self.push_pages();
+            }
+            "vault_del" => {
+                vault::remove(&m.text, &m.value);
+                self.push_pages();
+            }
+            "perm_set" => {
+                if let Some((k, v)) = m.value.split_once(':') {
+                    sites::set(&m.text, k, v);
+                }
+                self.push_pages();
+            }
+            "perm_forget" => {
+                sites::forget(&m.text);
+                self.push_pages();
+            }
             "acct_save" => {
                 store::account_save(&m.text);
                 self.push_state();
@@ -3714,6 +3776,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args: Vec<String> = std::env::args().collect();
     let guest = args.iter().any(|a| a == "--guest");
     let private = guest || args.iter().any(|a| a == "--private");
+    if private {
+        vault::disable();
+        sites::disable();
+    }
     let flag_value = |name: &str| {
         args.iter()
             .position(|a| a == name)
