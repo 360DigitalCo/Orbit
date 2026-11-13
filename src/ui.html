@@ -114,6 +114,14 @@
   #privtag { display: none; margin: 0 8px 4px 0; padding: 0 10px; height: 22px; line-height: 22px; border-radius: 11px; background: var(--accent-soft); color: var(--accent); font-size: 12px; font-weight: 600; align-self: center; flex: none; }
   body.private #privtag { display: block; }
   #tabs .grow { flex: 1; }
+  /* Many tabs scroll sideways instead of running out of view; the + and the logo stay put. */
+  body:not(.rail) #tabs { overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+  body:not(.rail) #tabs::-webkit-scrollbar { display: none; }
+  body:not(.rail) #mark, body:not(.rail) #tabsearch { position: sticky; left: 0; z-index: 3; background: var(--strip); }
+  body:not(.rail) #newtab { position: sticky; right: 0; z-index: 3; box-shadow: -8px 0 8px -4px var(--strip); background: var(--strip); }
+  #tabsearch { width: 28px; height: 28px; margin: 0 4px 4px 0; border: 0; border-radius: 50%; background: none; color: var(--ink-soft); display: flex; align-items: center; justify-content: center; flex: none; }
+  #tabsearch:hover { background: var(--hover); }
+  body.rail #tabsearch { display: none; }
   .ctx { display: none; position: fixed; z-index: 20; min-width: 210px; max-width: 300px; padding: 6px; border: 1px solid var(--tab-line); border-radius: 12px; background: var(--paper); box-shadow: var(--shadow); }
   .ctx.open { display: block; }
   .ctx button { display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 12px; border: 0; border-radius: 8px; background: none; color: var(--ink); font: inherit; text-align: left; }
@@ -318,6 +326,7 @@
     <div id="mark" title="Orbit">
       <svg viewBox="-2 -2 28 28" style="overflow:visible" aria-hidden="true"><defs><clipPath id="ob-f-ui"><rect x="-4" y="12" width="32" height="16"/></clipPath></defs><g transform="rotate(-24 12 12)"><ellipse cx="12" cy="12" rx="10.5" ry="3.7" fill="none" stroke="currentColor" stroke-width="1.1" opacity=".5"/><circle r="1.9" style="fill:var(--paper,#fff)" stroke="currentColor" stroke-width="1.1"><animateMotion dur="5s" repeatCount="indefinite" path="M22.5 12 A10.5 3.7 0 1 1 1.5 12 A10.5 3.7 0 1 1 22.5 12"/></circle><circle cx="12" cy="12" r="5.8" fill="currentColor"/><path d="M1.5 12 A10.5 3.7 0 0 0 22.5 12" fill="none" stroke="currentColor" stroke-width="1.1" opacity=".5"/><g clip-path="url(#ob-f-ui)"><circle r="1.9" style="fill:var(--paper,#fff)" stroke="currentColor" stroke-width="1.1"><animateMotion dur="5s" repeatCount="indefinite" path="M22.5 12 A10.5 3.7 0 1 1 1.5 12 A10.5 3.7 0 1 1 22.5 12"/></circle></g></g></svg>
     </div>
+    <button id="tabsearch" title="Search tabs"><svg class="i" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3.5 3.5"/></svg></button>
     <div id="strip" style="display:contents"></div>
     <button id="newtab" title="New tab"><svg class="i" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></svg></button>
     <div class="grow"></div>
@@ -554,6 +563,8 @@
       el.addEventListener('contextmenu', function (e) { e.preventDefault(); tabMenu(t, e.clientX, e.clientY); });
       strip.appendChild(el);
     });
+    var activeTab = strip.querySelector('.tab.active');
+    if (activeTab && !RAIL && activeTab.scrollIntoView) activeTab.scrollIntoView({ inline: 'nearest', block: 'nearest' });
     updateSec();
     renderBm();
     knownIds = {};
@@ -940,7 +951,7 @@
     ctx.style.maxHeight = 'calc(100vh - 90px)';
     ctx.style.overflow = 'auto';
     ctx.style.left = Math.max(4, Math.min(x, window.innerWidth - 230)) + 'px';
-    ctx.style.top = Math.max(34, y) + 'px';
+    ctx.style.top = Math.max(34, Math.min(y, window.innerHeight - ctx.offsetHeight - 6)) + 'px';
   }
 
   function tabMenu(t, x, y) {
@@ -1259,6 +1270,14 @@
   };
 
   document.getElementById('newtab').addEventListener('click', function () { send({ cmd: 'newtab' }); });
+  document.getElementById('tabsearch').addEventListener('click', function () { openPalette(); });
+  (function () {
+    var tb = document.getElementById('tabs');
+    tb.addEventListener('wheel', function (e) {
+      if (RAIL || tb.scrollWidth <= tb.clientWidth) return;
+      tb.scrollLeft += Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY; e.preventDefault();
+    }, { passive: false });
+  })();
   document.getElementById('back').addEventListener('click', function () { send({ cmd: 'back' }); });
   document.getElementById('fwd').addEventListener('click', function () { send({ cmd: 'forward' }); });
   document.getElementById('reload').addEventListener('click', function () { send({ cmd: 'reload' }); });
