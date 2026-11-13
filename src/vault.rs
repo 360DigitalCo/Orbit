@@ -367,22 +367,18 @@ pub fn merge_remote(blob: &str, pw: &str, uid: &str) -> Result<Merged, &'static 
         };
         let mut added = 0;
         for r in &theirs {
-            match o
+            if let Some(i) = o
                 .entries
-                .iter_mut()
-                .find(|e| e.host == r.host && e.user == r.user)
+                .iter()
+                .position(|e| e.host == r.host && e.user == r.user)
             {
-                Some(e) => {
-                    if r.time > e.time {
-                        e.pass = r.pass.clone();
-                        e.time = r.time;
-                    }
+                if r.time > o.entries[i].time {
+                    o.entries[i].pass = r.pass.clone();
+                    o.entries[i].time = r.time;
                 }
-                None if o.entries.len() < MAX_ENTRIES => {
-                    o.entries.push(r.clone());
-                    added += 1;
-                }
-                None => {}
+            } else if o.entries.len() < MAX_ENTRIES {
+                o.entries.push(r.clone());
+                added += 1;
             }
         }
         let upload = o.entries.iter().any(|e| {
