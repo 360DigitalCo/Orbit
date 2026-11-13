@@ -845,6 +845,39 @@ fn scheme_from(prefs: &HashMap<String, String>) -> u8 {
     }
 }
 
+/// Opens the operating system's own file chooser, as a window over Orbit, like Chrome does.
+/// `accept` is a page's `accept` text (".png,image/*"); returns the chosen paths, or none.
+fn native_file_dialog(multiple: bool, accept: &str) -> Vec<String> {
+    let mut exts: Vec<&str> = Vec::new();
+    for t in accept.split(',').map(|t| t.trim()) {
+        match t {
+            "image/*" => exts.extend(["png", "jpg", "jpeg", "gif", "webp", "bmp", "svg", "avif"]),
+            "audio/*" => exts.extend(["mp3", "wav", "ogg", "m4a", "flac", "aac", "opus"]),
+            "video/*" => exts.extend(["mp4", "webm", "mov", "mkv", "avi", "ogv"]),
+            _ => {
+                if let Some(e) = t.strip_prefix('.') {
+                    if !e.is_empty() && e.chars().all(|c| c.is_ascii_alphanumeric()) {
+                        exts.push(e);
+                    }
+                }
+            }
+        }
+    }
+    let mut d = rfd::FileDialog::new().set_title("Open");
+    if !exts.is_empty() {
+        d = d.add_filter("Accepted files", &exts);
+    }
+    let picked = if multiple {
+        d.pick_files().unwrap_or_default()
+    } else {
+        d.pick_file().into_iter().collect()
+    };
+    picked
+        .into_iter()
+        .map(|p| p.to_string_lossy().into_owned())
+        .collect()
+}
+
 fn ui_html() -> String {
     UI_HTML
         .replace("/*__THEME_CSS__*/", THEME_CSS)
@@ -1591,7 +1624,7 @@ impl App {
             "vertical": VERT.load(Ordering::Relaxed),
             "look": self.look(),
             "mirror": self.tabs.get(self.active).map(|t| t.view.is_some()).unwrap_or(false),
-            "me": serde_json::json!({ "name": self.me.name, "color": self.me.color, "guest": store::is_guest() }),
+            "me": serde_json::json!({ "name": self.me.name, "color": self.me.color, "guest": store::is_guest(), "avatar": store::account_avatar(&self.me.id) }),
             "downloads": self.store.data.downloads.iter().take(8).map(|d| serde_json::json!({
                 "id": d.id, "name": d.name, "state": d.state,
             })).collect::<Vec<_>>(),
@@ -2046,10 +2079,11 @@ impl App {
                 };
                 v["people"] = serde_json::json!(store::profiles()
                     .iter()
-                    .map(|p| serde_json::json!({ "id": id_of(&p.id), "name": p.name, "color": p.color }))
+                    .map(|p| serde_json::json!({ "id": id_of(&p.id), "name": p.name, "color": p.color, "avatar": store::account_avatar(&p.id) }))
                     .collect::<Vec<_>>());
                 v["me"] = serde_json::json!({
                     "id": id_of(&self.me.id), "name": self.me.name, "color": self.me.color,
+                    "avatar": store::account_avatar(&self.me.id),
                     "guest": store::is_guest(),
                 });
                 v["mode"] = serde_json::json!(if url == PROFILES_URL {
@@ -2345,8 +2379,9 @@ impl App {
         }
         self.pick = Some((tab, 0));
         self.pick_purpose = Some(purpose);
-        let v = serde_json::json!({ "multiple": false, "accept": accept, "host": "" });
-        self.ui_script(&format!("window.orbit&&window.orbit.picker({v});"));
+        let paths = native_file_dialog(false, accept);
+        let json = serde_json::json!(paths).to_string();
+        self.end_pick(!paths.is_empty(), &json);
     }
 
     fn apply_picked(&mut self, purpose: &str, path: PathBuf) {
@@ -2464,12 +2499,15 @@ impl App {
             return;
         }
         self.pick = Some((tab, req));
-        let v = serde_json::json!({
-            "multiple": m["multiple"].as_bool().unwrap_or(false),
-            "accept": m["accept"].as_str().unwrap_or("").chars().take(300).collect::<String>(),
-            "host": m["host"].as_str().unwrap_or("").chars().take(100).collect::<String>(),
-        });
-        self.ui_script(&format!("window.orbit&&window.orbit.picker({v});"));
+        let accept: String = m["accept"]
+            .as_str()
+            .unwrap_or("")
+            .chars()
+            .take(300)
+            .collect();
+        let paths = native_file_dialog(m["multiple"].as_bool().unwrap_or(false), &accept);
+        let json = serde_json::json!(paths).to_string();
+        self.end_pick(!paths.is_empty(), &json);
     }
 
     fn end_pick(&mut self, ok: bool, paths_json: &str) {
@@ -3168,9 +3206,11 @@ impl App {
             "ask_startup" => store::set_ask_on_startup(m.value == "1"),
             "acct_save" => {
                 store::account_save(&m.text);
+                self.push_state();
             }
             "acct_clear" => {
                 store::account_clear();
+                self.push_state();
                 self.push_pages();
             }
             "sync_merge" => {

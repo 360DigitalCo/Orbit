@@ -51,7 +51,7 @@ h2{font-size:15px;margin:22px 0 8px}
 var COLORS = ['#1a62e6', '#0e9aa7', '#7a4cd8', '#d6336c', '#e8590c', '#2f9e44', '#6b7a99', '#c79200'];
 var D = null, step = 0, draft = { name: '', color: COLORS[0], scheme: 'system' };
 function pref(k, v) { send({ cmd: 'pref', text: k, value: String(v) }); }
-function avatar2(p, cls) { var a = el('div', 'av ' + (cls || ''), (p.name || '?').trim().charAt(0).toUpperCase()); a.style.background = p.color || COLORS[0]; return a; }
+function avatar2(p, cls) { var a = el('div', 'av ' + (cls || ''), (p.name || '?').trim().charAt(0).toUpperCase()); a.style.background = p.color || COLORS[0]; if (p.avatar) { var im = el('img'); im.src = p.avatar; im.alt = ''; im.referrerPolicy = 'no-referrer'; im.style.cssText = 'width:100%;height:100%;border-radius:50%;object-fit:cover'; im.addEventListener('error', function () { im.remove(); a.textContent = (p.name || '?').trim().charAt(0).toUpperCase(); }); a.textContent = ''; a.appendChild(im); } return a; }
 function swatches(get, set) {
   var w = el('div', 'sw8');
   COLORS.forEach(function (c) {
@@ -213,8 +213,11 @@ function acctSync() {
         : sbFetch('/rest/v1/user_settings', { method: 'POST', body: JSON.stringify({ user_id: uid, settings: cur }), headers: { Prefer: 'return=minimal' } }, tk);
       return w.then(function () { return pull; });
     }));
+    jobs.push(sbFetch('/rest/v1/profiles?select=avatar_url&id=eq.' + uid, {}, tk).then(function (rows) {
+      var u = rows && rows[0] && rows[0].avatar_url; return /^https:\/\//.test(u || '') ? u : '';
+    }).catch(function () { return ''; }));
     return Promise.all(jobs).then(function (r) {
-      a.synced = Math.floor(Date.now() / 1000); acctSave(a);
+      a.synced = Math.floor(Date.now() / 1000); a.avatar = r[3] || ''; acctSave(a);
       acctMsg = 'Synced ' + new Date().toLocaleTimeString() + ' — ' + r[0].remote.length + ' bookmarks in your account.';
       send({ cmd: 'sync_merge', text: JSON.stringify({ bookmarks: r[0].remote, prefs: r[2] }) });
     });

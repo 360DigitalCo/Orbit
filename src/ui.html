@@ -211,6 +211,7 @@
   .tab .aud { width: 16px; height: 16px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--accent); display: flex; align-items: center; justify-content: center; flex: none; }
   .tab .aud:hover { background: var(--hover); }
   .tab .aud svg { width: 12px; height: 12px; }
+  #prof img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; }
   #prof { width: 26px; height: 26px; min-width: 26px; padding: 0; border-radius: 50%; background: var(--accent); color: #fff; font-size: 12px; font-weight: 700; margin: 0 4px 0 2px; }
   body.app #prof { display: none; }
   #hover { display: none; position: fixed; top: 38px; z-index: 30; max-width: 320px; padding: 7px 12px; border: 1px solid var(--tab-line); border-radius: 10px; background: var(--paper); box-shadow: var(--shadow); pointer-events: none; }
@@ -577,7 +578,7 @@
     if (l.scheme === 'light' || l.scheme === 'dark') r.dataset.scheme = l.scheme; else delete r.dataset.scheme;
     canMirror = !!s.mirror && !RAIL;
     var me = s.me || {}, pb = document.getElementById('prof');
-    if (pb) { pb.textContent = (me.name || '?').trim().charAt(0).toUpperCase(); pb.style.background = me.color || ''; pb.title = (me.name || 'You') + (me.guest ? ' (Guest)' : ''); }
+    if (pb) { pb.textContent = (me.name || '?').trim().charAt(0).toUpperCase(); pb.style.background = me.color || ''; if (me.avatar) { var im = document.createElement('img'); im.src = me.avatar; im.alt = ''; im.referrerPolicy = 'no-referrer'; im.addEventListener('error', function () { im.remove(); }); pb.textContent = ''; pb.appendChild(im); } pb.title = (me.name || 'You') + (me.guest ? ' (Guest)' : ''); }
     if (/^#[0-9a-fA-F]{6}$/.test(l.accent || '')) {
       var n = parseInt(l.accent.slice(1), 16);
       r.style.setProperty('--accent', l.accent);

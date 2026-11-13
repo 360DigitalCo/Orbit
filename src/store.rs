@@ -154,6 +154,27 @@ pub fn account_save(json: &str) {
     }
 }
 
+/// The picture from a person's 360 profile (an https address), or empty.
+pub fn account_avatar(id: &str) -> String {
+    if is_guest() {
+        return String::new();
+    }
+    let Some(base) = config_dir() else {
+        return String::new();
+    };
+    let dir = if id.is_empty() || id == "default" {
+        base
+    } else {
+        base.join("profiles").join(id)
+    };
+    fs::read_to_string(dir.join("account.json"))
+        .ok()
+        .and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok())
+        .and_then(|v| v["avatar"].as_str().map(str::to_string))
+        .filter(|u| u.starts_with("https://") && u.len() < 1000)
+        .unwrap_or_default()
+}
+
 pub fn account_clear() {
     if let Some(p) = account_path() {
         let _ = fs::remove_file(p);
