@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Autofill</title>
+<style>/*__COMMON_CSS__*/
+/*__SKIN_PAGE_CSS__*/
+.bar{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}
+.btn{padding:7px 16px;border:1px solid var(--tab-line);border-radius:18px;background:var(--paper);color:var(--ink);font-weight:600;cursor:pointer}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+input.txt{width:100%;padding:9px 14px;border:1px solid var(--tab-line);border-radius:12px;background:var(--field);color:var(--ink);font-size:14px;box-sizing:border-box;margin-top:8px}
+h2{font-size:15px;margin:22px 0 8px}
+.st{font-size:12px;color:var(--ink-soft)}
+select{padding:5px 8px;border:1px solid var(--tab-line);border-radius:10px;background:var(--field);color:var(--ink)}
+.mono{font-family:ui-monospace,Consolas,monospace}
+.grid{display:grid;grid-template-columns:1fr repeat(6,auto);gap:8px 12px;align-items:center;font-size:13px}
+.grid .h{font-size:11px;color:var(--ink-soft);text-transform:capitalize}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6 7-11a7 7 0 10-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><h1>Autofill</h1></div>
+  <div id="root"></div>
+</div>
+<script>/*__COMMON_JS__*/</script>
+<script>
+
+var D = null, FIELDS = [['nick', 'Label (for example Home)'], ['name', 'Full name'], ['org', 'Company'], ['street', 'Street address'], ['street2', 'Apartment, suite'], ['city', 'City'], ['state', 'State or region'], ['zip', 'ZIP or postal code'], ['country', 'Country'], ['phone', 'Phone'], ['email', 'Email']];
+var editing = null, armed = '';
+function form(a) {
+  var c = el('div', 'card'); c.style.padding = '14px 22px'; var ins = {};
+  FIELDS.forEach(function (f) { var i = el('input', 'txt'); i.placeholder = f[1]; i.value = a[f[0]] || ''; i.autocomplete = 'off'; if (f[0] === 'nick' && a.nick) i.disabled = true; ins[f[0]] = i; c.appendChild(i); });
+  var b = el('div', 'bar'), sv = el('button', 'btn pri', 'Save'), cn = el('button', 'btn', 'Cancel');
+  sv.addEventListener('click', function () {
+    var o = {}; FIELDS.forEach(function (f) { o[f[0]] = ins[f[0]].value; });
+    if (!o.nick.trim()) { ins.nick.focus(); return; }
+    editing = null; send({ cmd: 'addr_save', text: JSON.stringify(o) });
+  });
+  cn.addEventListener('click', function () { editing = null; render(D); });
+  b.appendChild(sv); b.appendChild(cn); c.appendChild(b); return c;
+}
+function render(d) {
+  D = d; var r = $('root'); r.textContent = '';
+  if (d.off) { var c0 = el('div', 'card'); c0.style.padding = '18px 22px'; c0.appendChild(el('p', '', 'Addresses are not saved in Guest or private windows.')); r.appendChild(c0); return; }
+  if (editing) { r.appendChild(form(editing === true ? {} : editing)); return; }
+  var c = el('div', 'card'); c.style.padding = '18px 22px';
+  if (!d.addresses.length) c.appendChild(el('p', '', 'No saved addresses. Add one and Orbit offers to fill it in on checkout and sign-up forms.'));
+  d.addresses.forEach(function (a) {
+    var row = el('div', 'row'); row.style.cursor = 'default';
+    var rt = el('div', 'rt'); rt.appendChild(el('b', '', a.nick));
+    rt.appendChild(el('span', '', [a.name, a.street, a.city, a.zip].filter(Boolean).join(', '))); row.appendChild(rt);
+    var ed = el('button', 'btn', 'Edit'); ed.addEventListener('click', function () { editing = a; render(D); }); row.appendChild(ed);
+    row.appendChild(xButton('Delete this address', function () {
+      if (armed === a.nick) { armed = ''; send({ cmd: 'addr_del', text: a.nick }); } else { armed = a.nick; setTimeout(function () { armed = ''; }, 3000); }
+    }));
+    c.appendChild(row);
+  });
+  var b = el('div', 'bar'), ad = el('button', 'btn pri', 'Add an address'); ad.disabled = d.addresses.length >= 10;
+  ad.addEventListener('click', function () { editing = true; render(D); }); b.appendChild(ad); c.appendChild(b);
+  r.appendChild(c);
+  r.appendChild(el('p', 'st', 'Addresses stay on this computer, are not synced, and a website only receives one after you say yes in Orbit’s own question.'));
+}
+window.render = render;
+
+</script>
+</body>
+</html>

@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy</title>
+<style>/*__COMMON_CSS__*/
+/*__SKIN_PAGE_CSS__*/
+.bar{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}
+.btn{padding:7px 16px;border:1px solid var(--tab-line);border-radius:18px;background:var(--paper);color:var(--ink);font-weight:600;cursor:pointer}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+input.txt{width:100%;padding:9px 14px;border:1px solid var(--tab-line);border-radius:12px;background:var(--field);color:var(--ink);font-size:14px;box-sizing:border-box;margin-top:8px}
+h2{font-size:15px;margin:22px 0 8px}
+.st{font-size:12px;color:var(--ink-soft)}
+select{padding:5px 8px;border:1px solid var(--tab-line);border-radius:10px;background:var(--field);color:var(--ink)}
+.mono{font-family:ui-monospace,Consolas,monospace}
+.grid{display:grid;grid-template-columns:1fr repeat(6,auto);gap:8px 12px;align-items:center;font-size:13px}
+.grid .h{font-size:11px;color:var(--ink-soft);text-transform:capitalize}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg><h1>Privacy</h1></div>
+  <div id="root"></div>
+</div>
+<script>/*__COMMON_JS__*/</script>
+<script>
+
+var D = null;
+function chk(label, id, on) {
+  var l = el('label', 'pk-ask'); l.style.display = 'block'; l.style.margin = '8px 0';
+  var c = el('input'); c.type = 'checkbox'; c.checked = on; c.id = id; l.appendChild(c); l.appendChild(document.createTextNode(' ' + label)); return l;
+}
+function render(d) {
+  D = d; var r = $('root'); r.textContent = '';
+  var c = el('div', 'card'); c.style.padding = '18px 22px';
+  c.appendChild(el('b', '', 'Clear browsing data'));
+  var rg = el('select'); rg.style.marginTop = '10px'; rg.style.display = 'block';
+  [['1', 'Last hour'], ['24', 'Last 24 hours'], ['168', 'Last 7 days'], ['672', 'Last 4 weeks'], ['0', 'All time']].forEach(function (o) { var op = el('option', '', o[1]); op.value = o[0]; rg.appendChild(op); });
+  c.appendChild(rg);
+  c.appendChild(chk('Browsing history (' + d.history_count + ' pages)', 'ch', true));
+  c.appendChild(chk('Download list (files stay on your computer)', 'cd', false));
+  c.appendChild(chk('Cookies, site data and cache (all time only; this signs you out of sites)', 'cc', false));
+  var b = el('div', 'bar'), go = el('button', 'btn pri', 'Clear data');
+  go.addEventListener('click', function () {
+    var t = ($('ch').checked ? 'h' : '') + ($('cd').checked ? 'd' : '') + ($('cc').checked ? 'c' : '');
+    send({ cmd: 'clear_data', text: t || 'x', value: rg.value });
+  });
+  b.appendChild(go); c.appendChild(b);
+  if (d.note) c.appendChild(el('p', 'st', d.note));
+  r.appendChild(c);
+  var m = el('div', 'card'); m.style.padding = '14px 22px'; m.style.marginTop = '14px';
+  m.appendChild(el('b', '', 'Other privacy controls'));
+  [['Site permissions', 'orbit://permissions', 'Camera, microphone, location, notifications, clipboard and pop-ups for each site'],
+   ['Passwords', 'orbit://passwords', 'Saved logins, kept encrypted on this computer'],
+   ['Autofill', 'orbit://autofill', 'Saved addresses'],
+   ['Ad blocker', 'orbit://ublock', 'Filter lists and per-site switch'],
+   ['Settings', 'orbit://settings', 'Tracker blocking, fingerprint protection and clear data on exit']].forEach(function (x) {
+    var row = el('div', 'row'); var rt = el('div', 'rt'); rt.appendChild(el('b', '', x[0])); rt.appendChild(el('span', '', x[2])); row.appendChild(rt);
+    row.addEventListener('click', function () { send({ cmd: 'go', text: x[1] }); }); m.appendChild(row);
+  });
+  r.appendChild(m);
+  r.appendChild(el('p', 'st', 'Orbit also tells sites not to sell or share your data (Global Privacy Control) on every page.'));
+}
+window.render = render;
+
+</script>
+</body>
+</html>

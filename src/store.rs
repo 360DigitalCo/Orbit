@@ -8,7 +8,7 @@ use std::{
     collections::HashMap,
     fs,
     path::PathBuf,
-    sync::OnceLock,
+    sync::{Mutex, OnceLock},
     time::{SystemTime, UNIX_EPOCH},
 };
 
@@ -118,6 +118,45 @@ pub fn set_guest() {
 
 pub fn is_guest() -> bool {
     GUEST.get().copied().unwrap_or(false)
+}
+
+// ----- session ---------------------------------------------------------
+
+fn session_path() -> Option<PathBuf> {
+    if is_guest() {
+        return None;
+    }
+    profile_dir().map(|d| d.join("session.json"))
+}
+
+/// Remembers the open tabs so the next start can bring them back. Writes only when they changed.
+pub fn session_save(urls: &[String], active: usize) {
+    static LAST: Mutex<String> = Mutex::new(String::new());
+    let Some(p) = session_path() else { return };
+    let text = serde_json::json!({ "tabs": urls, "active": active }).to_string();
+    let mut last = LAST.lock().unwrap_or_else(|e| e.into_inner());
+    if *last == text {
+        return;
+    }
+    if let Some(d) = p.parent() {
+        let _ = fs::create_dir_all(d);
+    }
+    if fs::write(p, &text).is_ok() {
+        *last = text;
+    }
+}
+
+pub fn session_load() -> Option<(Vec<String>, usize)> {
+    let v: serde_json::Value =
+        serde_json::from_str(&fs::read_to_string(session_path()?).ok()?).ok()?;
+    let tabs: Vec<String> = v["tabs"]
+        .as_array()?
+        .iter()
+        .filter_map(|u| u.as_str().map(str::to_string))
+        .take(60)
+        .collect();
+    let active = v["active"].as_u64().unwrap_or(0) as usize;
+    (!tabs.is_empty()).then_some((tabs, active.min(60)))
 }
 
 // ----- 360 account -----------------------------------------------------
@@ -537,6 +576,22 @@ impl Store {
         self.data
             .history
             .retain(|h| !(h.url == url && h.time == time));
+        self.save();
+    }
+
+    /// Forgets the visits of the last `hours` hours; 0 means everything.
+    pub fn clear_history_since(&mut self, hours: u64) {
+        if hours == 0 {
+            self.data.history.clear();
+        } else {
+            let cut = now().saturating_sub(hours * 3600);
+            self.data.history.retain(|h| h.time < cut);
+        }
+        self.save();
+    }
+
+    pub fn clear_downloads(&mut self) {
+        self.data.downloads.retain(|d| d.state == "active");
         self.save();
     }
 

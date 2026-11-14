@@ -65,7 +65,8 @@ document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
 /*__RIPPLE__*/
 
 // ----- 360 account helpers (Supabase), shared by the You and Passwords pages -----
-var SB = 'https://wiswfpfsjiowtrdyqpxy.supabase.co', SBKEY = 'sb_publishable_thiEv1nfaZ1ng1Wd1IG5Vw_r68ix0B9';
+var SB = 'https://wiswfpfsjiowtrdyqpxy.supabase.co', SBKEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Indpc3dmcGZzamlvd3RyZHlxcHh5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjgzMzg4OTcsImV4cCI6MjA4MzkxNDg5N30.z_4FtM2c8UwgrRlafPYjolQuod4IoHQats95XHio1zM';
+// The long public key is a signed token, which every part of the API accepts in both headers.
 function acctGet() { try { return D && D.acct ? JSON.parse(D.acct) : null; } catch (e) { return null; } }
 function sbFetch(path, opt, token) {
   opt = opt || {}; opt.headers = Object.assign({ apikey: SBKEY, 'Content-Type': 'application/json' }, opt.headers || {});
@@ -73,7 +74,7 @@ function sbFetch(path, opt, token) {
   return fetch(SB + path, opt).then(function (r) {
     return r.text().then(function (t) {
       var j = null; try { j = t ? JSON.parse(t) : null; } catch (e) {}
-      if (!r.ok) throw new Error((j && (j.msg || j.error_description || j.message || j.error)) || ('Error ' + r.status));
+      if (!r.ok) throw new Error(((j && (j.msg || j.error_description || j.message || j.error)) || ('Error ' + r.status)) + (j && j.code ? ' [' + j.code + ']' : '') + ' (' + path.split('?')[0].replace('/rest/v1/', '').replace('/auth/v1/', '') + ')');
       return j;
     });
   });

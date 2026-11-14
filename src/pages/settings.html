@@ -184,7 +184,11 @@ window.render = function (d) {
   hp.addEventListener('change', function () { var v = hp.value.trim(); if (/^https?:\/\/.+/.test(v)) pref('homepage', v); else hp.value = isNew ? '' : s.homepage; });
   var su = row('When Orbit opens, and for the Home button', '');
   var rt = su.querySelector('.rt'); rt.appendChild(rNew); rt.appendChild(rUrl); rt.appendChild(hp);
-  put('s-startup', [su]);
+  var rs0 = el('select'); [['restore', 'Continue where you left off'], ['newtab', 'Start fresh with the page above']].forEach(function (o) {
+    var op = el('option', '', o[1]); op.value = o[0]; if (d.startup === o[0]) op.selected = true; rs0.appendChild(op);
+  });
+  rs0.addEventListener('change', function () { pref('startup', rs0.value); });
+  put('s-startup', [row('When Orbit starts', 'Bring back the tabs you had open last time, or open the page below.', rs0), su]);
 
   // Performance
   var mins = el('input'); mins.type = 'number'; mins.min = 0; mins.max = 1440; mins.style.width = '90px'; mins.value = s.sleep_after_minutes;

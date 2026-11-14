@@ -47,6 +47,10 @@ static FILES: OnceLock<Mutex<HashMap<u64, PathBuf>>> = OnceLock::new();
 
 thread_local! {
     static PARKED: RefCell<HashMap<u64, RequestAsyncResponder>> = RefCell::new(HashMap::new());
+    /// Questions about filling in a saved address that are waiting for an answer: id and site.
+    static ADDR_ASK: RefCell<HashMap<u64, String>> = RefCell::new(HashMap::new());
+    /// The site the person last said yes to, and when. One use only.
+    static ADDR_GRANT: RefCell<Option<(String, std::time::Instant)>> = const { RefCell::new(None) };
 }
 
 /// A secret only Orbit's own injected script knows, so a page cannot ask for picked files.
@@ -166,9 +170,17 @@ pub fn handle(
             let id = NEXT.fetch_add(1, Ordering::SeqCst);
             PARKED.with(|p| p.borrow_mut().insert(id, responder));
             let get = |k: &str| q.get(k).cloned().unwrap_or_default();
+            let mut kind = get("kind");
+            if kind == "addr" {
+                // Shown as an ordinary yes/no question; a yes lets this site fetch one address.
+                kind = "confirm".into();
+                if let Some(h) = origin_host(&req) {
+                    ADDR_ASK.with(|a| a.borrow_mut().insert(id, h));
+                }
+            }
             notify(Dialog {
                 id,
-                kind: get("kind"),
+                kind,
                 host: get("host"),
                 message: get("msg"),
                 value: get("def"),
@@ -254,6 +266,33 @@ pub fn handle(
                 format!("{{\"ok\":{ok}}}").into_bytes(),
             )
         }
+        "/addr/nick" => {
+            let n = crate::addr::nicks();
+            reply(
+                responder,
+                200,
+                "application/json",
+                serde_json::json!(n).to_string().into_bytes(),
+            )
+        }
+        "/addr/get" => {
+            let host = origin_host(&req).unwrap_or_default();
+            let granted = ADDR_GRANT.with(|g| {
+                let mut g = g.borrow_mut();
+                let ok = matches!(&*g, Some((h, t)) if *h == host && t.elapsed().as_secs() < 20);
+                *g = None;
+                ok
+            });
+            let i = q
+                .get("i")
+                .and_then(|i| i.parse::<usize>().ok())
+                .unwrap_or(0);
+            let body = match granted.then(|| crate::addr::get(i)).flatten() {
+                Some(a) => serde_json::to_string(&a).unwrap_or_else(|_| "null".into()),
+                None => "null".into(),
+            };
+            reply(responder, 200, "application/json", body.into_bytes())
+        }
         "/ubo/start" => {
             let host = q.get("h").cloned().unwrap_or_default();
             reply(
@@ -284,6 +323,11 @@ pub fn handle(
 
 /// Sends the person's answer back to the page that is waiting on it.
 pub fn resolve(id: u64, ok: bool, text: &str) {
+    if let Some(host) = ADDR_ASK.with(|a| a.borrow_mut().remove(&id)) {
+        if ok {
+            ADDR_GRANT.with(|g| *g.borrow_mut() = Some((host, std::time::Instant::now())));
+        }
+    }
     let r = PARKED.with(|p| p.borrow_mut().remove(&id));
     if let Some(r) = r {
         let body = serde_json::json!({ "ok": ok, "text": text }).to_string();

@@ -274,7 +274,10 @@
     var r = ask('prompt', msg === undefined ? '' : msg, def);
     return r && r.ok ? String(r.text) : null;
   };
-  window.print = function () { window.alert('Printing is not available in Orbit yet.'); };
+  window.print = function () {
+    try { window.ipc.postMessage('print'); } catch (e) {}
+  };
+  try { Object.defineProperty(Navigator.prototype, 'globalPrivacyControl', { get: function () { return true; }, configurable: true }); } catch (e) {}
 
   // ---- per-site permissions and saved logins --------------------------------------------------
   // Both answer from Orbit's own hook address. The site is taken from the request itself, so a
@@ -345,6 +348,53 @@
       return realOpen.apply(window, arguments);
     };
   } catch (e) {}
+
+  // ---- saved addresses ------------------------------------------------------------------------
+  // Orbit asks first (its own question); only a yes lets this page fetch one address, once.
+  if (TOP) (function () {
+    var TOK = { 'name': 'name', 'given-name': 'first', 'family-name': 'last', 'organization': 'org', 'street-address': 'street',
+      'address-line1': 'street', 'address-line2': 'street2', 'address-level2': 'city', 'address-level1': 'state',
+      'postal-code': 'zip', 'country': 'country', 'country-name': 'country', 'tel': 'phone', 'email': 'email' };
+    function tokenOf(el) {
+      var t = (el.getAttribute('autocomplete') || '').toLowerCase().split(/\s+/).pop();
+      return TOK[t] ? t : '';
+    }
+    var offered = false;
+    function setv(el, v) {
+      if (!v) return;
+      if (el.tagName === 'SELECT') {
+        var want = v.toLowerCase();
+        for (var i = 0; i < el.options.length; i++) {
+          var o = el.options[i];
+          if (o.value.toLowerCase() === want || o.text.toLowerCase() === want || o.value.toLowerCase().indexOf(want) === 0) { el.selectedIndex = i; break; }
+        }
+      } else {
+        var proto = el.tagName === 'TEXTAREA' ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+        var d = Object.getOwnPropertyDescriptor(proto, 'value');
+        if (d && d.set) d.set.call(el, v); else el.value = v;
+      }
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    document.addEventListener('focusin', function (e) {
+      var t = e.target;
+      if (offered || !e.isTrusted || !t || !t.getAttribute || !/^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName) || !tokenOf(t)) return;
+      var nicks = hookJson('/addr/nick');
+      if (!nicks || !nicks.length) return;
+      offered = true;
+      var a = ask('addr', 'Fill in your saved address "' + nicks[0] + '" on ' + location.host + '?\n\nThe site only receives it if you press OK.');
+      if (!a || !a.ok) return;
+      var ad = hookJson('/addr/get?i=0');
+      if (!ad) return;
+      var parts = (ad.name || '').trim().split(/\s+/), first = parts.shift() || '', last = parts.join(' ');
+      var val = { name: ad.name, first: first, last: last, org: ad.org, street: ad.street, street2: ad.street2, city: ad.city,
+        state: ad.state, zip: ad.zip, country: ad.country, phone: ad.phone, email: ad.email };
+      var root = t.form || document;
+      root.querySelectorAll('input,select,textarea').forEach(function (f) {
+        var k = tokenOf(f); if (k && !f.value) setv(f, val[TOK[k]]);
+      });
+    }, true);
+  })();
 
   if (TOP) (function () {
     var enc = encodeURIComponent;

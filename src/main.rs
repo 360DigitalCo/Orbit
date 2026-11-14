@@ -19,6 +19,7 @@ use std::{
     time::{Duration, Instant},
 };
 
+mod addr;
 mod gamesrv;
 mod hooks;
 mod import;
@@ -98,6 +99,8 @@ const MUSIC_HTML: &str = include_str!("pages/music.html");
 const UBLOCK_HTML: &str = include_str!("pages/ublock.html");
 const PASSWORDS_HTML: &str = include_str!("pages/passwords.html");
 const PERMS_HTML: &str = include_str!("pages/permissions.html");
+const AUTOFILL_HTML: &str = include_str!("pages/autofill.html");
+const PRIVACY_HTML: &str = include_str!("pages/privacy.html");
 const PROFILE_HTML: &str = include_str!("pages/profile.html");
 const TIP_JS: &str = include_str!("tip.js");
 const MIRROR_JS: &str = include_str!("mirror.js");
@@ -127,6 +130,8 @@ const MUSIC_URL: &str = "orbit://music";
 const UBLOCK_URL: &str = "orbit://ublock";
 const PASSWORDS_URL: &str = "orbit://passwords";
 const PERMS_URL: &str = "orbit://permissions";
+const AUTOFILL_URL: &str = "orbit://autofill";
+const PRIVACY_URL: &str = "orbit://privacy";
 const PROFILE_URL: &str = "orbit://profile";
 const PROFILES_URL: &str = "orbit://profiles";
 
@@ -579,10 +584,22 @@ fn internal_title(url: &str) -> &'static str {
         UBLOCK_URL => "Ad blocker",
         PASSWORDS_URL => "Passwords",
         PERMS_URL => "Site permissions",
+        AUTOFILL_URL => "Autofill",
+        PRIVACY_URL => "Privacy",
         PROFILE_URL => "You",
         PROFILES_URL => "Who's using Orbit?",
         _ => "New tab",
     }
+}
+
+fn host_of(u: &str) -> String {
+    Url::parse(u)
+        .ok()
+        .and_then(|x| {
+            x.host_str()
+                .map(|h| h.trim_start_matches("www.").to_string())
+        })
+        .unwrap_or_else(|| u.to_string())
 }
 
 /// Maps something typed or clicked to one of Orbit's own pages.
@@ -606,6 +623,8 @@ fn normalize_internal(t: &str) -> Option<&'static str> {
         "orbit://ublock" | "orbit://adblock" => Some(UBLOCK_URL),
         "orbit://passwords" | "orbit://vault" => Some(PASSWORDS_URL),
         "orbit://permissions" | "orbit://sites" => Some(PERMS_URL),
+        "orbit://autofill" | "orbit://addresses" => Some(AUTOFILL_URL),
+        "orbit://privacy" | "orbit://clear" => Some(PRIVACY_URL),
         "orbit://profile" | "orbit://user" | "orbit://people" => Some(PROFILE_URL),
         "orbit://profiles" => Some(PROFILES_URL),
         _ => None,
@@ -631,6 +650,8 @@ fn page_html(url: &str) -> String {
         UBLOCK_URL => UBLOCK_HTML,
         PASSWORDS_URL => PASSWORDS_HTML,
         PERMS_URL => PERMS_HTML,
+        AUTOFILL_URL => AUTOFILL_HTML,
+        PRIVACY_URL => PRIVACY_HTML,
         PROFILE_URL | PROFILES_URL => PROFILE_HTML,
         _ => return "<!doctype html><title>Orbit</title><p>Unknown page.</p>".to_string(),
     };
@@ -1330,6 +1351,8 @@ struct App {
     /// A sealed password copy waiting to be uploaded to the 360 account, and what happened.
     vault_out: Option<String>,
     vault_msg: String,
+    /// Set once the first tabs are open, so the saved tab list is not overwritten before it is read.
+    session_on: bool,
     /// The person this window belongs to.
     me: store::Profile,
     /// Opened for a new person: the first tab walks through setting up.
@@ -1379,6 +1402,7 @@ impl App {
             note: String::new(),
             vault_out: None,
             vault_msg: String::new(),
+            session_on: false,
             me: store::current_profile(),
             setup: false,
             bg_cache: std::cell::RefCell::new(None),
@@ -1429,7 +1453,15 @@ impl App {
             .with_incognito(self.private)
             // Nothing that would raise a system or engine prompt is granted.
             .with_permission_handler(|kind| match kind {
-                PermissionKind::Autoplay
+                // Camera, microphone, location, notifications and clipboard reading are asked
+                // about by Orbit's own page script first (see orbit://permissions), and only
+                // a site you allowed gets as far as the engine.
+                PermissionKind::Camera
+                | PermissionKind::Microphone
+                | PermissionKind::Geolocation
+                | PermissionKind::Notifications
+                | PermissionKind::ClipboardRead
+                | PermissionKind::Autoplay
                 | PermissionKind::AutomaticDownloads
                 | PermissionKind::PointerLock
                 | PermissionKind::MediaKeySystemAccess => PermissionResponse::Allow,
@@ -1594,6 +1626,15 @@ impl App {
 
     fn push_state(&self) {
         let Some(ui) = &self.ui else { return };
+        if self.session_on && !self.private && self.app_url.is_none() && !self.setup {
+            let urls: Vec<String> = self
+                .tabs
+                .iter()
+                .map(|t| t.url.clone())
+                .filter(|u| u != PROFILES_URL && u.len() < 2000)
+                .collect();
+            store::session_save(&urls, self.active);
+        }
         let tabs: Vec<serde_json::Value> = self
             .tabs
             .iter()
@@ -2033,6 +2074,7 @@ impl App {
             "bookmark_groups": self.bookmark_group_names(),
             "downloads": d.downloads,
             "kv": d.kv,
+            "startup": d.prefs.get("startup").cloned().unwrap_or_else(|| "restore".into()),
             "look": self.look(),
         });
         if url == NEWTAB_URL {
@@ -2135,6 +2177,14 @@ impl App {
                 });
                 v["acct"] = serde_json::json!(store::account_load());
                 v["note"] = serde_json::json!(self.note);
+            }
+            AUTOFILL_URL => {
+                v["addresses"] = serde_json::json!(addr::list());
+                v["off"] = serde_json::json!(store::is_guest() || self.private);
+            }
+            PRIVACY_URL => {
+                v["note"] = serde_json::json!(self.note);
+                v["history_count"] = serde_json::json!(d.history.len());
             }
             PERMS_URL => {
                 v["perms"] = sites::all();
@@ -2274,6 +2324,7 @@ impl App {
             "motion" => matches!(value.trim(), "on" | "off"),
             "scheme" => matches!(value.trim(), "system" | "light" | "dark"),
             "onboarded" => value.trim() == "1",
+            "startup" => matches!(value.trim(), "restore" | "newtab"),
             "bookmarks_bar" => matches!(value.trim(), "0" | "1"),
             "accent" => valid_hex(value.trim()) || value.trim().is_empty(),
             "background" => valid_background(value.trim()),
@@ -2945,7 +2996,7 @@ impl App {
             "view_source" => self.devtools("sources"),
             "devtools" => self.devtools("console"),
             "print" => self.with_active(|v| {
-                let _ = v.evaluate_script("window.print();");
+                let _ = v.print();
             }),
             "unsupported" => self.show_dialog(hooks::Dialog {
                 id: 0,
@@ -3011,6 +3062,7 @@ impl App {
             "mirror_show" => self.mirror_show(&m.text),
             "mirror_hide" => self.mirror_hide(),
             "tip" => self.show_tip(&m),
+            "clear_data" => self.clear_browsing_data(),
             "tip_hide" => self.hide_tip(),
             "go" => {
                 let u = resolve_input(&m.text, &self.settings);
@@ -3153,7 +3205,6 @@ impl App {
             }
             "group_ungroup" => self.group_ungroup(m.gid),
             "group_close" => self.group_close(m.gid),
-            "clear_data" => self.clear_browsing_data(),
             "dialog_answer" => hooks::resolve(u64::from(m.id), m.open, &m.text),
             "fs_list" => {
                 let v = fs_list(&m.text);
@@ -3277,6 +3328,42 @@ impl App {
             }
             "vault_out_done" => {
                 self.vault_out = None;
+            }
+            "addr_save" => {
+                if let Ok(a) = serde_json::from_str::<addr::Address>(&m.text) {
+                    if !store::is_guest() {
+                        addr::put(a);
+                    }
+                }
+                self.push_pages();
+            }
+            "addr_del" => {
+                addr::remove(&m.text);
+                self.push_pages();
+            }
+            "clear_data" => {
+                // text: "h" history, "d" download list, "c" cookies and cache; value: hours (0 = all time).
+                let hours: u64 = m.value.parse().unwrap_or(0);
+                let mut done: Vec<&str> = Vec::new();
+                if m.text.contains('h') {
+                    self.store.clear_history_since(hours);
+                    done.push("history");
+                }
+                if m.text.contains('d') {
+                    self.store.clear_downloads();
+                    done.push("download list");
+                }
+                if m.text.contains('c') || m.text.is_empty() {
+                    self.clear_browsing_data();
+                    done.push("cookies and cache");
+                }
+                self.note = if done.is_empty() {
+                    "Nothing was selected.".into()
+                } else {
+                    format!("Cleared: {}.", done.join(", "))
+                };
+                self.push_state();
+                self.push_pages();
             }
             "vault_lock" => {
                 vault::lock();
@@ -3490,7 +3577,6 @@ impl App {
                     self.push_pages();
                 }
             }
-            "clear_data" => self.clear_browsing_data(),
             "downloads_folder" => open_folder(&download_dir()),
             "script" => {
                 self.store.set_script_enabled(&m.text, m.open);
@@ -3565,8 +3651,48 @@ impl ApplicationHandler<UserEvent> for App {
                 .clone()
                 .unwrap_or_else(|| self.settings.homepage.clone())
         };
-        self.open_tab(&home, false);
+        let restore = !first_run
+            && !self.setup
+            && !self.private
+            && self.app_url.is_none()
+            && self.store.data.prefs.get("startup").map(String::as_str) != Some("newtab");
+        match restore.then(store::session_load).flatten() {
+            Some((urls, act)) => {
+                let act = act.min(urls.len() - 1);
+                for (i, u) in urls.iter().enumerate() {
+                    if i == act {
+                        self.open_tab(u, false);
+                    } else {
+                        // Not loaded until you click it, like a sleeping tab.
+                        let id = self.next_id;
+                        self.next_id += 1;
+                        let shown = gamesrv::to_display(u);
+                        self.tabs.push(Tab {
+                            id,
+                            title: if is_internal(&shown) {
+                                internal_title(&shown).into()
+                            } else {
+                                host_of(&shown)
+                            },
+                            url: shown,
+                            loading: false,
+                            view: None,
+                            last_active: Instant::now(),
+                            group: None,
+                            alive: false,
+                            error: None,
+                            media: None,
+                            zoom: 1.0,
+                            meta: None,
+                        });
+                    }
+                }
+            }
+            None => self.open_tab(&home, false),
+        }
+        self.session_on = true;
         self.sync_geometry();
+        self.push_state();
     }
 
     fn user_event(&mut self, el: &ActiveEventLoop, ev: UserEvent) {
