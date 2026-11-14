@@ -31,6 +31,12 @@ jobs:
             bin: orbit
             target: x86_64-apple-darwin
     runs-on: ${{ matrix.os }}
+    env:
+      # Optional: a code-signing certificate (base64 of the .pfx file) and its password, stored as
+      # repository secrets. With them, orbit.exe is signed as 360Digital, Co. and Windows SmartScreen
+      # learns to trust it; without them the build is unsigned.
+      WINDOWS_CERT_BASE64: ${{ secrets.WINDOWS_CERT_BASE64 }}
+      WINDOWS_CERT_PASSWORD: ${{ secrets.WINDOWS_CERT_PASSWORD }}
     steps:
       - uses: actions/checkout@v4
 
@@ -56,12 +62,48 @@ jobs:
 
       - name: Build
         shell: bash
+        env:
+          ORBIT_REPO: ${{ github.repository }}
         run: |
           if [ -n "${{ matrix.target }}" ]; then
             cargo build --release --target "${{ matrix.target }}"
           else
             cargo build --release
           fi
+
+      - name: Sign orbit.exe
+        if: runner.os == 'Windows' && env.WINDOWS_CERT_BASE64 != ''
+        shell: pwsh
+        run: |
+          [IO.File]::WriteAllBytes("cert.pfx", [Convert]::FromBase64String($env:WINDOWS_CERT_BASE64))
+          $st = (Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin\*\x64\signtool.exe" | Sort-Object FullName -Descending | Select-Object -First 1).FullName
+          & $st sign /f cert.pfx /p $env:WINDOWS_CERT_PASSWORD /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 /d "Orbit" /du "https://360-search.com" target\release\orbit.exe
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          Remove-Item cert.pfx
+      - name: Build the Windows installer
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $v = if ($env:GITHUB_REF -like 'refs/tags/v*') { $env:GITHUB_REF_NAME.TrimStart('v') } else { '0.0.0' }
+          $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress; }
+          & $iscc "/DAppVersion=$v" "/DSourceExe=$PWD\target\release\orbit.exe" installer\orbit.iss
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          if ($env:WINDOWS_CERT_BASE64 -ne '') {
+            [IO.File]::WriteAllBytes("cert.pfx", [Convert]::FromBase64String($env:WINDOWS_CERT_BASE64))
+            $st = (Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin\*\x64\signtool.exe" | Sort-Object FullName -Descending | Select-Object -First 1).FullName
+            & $st sign /f cert.pfx /p $env:WINDOWS_CERT_PASSWORD /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 /d "Orbit setup" /du "https://360-search.com" installer\Output\Orbit-Setup.exe
+            if ($LASTEXITCODE -ne 0) { exit 1 }
+            Remove-Item cert.pfx
+          }
+
+      - name: Upload installer
+        if: runner.os == 'Windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Orbit-Setup
+          path: installer/Output/Orbit-Setup.exe
+          if-no-files-found: error
 
       - name: Upload binary
         uses: actions/upload-artifact@v4
@@ -83,9 +125,12 @@ jobs:
           cd dist
           for d in */; do
             n="${d%/}"
+            if [ "$n" = "Orbit-Setup" ]; then cp "$n/Orbit-Setup.exe" ../Orbit-Setup.exe; continue; fi
             chmod +x "$n"/* || true
             zip -r "../$n.zip" "$n"
           done
       - uses: softprops/action-gh-release@v2
         with:
-          files: "*.zip"
+          files: |
+            *.zip
+            Orbit-Setup.exe
