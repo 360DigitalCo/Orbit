@@ -590,11 +590,6 @@ impl Store {
         self.save();
     }
 
-    pub fn clear_downloads(&mut self) {
-        self.data.downloads.retain(|d| d.state == "active");
-        self.save();
-    }
-
     pub fn clear_history(&mut self) {
         self.data.history.clear();
         self.save();
