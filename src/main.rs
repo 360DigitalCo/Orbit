@@ -54,6 +54,7 @@ const KEYS_JS: &str = include_str!("keys.js");
 const FP_JS: &str = include_str!("fingerprint.js");
 const DEVTOOLS_JS: &str = include_str!("devtools.js");
 const READER_JS: &str = include_str!("reader.js");
+const FIND_JS: &str = include_str!("find.js");
 const RIPPLE_JS: &str = include_str!("ripple.js");
 const WRITING_JS: &str = include_str!("ext/writing/assist.js");
 
@@ -102,6 +103,11 @@ const PASSWORDS_HTML: &str = include_str!("pages/passwords.html");
 const PERMS_HTML: &str = include_str!("pages/permissions.html");
 const AUTOFILL_HTML: &str = include_str!("pages/autofill.html");
 const PRIVACY_HTML: &str = include_str!("pages/privacy.html");
+const VIEWSOURCE_HTML: &str = include_str!("pages/viewsource.html");
+
+/// Run inside a page: fetches the page's own source (same address, so no cross-site limits) and
+/// sends it back to Orbit, which shows it in a `view-source:` tab.
+const SRC_JS: &str = "(function(){var u=location.href;function send(t){try{window.ipc.postMessage('src:'+JSON.stringify({u:u,t:String(t).slice(0,3000000)}));}catch(e){}}fetch(u,{credentials:'same-origin',cache:'force-cache'}).then(function(r){return r.text();}).then(send).catch(function(){send('<!-- Orbit could not fetch the original source, so this is the page as it is now. -->\\n'+document.documentElement.outerHTML);});})();";
 const PROFILE_HTML: &str = include_str!("pages/profile.html");
 const TIP_JS: &str = include_str!("tip.js");
 const MIRROR_JS: &str = include_str!("mirror.js");
@@ -587,6 +593,7 @@ fn internal_title(url: &str) -> &'static str {
         PERMS_URL => "Site permissions",
         AUTOFILL_URL => "Autofill",
         PRIVACY_URL => "Privacy",
+        u if u.starts_with("view-source:") => "Page source",
         PROFILE_URL => "You",
         PROFILES_URL => "Who's using Orbit?",
         _ => "New tab",
@@ -653,6 +660,7 @@ fn page_html(url: &str) -> String {
         PERMS_URL => PERMS_HTML,
         AUTOFILL_URL => AUTOFILL_HTML,
         PRIVACY_URL => PRIVACY_HTML,
+        u if u.starts_with("view-source:") => VIEWSOURCE_HTML,
         PROFILE_URL | PROFILES_URL => PROFILE_HTML,
         _ => return "<!doctype html><title>Orbit</title><p>Unknown page.</p>".to_string(),
     };
@@ -928,7 +936,7 @@ fn ui_html() -> String {
 /// Pages Orbit draws itself. `orbit://games/...` is not one of them: those are real
 /// web pages that the built-in games server hands to the web view.
 fn is_internal(url: &str) -> bool {
-    url.starts_with("orbit://") && !gamesrv::is_games_url(url)
+    (url.starts_with("orbit://") && !gamesrv::is_games_url(url)) || url.starts_with("view-source:")
 }
 
 /// The address a web view should load for a tab address.
@@ -968,6 +976,17 @@ fn resolve_input(text: &str, s: &Settings) -> String {
     }
     if let Some(u) = normalize_internal(t) {
         return u.to_string();
+    }
+    if let Some(rest) = t.strip_prefix("view-source:") {
+        if !rest.starts_with("view-source:") {
+            let inner = resolve_input(rest, s);
+            if inner.starts_with("http://")
+                || inner.starts_with("https://")
+                || inner.starts_with("file:")
+            {
+                return format!("view-source:{inner}");
+            }
+        }
     }
     if let Ok(u) = Url::parse(t) {
         if matches!(u.scheme(), "http" | "https" | "file" | "about") {
@@ -1236,6 +1255,7 @@ enum UserEvent {
     Title(u32, String),
     /// A page's preview image and description: tab id, JSON.
     Meta(u32, String),
+    Source(u32, String),
     /// An event from a popup copy drawn inside a page: tab id, JSON.
     Mirror(u32, String),
     /// Page load progress: tab id, url, whether the load just started.
@@ -1357,6 +1377,11 @@ struct App {
     /// The update file being downloaded, and where the update stands: "", "downloading", "ready" or an error.
     update_url: Option<String>,
     update_state: String,
+    /// Page source fetched for `view-source:` tabs, and tabs waiting for theirs.
+    sources: HashMap<String, String>,
+    /// An address given on the command line (a link opened from another program).
+    launch_url: Option<String>,
+    source_pending: Vec<u32>,
     /// The person this window belongs to.
     me: store::Profile,
     /// Opened for a new person: the first tab walks through setting up.
@@ -1409,6 +1434,9 @@ impl App {
             session_on: false,
             update_url: None,
             update_state: String::new(),
+            sources: HashMap::new(),
+            launch_url: None,
+            source_pending: Vec::new(),
             me: store::current_profile(),
             setup: false,
             bg_cache: std::cell::RefCell::new(None),
@@ -1518,6 +1546,8 @@ impl App {
                     let _ = p_key.send_event(UserEvent::Cosmetic(id, host.to_string()));
                 } else if body == "alive" {
                     let _ = p_key.send_event(UserEvent::Alive(id));
+                } else if let Some(json) = body.strip_prefix("src:") {
+                    let _ = p_key.send_event(UserEvent::Source(id, json.to_string()));
                 } else if let Some(json) = body.strip_prefix("meta:") {
                     let _ = p_key.send_event(UserEvent::Meta(id, json.to_string()));
                 } else if let Some(json) = body.strip_prefix("mirror:") {
@@ -1637,7 +1667,7 @@ impl App {
                 .tabs
                 .iter()
                 .map(|t| t.url.clone())
-                .filter(|u| u != PROFILES_URL && u.len() < 2000)
+                .filter(|u| u != PROFILES_URL && u.len() < 2000 && !u.starts_with("view-source:"))
                 .collect();
             store::session_save(&urls, self.active);
         }
@@ -2021,6 +2051,16 @@ impl App {
     }
 
     fn navigate(&mut self, url: &str) {
+        // Typing view-source:ADDRESS loads the page first, then swaps in its source.
+        if let Some(inner) = url.strip_prefix("view-source:") {
+            if !self.sources.contains_key(url) {
+                if let Some(t) = self.tabs.get(self.active) {
+                    self.source_pending.push(t.id);
+                }
+                let inner = inner.to_string();
+                return self.navigate(&inner);
+            }
+        }
         let idx = self.active;
         let Some(t) = self.tabs.get_mut(idx) else {
             return;
@@ -2187,6 +2227,12 @@ impl App {
             AUTOFILL_URL => {
                 v["addresses"] = serde_json::json!(addr::list());
                 v["off"] = serde_json::json!(store::is_guest() || self.private);
+            }
+            u if u.starts_with("view-source:") => {
+                v["source"] = serde_json::json!({
+                    "url": &u["view-source:".len()..],
+                    "text": self.sources.get(u).cloned().unwrap_or_default(),
+                });
             }
             PRIVACY_URL => {
                 v["note"] = serde_json::json!(self.note);
@@ -3004,7 +3050,19 @@ impl App {
                 }
                 self.layout();
             }
-            "view_source" => self.devtools("sources"),
+            "find" => self.with_active(|v| {
+                let _ = v.evaluate_script(FIND_JS);
+            }),
+            "view_source" => {
+                if let Some(t) = self.tabs.get(self.active) {
+                    let web = t.url.starts_with("http://")
+                        || t.url.starts_with("https://")
+                        || t.url.starts_with("file:");
+                    if let (true, Some(v)) = (web, t.view.as_ref()) {
+                        let _ = v.evaluate_script(SRC_JS);
+                    }
+                }
+            }
             "devtools" => self.devtools("console"),
             "print" => self.with_active(|v| {
                 let _ = v.print();
@@ -3715,6 +3773,9 @@ impl ApplicationHandler<UserEvent> for App {
             }
             None => self.open_tab(&home, false),
         }
+        if let Some(u) = self.launch_url.take() {
+            self.open_tab(&u, false);
+        }
         self.session_on = true;
         self.sync_geometry();
         self.push_state();
@@ -3874,6 +3935,49 @@ impl ApplicationHandler<UserEvent> for App {
             UserEvent::Alive(id) => {
                 if let Some(t) = self.tabs.iter_mut().find(|t| t.id == id) {
                     t.alive = true;
+                }
+                if self.source_pending.contains(&id) {
+                    if let Some(v) = self
+                        .tabs
+                        .iter()
+                        .find(|t| t.id == id)
+                        .and_then(|t| t.view.as_ref())
+                    {
+                        let _ = v.evaluate_script(SRC_JS);
+                    }
+                }
+            }
+            UserEvent::Source(id, json) => {
+                let Ok(v) = serde_json::from_str::<serde_json::Value>(&json) else {
+                    return;
+                };
+                let (Some(u), Some(text)) = (v["u"].as_str(), v["t"].as_str()) else {
+                    return;
+                };
+                if !(u.starts_with("http://")
+                    || u.starts_with("https://")
+                    || u.starts_with("file:"))
+                {
+                    return;
+                }
+                let vs = format!("view-source:{u}");
+                if self.sources.len() >= 30 {
+                    self.sources.clear();
+                }
+                self.sources.insert(vs.clone(), text.to_string());
+                if let Some(pos) = self.source_pending.iter().position(|&p| p == id) {
+                    self.source_pending.remove(pos);
+                    if let Some(i) = self.tab_index(id) {
+                        let t = &mut self.tabs[i];
+                        t.url = vs.clone();
+                        t.title = "Page source".into();
+                        t.view = None;
+                        self.activate(i);
+                    }
+                } else if let Some(i) = self.tabs.iter().position(|t| t.url == vs) {
+                    self.activate(i);
+                } else {
+                    self.open_tab(&vs, false);
                 }
             }
             UserEvent::Trace(id, json) => {
@@ -4041,6 +4145,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut app = App::new(proxy, settings, store, private);
     app.app_url = app_url;
     app.setup = args.iter().any(|a| a == "--setup");
+    app.launch_url = args
+        .iter()
+        .skip(1)
+        .find(|a| a.starts_with("http://") || a.starts_with("https://"))
+        .cloned();
     event_loop.run_app(&mut app)?;
     Ok(())
 }

@@ -287,6 +287,16 @@
 
   .dlg-box { text-align: left; }
   .dlg-box .confirm-message { white-space: pre-wrap; word-break: break-word; max-height: 40vh; overflow: auto; }
+  /* Page dialogs (alert, confirm, prompt) the way Chrome draws them: a card that drops from the top
+     of the page, no dimming, left-aligned text, OK and Cancel at the right. */
+  #dlgModal { background: transparent; align-items: flex-start; padding: 54px 20px 20px; }
+  #dlgModal .dlg-box { width: min(100%, 480px); padding: 20px 22px 16px; border-radius: 12px; box-shadow: 0 10px 34px rgba(0, 0, 0, 0.3), 0 0 0 1px var(--tab-line); transform: translateY(-10px); }
+  #dlgModal.open .dlg-box { transform: none; }
+  #dlgModal .confirm-title { margin-bottom: 10px; font-size: 15px; font-weight: 600; }
+  #dlgModal .confirm-message { margin-bottom: 14px; color: var(--ink); font-size: 13.5px; line-height: 1.45; }
+  #dlgModal .confirm-input { border-radius: 8px; }
+  #dlgModal .confirm-actions { flex-direction: row-reverse; justify-content: flex-start; margin-top: 12px; }
+  #dlgModal .confirm-button { padding: 7px 20px; border-radius: 18px; }
   .pick-box { display: flex; flex-direction: column; width: min(100%, 680px); height: min(100%, 460px); padding: 16px; text-align: left; }
   .pick-main { display: flex; flex: 1; min-height: 0; gap: 12px; margin-top: 10px; }
   .pick-places { flex: none; width: 130px; overflow: auto; }
@@ -704,6 +714,7 @@
     ['Reader mode', 'Ctrl+Alt+R', { cmd: 'key', text: 'reader' }],
     ['Dark pages on / off', 'Ctrl+Alt+D', { cmd: 'key', text: 'dark' }],
     ['Developer tools', 'F12', { cmd: 'key', text: 'devtools' }],
+    ['Find in page', 'Ctrl+F', { cmd: 'key', text: 'find' }],
     ['View page source', 'Ctrl+U', { cmd: 'key', text: 'view_source' }],
     ['Install this site as an app', '', { cmd: 'install_app' }],
     ['Bookmark this page', 'Ctrl+D', { cmd: 'key', text: 'bookmark' }],
