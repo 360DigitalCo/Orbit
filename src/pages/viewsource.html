@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Page source</title>
+<style>/*__COMMON_CSS__*/
+/*__SKIN_PAGE_CSS__*/
+body { margin: 0; }
+.bar { position: sticky; top: 0; z-index: 2; display: flex; gap: 10px; align-items: center; padding: 8px 14px; background: var(--paper); border-bottom: 1px solid var(--tab-line); font-size: 13px; }
+.bar .u { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-soft); }
+.bar input[type=text] { width: 200px; padding: 5px 10px; border: 1px solid var(--tab-line); border-radius: 14px; background: var(--field); color: var(--ink); }
+.bar button { padding: 5px 12px; border: 1px solid var(--tab-line); border-radius: 14px; background: none; color: var(--accent); font-weight: 600; cursor: pointer; }
+#src { margin: 0; padding: 8px 0 40px; font: 12.5px/1.55 ui-monospace, Consolas, Menlo, monospace; tab-size: 4; counter-reset: ln; -webkit-user-select: text; user-select: text; }
+#src div { display: block; padding-left: 64px; position: relative; white-space: pre; min-height: 1.55em; }
+#src.wrap div { white-space: pre-wrap; word-break: break-all; }
+#src div::before { counter-increment: ln; content: counter(ln); position: absolute; left: 0; width: 52px; text-align: right; color: var(--ink-faint); -webkit-user-select: none; user-select: none; }
+.t { color: #1a6fb5; } .c { color: #6a8a5a; } .s { color: #b04a3a; }
+@media (prefers-color-scheme: dark) { :root:not([data-scheme="light"]) .t { color: #7ab4ff; } :root:not([data-scheme="light"]) .s { color: #e49a8a; } }
+:root[data-scheme="dark"] .t { color: #7ab4ff; } :root[data-scheme="dark"] .s { color: #e49a8a; }
+.msg { padding: 24px; color: var(--ink-soft); }
+</style>
+</head>
+<body>
+<div class="bar"><span class="u" id="u"></span><input type="text" id="q" placeholder="Find" spellcheck="false"><label><input type="checkbox" id="wr"> Wrap lines</label><button id="cp">Copy all</button></div>
+<div id="out"></div>
+<script>/*__COMMON_JS__*/</script>
+<script>
+var cur = '';
+function esc(t) { return t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+// Light colouring: comments, tags, quoted values. Done per line so very long files stay quick.
+function paint(line) {
+  var e = esc(line);
+  if (e.length > 2000) return e;
+  return e.replace(/(&lt;!--.*?--&gt;|&lt;!--.*$)|(&lt;\/?[a-zA-Z][^\s&>]*)|(="[^"]*"|='[^']*')/g, function (m, c, t) {
+    return '<span class="' + (c ? 'c' : t ? 't' : 's') + '">' + m + '</span>';
+  });
+}
+window.render = function (d) {
+  var s = d.source; $('u').textContent = s.url;
+  var out = $('out');
+  if (cur === s.text && out.firstChild) return;
+  cur = s.text; out.textContent = '';
+  if (!s.text) { var m = el('div', 'msg', 'The source of this page is not available any more. Open the page and press Ctrl+U again.'); out.appendChild(m); return; }
+  var pre = el('div'); pre.id = 'src'; if ($('wr').checked) pre.className = 'wrap'; out.appendChild(pre);
+  var lines = s.text.split(/\r\n|\n|\r/), i = 0;
+  (function chunk() {
+    var frag = document.createDocumentFragment(), n = Math.min(i + 1500, lines.length);
+    for (; i < n; i++) { var r = document.createElement('div'); r.innerHTML = paint(lines[i]) || ' '; frag.appendChild(r); }
+    pre.appendChild(frag);
+    if (i < lines.length) requestAnimationFrame(chunk);
+  })();
+};
+$('wr').addEventListener('change', function () { var p = $('src'); if (p) p.className = $('wr').checked ? 'wrap' : ''; });
+$('cp').addEventListener('click', function () { try { navigator.clipboard.writeText(cur); $('cp').textContent = 'Copied'; setTimeout(function () { $('cp').textContent = 'Copy all'; }, 1200); } catch (e) {} });
+$('q').addEventListener('keydown', function (e) { if (e.key === 'Enter' && $('q').value) { try { window.find($('q').value, false, e.shiftKey, true); } catch (x) {} } });
+</script>
+</body>
+</html>
