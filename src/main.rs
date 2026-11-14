@@ -39,7 +39,7 @@ use winit::{
     dpi::LogicalSize as WinSize,
     event::WindowEvent,
     event_loop::{ActiveEventLoop, ControlFlow, EventLoop, EventLoopProxy},
-    window::{Fullscreen, Window, WindowId},
+    window::{Fullscreen, Icon, Window, WindowId},
 };
 use wry::{
     dpi::{LogicalPosition, LogicalSize},
@@ -598,6 +598,11 @@ fn internal_title(url: &str) -> &'static str {
         PROFILES_URL => "Who's using Orbit?",
         _ => "New tab",
     }
+}
+
+/// The window icon (64 by 64, raw RGBA) made from assets/orbit.svg.
+fn window_icon() -> Option<Icon> {
+    Icon::from_rgba(include_bytes!("../assets/orbit-64.rgba").to_vec(), 64, 64).ok()
 }
 
 fn host_of(u: &str) -> String {
@@ -3700,7 +3705,8 @@ impl ApplicationHandler<UserEvent> for App {
             } else {
                 WinSize::new(1280.0, 820.0)
             })
-            .with_min_inner_size(WinSize::new(480.0, 320.0));
+            .with_min_inner_size(WinSize::new(480.0, 320.0))
+            .with_window_icon(window_icon());
         let window = Arc::new(
             el.create_window(attrs)
                 .expect("could not create the window"),

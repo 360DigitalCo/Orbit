@@ -50,3 +50,4 @@ Orbit is licensed under the GNU Affero General Public License v3.0 only (see `LI
 - **Audius** (https://audius.co/) public API: track search, trending and streams on `orbit://music`. Artists own their music.
 - **Radio Browser** (https://www.radio-browser.info/): community directory of internet radio stations (open API).
 Orbit only streams from these services; it does not store or redistribute audio.
+- The Orbit app icon (assets/orbit.svg) was drawn for Orbit by 360Digital, Co. The Windows installer is built with Inno Setup by Jordan Russell and Martijn Laan (Inno Setup licence, free for this use).
