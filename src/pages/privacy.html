@@ -60,6 +60,16 @@ function render(d) {
     row.addEventListener('click', function () { send({ cmd: 'go', text: x[1] }); }); m.appendChild(row);
   });
   r.appendChild(m);
+  var pk = el('div', 'card'); pk.style.cssText = 'padding:14px 22px;margin-top:14px';
+  pk.appendChild(el('b', '', 'Passkeys and security keys'));
+  var ps = el('p', 'st', 'Checking\u2026'); pk.appendChild(ps); r.appendChild(pk);
+  try {
+    if (!window.PublicKeyCredential) ps.textContent = 'This computer\u2019s web engine does not offer passkeys. Sites that need them will not work here.';
+    else PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().then(function (ok) {
+      ps.textContent = ok ? 'Passkeys are available. Sites ask for your fingerprint, face, PIN or security key through the system, and Orbit never sees them.'
+        : 'Security keys work, but this computer has no built-in passkey support (no fingerprint, face or PIN set up).';
+    }).catch(function () { ps.textContent = 'Could not check passkey support.'; });
+  } catch (e) { ps.textContent = 'Could not check passkey support.'; }
   r.appendChild(el('p', 'st', 'Orbit also tells sites not to sell or share your data (Global Privacy Control) on every page.'));
 }
 window.render = render;

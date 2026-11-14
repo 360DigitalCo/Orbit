@@ -71,9 +71,12 @@ function acctGet() { try { return D && D.acct ? JSON.parse(D.acct) : null; } cat
 function sbFetch(path, opt, token) {
   opt = opt || {}; opt.headers = Object.assign({ apikey: SBKEY, 'Content-Type': 'application/json' }, opt.headers || {});
   opt.headers.Authorization = 'Bearer ' + (token || SBKEY);
+  // The 360 tables live in the public schema, which is not the API's default one.
+  if (path.indexOf('/rest/v1/') === 0) opt.headers[(opt.method && opt.method !== 'GET') ? 'Content-Profile' : 'Accept-Profile'] = 'public';
   return fetch(SB + path, opt).then(function (r) {
     return r.text().then(function (t) {
       var j = null; try { j = t ? JSON.parse(t) : null; } catch (e) {}
+      if (!r.ok && j && j.code === 'PGRST106') throw new Error('The 360 database does not expose its public tables to apps yet. In Supabase, open Settings, then API, and add "public" to Exposed schemas.');
       if (!r.ok) throw new Error(((j && (j.msg || j.error_description || j.message || j.error)) || ('Error ' + r.status)) + (j && j.code ? ' [' + j.code + ']' : '') + ' (' + path.split('?')[0].replace('/rest/v1/', '').replace('/auth/v1/', '') + ')');
       return j;
     });

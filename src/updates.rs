@@ -1,0 +1,119 @@
+//! Updating Orbit from its own GitHub releases.
+//!
+//! The About page asks GitHub for the newest release, and when it is newer than this build it
+//! lets the person download the matching zip. Orbit then swaps its own program file for the one
+//! in the zip and offers a restart. Only files from this project's own release address are
+//! accepted. Nothing is checked or sent unless the About page is open.
+
+use std::{
+    fs,
+    io::{self, Read},
+    path::{Path, PathBuf},
+    sync::OnceLock,
+};
+
+/// "owner/name" of the repository that built this copy of Orbit (set by the build workflow).
+pub fn repo() -> &'static str {
+    option_env!("ORBIT_REPO").unwrap_or("")
+}
+
+/// The release file made for this computer, as the build workflow names it.
+pub fn asset_name() -> String {
+    let os = match std::env::consts::OS {
+        "windows" => "windows",
+        "macos" => "macos",
+        _ => "linux",
+    };
+    let arch = match std::env::consts::ARCH {
+        "aarch64" => "arm64",
+        a => a,
+    };
+    format!("orbit-{os}-{arch}.zip")
+}
+
+/// A download address Orbit accepts for an update: this repository's release files only.
+pub fn allowed(url: &str) -> bool {
+    let r = repo();
+    !r.is_empty()
+        && url.starts_with(&format!("https://github.com/{r}/releases/download/"))
+        && url.ends_with(&asset_name())
+}
+
+/// The program file's path, taken before any swap (after one, the running copy is renamed).
+pub fn exe_path() -> Option<PathBuf> {
+    static EXE: OnceLock<Option<PathBuf>> = OnceLock::new();
+    EXE.get_or_init(|| std::env::current_exe().ok()).clone()
+}
+
+fn old_path(exe: &Path) -> PathBuf {
+    let mut n = exe.as_os_str().to_owned();
+    n.push(".old");
+    PathBuf::from(n)
+}
+
+/// Removes the leftover from an earlier update. Called on start.
+pub fn cleanup() {
+    if let Some(exe) = exe_path() {
+        let _ = fs::remove_file(old_path(&exe));
+    }
+}
+
+/// Replaces this program with the one inside the downloaded zip.
+pub fn install(zip_path: &str) -> Result<(), String> {
+    let exe = exe_path().ok_or("Could not find Orbit's own file.")?;
+    let want = exe
+        .file_name()
+        .and_then(|n| n.to_str())
+        .ok_or("Could not read Orbit's file name.")?
+        .to_string();
+    let file = fs::File::open(zip_path).map_err(|e| format!("Could not open the download: {e}"))?;
+    let mut zip =
+        zip::ZipArchive::new(file).map_err(|_| "The download is not a valid zip.".to_string())?;
+    let mut found: Option<Vec<u8>> = None;
+    for i in 0..zip.len() {
+        let mut f = zip.by_index(i).map_err(|e| e.to_string())?;
+        let name = f.name().rsplit('/').next().unwrap_or("").to_string();
+        if f.is_file() && name == want {
+            if f.size() > 400 * 1024 * 1024 {
+                return Err("The download is larger than expected.".into());
+            }
+            let mut buf = Vec::with_capacity(f.size() as usize);
+            f.read_to_end(&mut buf).map_err(|e| e.to_string())?;
+            found = Some(buf);
+            break;
+        }
+    }
+    let bytes = found.ok_or_else(|| format!("{want} was not in the download."))?;
+    // A real program file is far larger than this; refuse anything that is obviously wrong.
+    if bytes.len() < 1_000_000 {
+        return Err("The program file in the download looks incomplete.".into());
+    }
+    let mut new_name = exe.as_os_str().to_owned();
+    new_name.push(".new");
+    let new_path = PathBuf::from(new_name);
+    fs::write(&new_path, &bytes).map_err(|e| format!("Could not write the update: {e}"))?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let _ = fs::set_permissions(&new_path, fs::Permissions::from_mode(0o755));
+    }
+    let old = old_path(&exe);
+    let _ = fs::remove_file(&old);
+    fs::rename(&exe, &old).map_err(|e| {
+        let _ = fs::remove_file(&new_path);
+        format!("Could not replace Orbit (is it installed in a protected folder?): {e}")
+    })?;
+    if let Err(e) = fs::rename(&new_path, &exe) {
+        let _ = fs::rename(&old, &exe);
+        return Err(format!("Could not finish the update: {e}"));
+    }
+    let _ = io::sink();
+    Ok(())
+}
+
+/// Starts the (now updated) program in a new process.
+pub fn launch() {
+    if let Some(exe) = exe_path() {
+        let _ = std::process::Command::new(exe).spawn();
+    }
+}

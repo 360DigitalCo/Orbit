@@ -28,6 +28,44 @@ window.render = function (d) {
     row.appendChild(t); list.appendChild(row);
   });
 };
+var upd = { found: null, err: '' };
+function newer(a, b) {
+  var x = String(a).replace(/^v/, '').split('.').map(Number), y = String(b).replace(/^v/, '').split('.').map(Number);
+  for (var i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); }
+  return false;
+}
+function updateRow(d) {
+  var u = d.update, row = el('div', 'row'); row.style.cursor = 'default';
+  var t = el('div', 'rt'); t.appendChild(el('b', '', 'Updates'));
+  var s = el('span', ''); s.style.whiteSpace = 'normal'; t.appendChild(s); row.appendChild(t);
+  var btn = el('button', 'btn'); btn.style.cssText = 'padding:7px 16px;border:1px solid var(--tab-line);border-radius:18px;background:var(--paper);color:var(--ink);font-weight:600;cursor:pointer';
+  if (!u.repo) { s.textContent = 'Updates are not available in this build.'; return row; }
+  if (u.state === 'downloading') { s.textContent = 'Downloading the update\u2026'; return row; }
+  if (u.state === 'ready') {
+    s.textContent = 'Updated. Restart Orbit to use the new version.'; btn.textContent = 'Restart now';
+    btn.addEventListener('click', function () { send({ cmd: 'update_restart' }); }); row.appendChild(btn); return row;
+  }
+  if (u.state) s.textContent = u.state + ' ';
+  if (upd.found && newer(upd.found.tag_name, d.about.version)) {
+    var asset = (upd.found.assets || []).filter(function (x) { return x.name === u.asset; })[0];
+    s.textContent += 'Version ' + String(upd.found.tag_name).replace(/^v/, '') + ' is available.';
+    if (asset) { btn.textContent = 'Download and install'; btn.addEventListener('click', function () { send({ cmd: 'update_get', text: asset.browser_download_url }); }); row.appendChild(btn); }
+    else s.textContent += ' It has no file for this computer yet.';
+  } else {
+    s.textContent += upd.err || (upd.found ? 'Orbit is up to date.' : 'Checking\u2026');
+  }
+  return row;
+}
+var lastD = null, checked = false;
+function checkUpdates(d) {
+  if (checked || !d.update.repo) return; checked = true;
+  fetch('https://api.github.com/repos/' + d.update.repo + '/releases/latest', { headers: { Accept: 'application/vnd.github+json' } })
+    .then(function (r) { if (r.status === 404) throw new Error('No releases yet.'); if (!r.ok) throw new Error('Could not check (' + r.status + ').'); return r.json(); })
+    .then(function (j) { upd.found = j; }).catch(function (e) { upd.err = e.message; })
+    .then(function () { if (lastD) window.render(lastD); });
+}
+var baseRender = window.render;
+window.render = function (d) { lastD = d; baseRender(d); $('list').insertBefore(updateRow(d), $('list').firstChild); checkUpdates(d); };
 $('credits').addEventListener('click', function (e) { e.preventDefault(); send({ cmd: 'go', text: 'orbit://credits' }); });
 </script>
 </body>

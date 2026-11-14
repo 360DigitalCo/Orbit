@@ -27,6 +27,7 @@ mod sites;
 mod store;
 mod ublock;
 mod ubomatch;
+mod updates;
 mod userscripts;
 mod vault;
 
@@ -1353,6 +1354,9 @@ struct App {
     vault_msg: String,
     /// Set once the first tabs are open, so the saved tab list is not overwritten before it is read.
     session_on: bool,
+    /// The update file being downloaded, and where the update stands: "", "downloading", "ready" or an error.
+    update_url: Option<String>,
+    update_state: String,
     /// The person this window belongs to.
     me: store::Profile,
     /// Opened for a new person: the first tab walks through setting up.
@@ -1403,6 +1407,8 @@ impl App {
             vault_out: None,
             vault_msg: String::new(),
             session_on: false,
+            update_url: None,
+            update_state: String::new(),
             me: store::current_profile(),
             setup: false,
             bg_cache: std::cell::RefCell::new(None),
@@ -2203,6 +2209,11 @@ impl App {
                     "arch": std::env::consts::ARCH,
                     "data_dir": store::config_dir().map(|p| p.to_string_lossy().into_owned()).unwrap_or_default(),
                     "download_dir": download_dir().to_string_lossy(),
+                });
+                v["update"] = serde_json::json!({
+                    "repo": updates::repo(),
+                    "asset": updates::asset_name(),
+                    "state": self.update_state,
                 });
             }
             PERF_URL => {
@@ -3365,6 +3376,20 @@ impl App {
                 self.push_state();
                 self.push_pages();
             }
+            "update_get" => {
+                if updates::allowed(&m.text) && self.update_url.is_none() {
+                    self.update_url = Some(m.text.clone());
+                    self.update_state = "downloading".into();
+                    self.navigate(&m.text);
+                    self.push_pages();
+                }
+            }
+            "update_restart" => {
+                if self.update_state == "ready" {
+                    updates::launch();
+                    el.exit();
+                }
+            }
             "vault_lock" => {
                 vault::lock();
                 self.push_pages();
@@ -3715,6 +3740,16 @@ impl ApplicationHandler<UserEvent> for App {
                 self.push_state();
             }
             UserEvent::DownloadDone(url, path, ok) => {
+                if self.update_url.as_deref() == Some(url.as_str()) {
+                    self.update_url = None;
+                    self.update_state = match (ok, path.as_deref()) {
+                        (true, Some(p)) => match updates::install(p) {
+                            Ok(()) => "ready".into(),
+                            Err(e) => e,
+                        },
+                        _ => "The download did not finish.".into(),
+                    };
+                }
                 self.store.finish_download(&url, path.as_deref(), ok);
                 self.push_pages();
                 self.push_state();
@@ -3933,6 +3968,8 @@ impl ApplicationHandler<UserEvent> for App {
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
+    updates::exe_path();
+    updates::cleanup();
     let args: Vec<String> = std::env::args().collect();
     let guest = args.iter().any(|a| a == "--guest");
     let private = guest || args.iter().any(|a| a == "--private");
