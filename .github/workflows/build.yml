@@ -60,6 +60,17 @@ jobs:
           git clone --depth 1 https://github.com/uBlockOrigin/uAssets "$RUNNER_TEMP/lists/uassets"
           python3 -I tools/build_ublock.py --easylist "$RUNNER_TEMP/lists/easylist" --uassets "$RUNNER_TEMP/lists/uassets" --out src/filters/ublock_bundled.txt || python -I tools/build_ublock.py --easylist "$RUNNER_TEMP/lists/easylist" --uassets "$RUNNER_TEMP/lists/uassets" --out src/filters/ublock_bundled.txt
 
+      - name: Fetch the PDF viewer library (pdf.js)
+        # Optional: without it Orbit still builds, and PDFs open the way the system's web engine opens them.
+        continue-on-error: true
+        shell: bash
+        run: |
+          mkdir -p pdfjs-tmp src/games/_pdfjs
+          (cd pdfjs-tmp && npm pack pdfjs-dist@3.11.174 --silent && tar xzf pdfjs-dist-3.11.174.tgz)
+          cp pdfjs-tmp/package/build/pdf.min.js pdfjs-tmp/package/build/pdf.worker.min.js src/games/_pdfjs/
+          cp pdfjs-tmp/package/LICENSE src/games/_pdfjs/LICENSE.txt
+          rm -rf pdfjs-tmp
+
       - name: Build
         shell: bash
         env:
