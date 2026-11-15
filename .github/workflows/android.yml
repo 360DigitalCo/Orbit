@@ -58,7 +58,12 @@ jobs:
           mkdir -p android/app/src/main/assets/games
           cp -r src/games/. android/app/src/main/assets/games/
           rm -rf android/app/src/main/assets/games/_pdfjs
-          cp src/reader.js android/app/src/main/assets/reader.js
+          A=android/app/src/main/assets
+          cp src/reader.js src/devtools.js "$A"/
+          mkdir -p "$A/ext/writing" "$A/ext/traceglyph" "$A/filters"
+          cp src/ext/writing/assist.js "$A/ext/writing/"
+          cp src/ext/traceglyph/wrap.js src/ext/traceglyph/tech-detect.js "$A/ext/traceglyph/"
+          cp src/filters/hide_site.tsv src/filters/cookie_site.tsv src/filters/hide_generic.css "$A/filters/"
 
       - name: Build
         env:
