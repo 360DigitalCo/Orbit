@@ -85,6 +85,8 @@ jobs:
         shell: pwsh
         run: |
           $v = if ($env:GITHUB_REF -like 'refs/tags/v*') { $env:GITHUB_REF_NAME.TrimStart('v') } else { '0.0.0' }
+          # Windows version numbers are digits only: v1.2.3-beta becomes 1.2.3.
+          if ($v -match '^\d+\.\d+\.\d+') { $v = $Matches[0] } else { $v = '0.0.0' }
           $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
           if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress; }
           & $iscc "/DAppVersion=$v" "/DSourceExe=$PWD\target\release\orbit.exe" installer\orbit.iss
