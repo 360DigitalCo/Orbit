@@ -52,6 +52,13 @@ jobs:
             echo "No ANDROID_KEYSTORE_BASE64 secret: the release APK will use the debug key."
           fi
 
+      # The offline games are shared with the desktop app, so they are copied in rather than stored twice.
+      - name: Bundle games
+        run: |
+          mkdir -p android/app/src/main/assets/games
+          cp -r src/games/. android/app/src/main/assets/games/
+          rm -rf android/app/src/main/assets/games/_pdfjs
+
       - name: Build
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
