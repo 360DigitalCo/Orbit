@@ -23,6 +23,19 @@ fn walk(dir: &Path, base: &Path, out: &mut Vec<(String, PathBuf)>) {
 /// An executable without them is far more likely to be flagged by Windows security.
 #[cfg(windows)]
 fn embed_windows_resources() {
+    let ico = Path::new(&env::var("CARGO_MANIFEST_DIR").unwrap_or_default()).join("assets/orbit.ico");
+    println!("cargo:rerun-if-changed=assets/orbit.ico");
+    // If the icon cannot be embedded for any reason, still embed the version information.
+    if ico.exists() && embed_with(Some(ico.to_str().unwrap_or(""))).is_ok() {
+        return;
+    }
+    if let Err(e) = embed_with(None) {
+        println!("cargo:warning=could not embed Windows resources: {e}");
+    }
+}
+
+#[cfg(windows)]
+fn embed_with(icon: Option<&str>) -> std::io::Result<()> {
     let mut res = winresource::WindowsResource::new();
     res.set("ProductName", "Orbit")
         .set("FileDescription", "Orbit web browser")
@@ -48,9 +61,10 @@ fn embed_windows_resources() {
   </application>
 </assembly>"#,
     );
-    if let Err(e) = res.compile() {
-        println!("cargo:warning=could not embed Windows resources: {e}");
+    if let Some(i) = icon {
+        res.set_icon(i);
     }
+    res.compile()
 }
 
 #[cfg(not(windows))]
