@@ -15,6 +15,7 @@ import android.graphics.Color
 import android.graphics.pdf.PdfRenderer
 import android.net.ConnectivityManager
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.Environment
 import android.os.Handler
@@ -102,6 +103,7 @@ class MainActivity : Activity() {
         super.onCreate(b)
         store = Store(this)
         Vault.init(this)
+        Ext.init(this)
         p = pal(this)
         val rnd = SecureRandom()
         val tb = ByteArray(12)
@@ -113,10 +115,13 @@ class MainActivity : Activity() {
         window.navigationBarColor = p.paper
         if (!p.dark) window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
         buildUi()
+        if (Build.VERSION.SDK_INT >= 33) registerReceiver(updDone, android.content.IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE), Context.RECEIVER_EXPORTED)
+        else registerReceiver(updDone, android.content.IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE))
         val launch = intent?.dataString
         if (store.settingBool("restore")) restore()
         if (launch != null) newTab(launch)
         if (tabs.isEmpty()) newTab(home)
+        if (store.settingBool("autoupdate") && BuildInfo.version().isNotEmpty() && !BuildInfo.version().endsWith("-dev") && System.currentTimeMillis() - store.updChecked() > 86400000L) { store.updMark(); main.postDelayed({ checkUpdate(false) }, 4000) }
     }
 
     private fun readLines(name: String): List<String> =
@@ -253,6 +258,104 @@ class MainActivity : Activity() {
         select(tabs.size - 1)
     }
 
+    /** Runs the page add-ons the person has switched on. */
+    private fun addOns(v: WebView, url: String) {
+        if (!url.startsWith("http") || url.contains(GAMES_HOST)) return
+        val host = hostOf(url)
+        val mode = "window.__orbitScheme='${if (p.dark) "dark" else "light"}';"
+        if (store.settingBool("cosmetic") || store.settingBool("block")) {
+            val g = if (store.settingBool("block") && Ext.has(this, "filters/hide_generic.css")) "https://$GAMES_HOST/_filters/hide_generic.css" else null
+            Ext.cosmetic(host, store.settingBool("block"), store.settingBool("cosmetic"), g)?.let { v.evaluateJavascript(it, null) }
+        }
+        if (store.settingBool("darkpages")) {
+            val r = Ext.text(this, "reader.js")
+            if (r.isNotEmpty()) v.evaluateJavascript(r.replace("__DARK__", "true"), null)
+        }
+        if (store.settingBool("writing")) {
+            val w = Ext.text(this, "ext/writing/assist.js")
+            if (w.isNotEmpty()) v.evaluateJavascript(mode + w, null)
+        }
+        if (store.settingBool("traceglyph")) {
+            val g = Ext.traceglyph(this, token)
+            if (g.isNotEmpty()) v.evaluateJavascript(g, null)
+        }
+    }
+
+    private fun devTools() {
+        val t = curTab() ?: return
+        if (!t.hasWeb || t.internal) return
+        val js = Ext.text(this, "devtools.js")
+        if (js.isEmpty()) { toast("Developer tools are not bundled in this build"); return }
+        t.web.evaluateJavascript(js + ";window.dispatchEvent(new CustomEvent('orbit-devtools',{detail:'console'}));", null)
+    }
+
+    // ------------------------------------------------------------------ split view
+
+    private var split: Tab? = null
+
+    /** Puts the current tab in the holder, and the split tab under it when there is one. */
+    private fun placeWebs() {
+        for (i in 0 until holder.childCount) (holder.getChildAt(i) as? ViewGroup)?.removeAllViews()
+        holder.removeAllViews()
+        val t = curTab() ?: return
+        val sp = split
+        if (sp == null || sp === t || !sp.hasWeb) {
+            if (t.hasWeb) { (t.web.parent as? ViewGroup)?.removeView(t.web); holder.addView(t.web, FrameLayout.LayoutParams(-1, -1)) }
+            return
+        }
+        val col = LinearLayout(this)
+        col.orientation = LinearLayout.VERTICAL
+        val top = FrameLayout(this)
+        if (t.hasWeb) { (t.web.parent as? ViewGroup)?.removeView(t.web); top.addView(t.web, FrameLayout.LayoutParams(-1, -1)) }
+        col.addView(top, LinearLayout.LayoutParams(-1, 0, 1f))
+        val strip = LinearLayout(this)
+        strip.orientation = LinearLayout.HORIZONTAL
+        strip.gravity = Gravity.CENTER_VERTICAL
+        strip.setBackgroundColor(p.strip)
+        strip.setPadding(dp(this, 14), 0, dp(this, 4), 0)
+        val lab = TextView(this)
+        lab.text = "Split view  ·  " + sp.title.ifEmpty { "New tab" }
+        lab.textSize = 13f
+        lab.setTextColor(p.ink)
+        lab.maxLines = 1
+        lab.ellipsize = android.text.TextUtils.TruncateAt.END
+        strip.addView(lab, LinearLayout.LayoutParams(0, -2, 1f))
+        val sw = TextView(this)
+        sw.text = "Swap"
+        sw.textSize = 13f
+        sw.setTextColor(p.accent)
+        sw.typeface = android.graphics.Typeface.DEFAULT_BOLD
+        sw.setPadding(dp(this, 12), dp(this, 10), dp(this, 12), dp(this, 10))
+        sw.setOnClickListener { val a = tabs.indexOf(sp); split = t; select(a) }
+        strip.addView(sw)
+        val x = IconView(this, "close", p.soft)
+        x.setOnClickListener { closeSplit() }
+        strip.addView(x, LinearLayout.LayoutParams(dp(this, 40), dp(this, 40)))
+        col.addView(strip, LinearLayout.LayoutParams(-1, dp(this, 40)))
+        val bottom = FrameLayout(this)
+        (sp.web.parent as? ViewGroup)?.removeView(sp.web)
+        bottom.addView(sp.web, FrameLayout.LayoutParams(-1, -1))
+        col.addView(bottom, LinearLayout.LayoutParams(-1, 0, 1f))
+        holder.addView(col, FrameLayout.LayoutParams(-1, -1))
+    }
+
+    private fun openSplit(url: String) {
+        val t = Tab()
+        tabs.add(t)
+        split = t
+        t.pending = null
+        openUrl(t, url)
+        placeWebs()
+        refreshBar()
+    }
+
+    private fun closeSplit() {
+        val sp = split ?: return
+        split = null
+        closeTab(tabs.indexOf(sp))
+        placeWebs()
+    }
+
     private fun capture(t: Tab?) {
         try {
             if (t == null || !t.hasWeb || t.web.width < 10 || t.web.parent == null) return
@@ -268,13 +371,13 @@ class MainActivity : Activity() {
         capture(curTab())
         cur = i
         val t = tabs[i]
-        holder.removeAllViews()
         val pend = t.pending
         if (pend != null) {
             t.pending = null
             openUrl(t, pend)
         }
-        if (t.hasWeb && t.web.parent == null) { holder.removeAllViews(); holder.addView(t.web, FrameLayout.LayoutParams(-1, -1)) }
+        if (split === t) split = null
+        placeWebs()
         closeFind()
         refreshBar()
         saveSession()
@@ -283,6 +386,7 @@ class MainActivity : Activity() {
     private fun closeTab(i: Int) {
         if (i !in tabs.indices) return
         val t = tabs.removeAt(i)
+        if (split === t) split = null
         destroyWeb(t)
         if (tabs.isEmpty()) { newTab(home); return }
         if (i == cur || cur >= tabs.size) select(minOf(i, tabs.size - 1)) else { if (i < cur) cur--; refreshBar() }
@@ -367,14 +471,14 @@ class MainActivity : Activity() {
 
     private val internalNames = setOf(
         "newtab", "bookmarks", "history", "downloads", "settings", "passwords", "autofill",
-        "permissions", "version", "viewsource", "pdf", "error", "notes"
+        "permissions", "version", "viewsource", "pdf", "error", "notes", "music", "traceglyph"
     )
 
     private fun titleOf(kind: String): String = when (kind) {
         "newtab" -> "New tab"; "bookmarks" -> "Bookmarks"; "history" -> "History"; "downloads" -> "Downloads"
         "settings" -> "Settings"; "passwords" -> "Passwords"; "autofill" -> "Autofill"
         "permissions" -> "Site permissions"; "version" -> "About Orbit"; "viewsource" -> "Page source"
-        "notes" -> "Notes"; "pdf" -> "PDF"; "error" -> "Can't reach this page"; else -> "Orbit"
+        "notes" -> "Notes"; "music" -> "Music"; "traceglyph" -> "TraceGlyph"; "pdf" -> "PDF"; "error" -> "Can't reach this page"; else -> "Orbit"
     }
 
     /** Shows one of Orbit's own pages in this tab. `shownUrl` keeps a failed address for Retry. */
@@ -400,14 +504,14 @@ class MainActivity : Activity() {
     /** Makes sure the tab has the right kind of web view (Orbit page or web page). */
     private fun swapWeb(t: Tab, internal: Boolean) {
         if (t.hasWeb && t.internal == internal) {
-            if (t === curTab() && t.web.parent == null) { holder.removeAllViews(); holder.addView(t.web, FrameLayout.LayoutParams(-1, -1)) }
+            if ((t === curTab() || t === split) && t.web.parent == null) placeWebs()
             return
         }
         destroyWeb(t)
         t.internal = internal
         t.web = makeWeb(t, internal)
         t.hasWeb = true
-        if (t === curTab()) { holder.removeAllViews(); holder.addView(t.web, FrameLayout.LayoutParams(-1, -1)) }
+        if (t === curTab() || t === split) placeWebs()
     }
 
     private fun tabOf(v: WebView?): Tab? = tabs.firstOrNull { it.hasWeb && it.web === v }
@@ -473,6 +577,11 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun filterAsset(name: String): WebResourceResponse? {
+        if (name.contains("..") || name.contains('/')) return notFound()
+        return try { WebResourceResponse("text/css", "utf-8", assets.open("filters/$name")) } catch (e: Exception) { notFound() }
+    }
+
     private fun notFound(): WebResourceResponse {
         val r = WebResourceResponse("text/plain", "utf-8", ByteArrayInputStream("Not found".toByteArray()))
         r.setStatusCodeAndReasonPhrase(404, "Not Found")
@@ -532,6 +641,8 @@ class MainActivity : Activity() {
             val u = r.url
             if (u.scheme == "file" && (u.path ?: "").startsWith("/android_asset/")) return null
             if (u.scheme == "data" || u.scheme == "blob") return null
+            // Only the Music page streams from the network (Audius and the radio directory); every other Orbit page stays offline.
+            if (t.kind == "music" && u.scheme == "https") return null
             return empty("text/plain") // Orbit's own pages never touch the network
         }
 
@@ -546,7 +657,11 @@ class MainActivity : Activity() {
     private fun webClient(t: Tab) = object : WebViewClient() {
         override fun shouldInterceptRequest(v: WebView, r: WebResourceRequest): WebResourceResponse? {
             val host = r.url.host
-            if (host == GAMES_HOST) return gameAsset(r.url.path ?: "/")
+            if (host == GAMES_HOST) {
+                val path = r.url.path ?: "/"
+                if (path.startsWith("/_filters/")) return filterAsset(path.removePrefix("/_filters/"))
+                return gameAsset(path)
+            }
             return if (isBlocked(host)) empty("text/plain") else null
         }
 
@@ -578,6 +693,7 @@ class MainActivity : Activity() {
             t.progress = 100
             if (!t.priv && url.startsWith("http") && !url.contains(GAMES_HOST)) store.historyAdd(t.title, url)
             if (injectJs.isNotEmpty()) v.evaluateJavascript(injectJs, null)
+            addOns(v, url)
             if (t === curTab()) refreshBar()
             main.post { refreshInternalPages("history") }
         }
@@ -706,6 +822,7 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        try { unregisterReceiver(updDone) } catch (e: Exception) {}
         tabs.forEach { destroyWeb(it) }
         super.onDestroy()
     }
@@ -792,7 +909,7 @@ class MainActivity : Activity() {
                 top.orientation = LinearLayout.HORIZONTAL
                 top.gravity = Gravity.CENTER_VERTICAL
                 val tt = TextView(a)
-                tt.text = (if (t.priv) "Private · " else "") + (if (t.pinned) "• " else "") + t.title.ifEmpty { t.url }
+                tt.text = (if (t.group.isNotEmpty()) "[" + t.group + "] " else "") + (if (t.priv) "Private · " else "") + (if (t.pinned) "• " else "") + t.title.ifEmpty { t.url }
                 tt.maxLines = 2
                 tt.ellipsize = android.text.TextUtils.TruncateAt.END
                 tt.textSize = 14.5f
@@ -831,6 +948,12 @@ class MainActivity : Activity() {
                 card.setOnLongClickListener {
                     val rows = ArrayList<Row>()
                     rows.add(Row(if (t.pinned) "Unpin tab" else "Pin tab") { togglePin(t); rebuild() })
+                    rows.add(Row(if (t.group.isEmpty()) "Add to group" else "Group: " + t.group, sub = if (t.group.isEmpty()) null else "Tap to rename") {
+                        Dlg.prompt(a, "Tab group", "Name the group. Leave it empty to remove this tab from it.", t.group) { name ->
+                            if (name != null) { t.group = name.trim().take(24); saveSession(); rebuild() }
+                        }
+                    })
+                    if (!t.priv) rows.add(Row("Open in split view") { d.dismiss(); val u = t.pending ?: realUrl(t.url); if (split == null && t !== curTab()) { split = t; placeWebs() } else openSplit(if (t.internal) t.url else u) })
                     rows.add(Row("Duplicate") { val u = t.pending ?: realUrl(t.url); d.dismiss(); newTab(if (t.internal) t.url else u) })
                     rows.add(Row("Close other tabs", danger = true) {
                         tabs.filter { it !== t && !it.pinned }.forEach { destroyWeb(it) }
@@ -906,7 +1029,11 @@ class MainActivity : Activity() {
             rows.add(Row("Desktop site", value = if (t.desktop) "On" else "Off", icon = "desk") { t.desktop = !t.desktop; applyWebSettings(t); t.web.reload() })
             rows.add(Row("Print or save as PDF", icon = "print") { printPage() })
             rows.add(Row("View page source", icon = "code") { viewSource(t.url) })
+            rows.add(Row("Developer tools", icon = "code") { devTools() })
         }
+        rows.add(Row(if (split == null) "Split view" else "Close split view", icon = "tab") { if (split == null) openSplit(home) else closeSplit() })
+        rows.add(Row("Music", icon = "note") { openInternalTab("orbit://music") })
+        rows.add(Row("TraceGlyph", sub = "Experimental", icon = "find") { openInternalTab("orbit://traceglyph") })
         rows.add(Row("Passwords", icon = "key") { openInternalTab("orbit://passwords") })
         rows.add(Row("Autofill", icon = "pin") { openInternalTab("orbit://autofill") })
         rows.add(Row("Site permissions", icon = "shield") { openInternalTab("orbit://permissions") })
@@ -920,6 +1047,44 @@ class MainActivity : Activity() {
         val i = tabs.indexOfFirst { it.internal && it.url == url }
         if (i >= 0) { select(i); return }
         newTab(url)
+    }
+
+    private var updMsg = ""
+    private var updId = -1L
+
+    private fun checkUpdate(manual: Boolean) {
+        if (manual) { updMsg = "Checking\u2026"; refreshInternalPages("version") }
+        Updater.check(BuildInfo.version()) { f, m ->
+            if (manual) { updMsg = m; refreshInternalPages("version") }
+            if (f != null) Dlg.confirm(this, "Orbit ${f.version} is available", "Download it now? You will then be asked to install it over this version.", "Download", "Later") { ok -> if (ok) downloadUpdate(f.url) }
+        }
+    }
+
+    private fun downloadUpdate(url: String) {
+        try {
+            val r = DownloadManager.Request(Uri.parse(url))
+            r.setMimeType("application/vnd.android.package-archive")
+            r.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+            r.setDestinationInExternalFilesDir(this, Environment.DIRECTORY_DOWNLOADS, "orbit-update.apk")
+            updId = (getSystemService(DOWNLOAD_SERVICE) as DownloadManager).enqueue(r)
+            updMsg = "Downloading the update\u2026"; refreshInternalPages("version")
+            toast("Downloading the update")
+        } catch (e: Exception) { toast("Could not start the download") }
+    }
+
+    private val updDone = object : android.content.BroadcastReceiver() {
+        override fun onReceive(c: Context, i: Intent) {
+            val id = i.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1)
+            if (id != updId || id < 0) return
+            val dm = getSystemService(DOWNLOAD_SERVICE) as DownloadManager
+            val uri = dm.getUriForDownloadedFile(id) ?: run { toast("The update did not download"); return }
+            if (Build.VERSION.SDK_INT >= 26 && !packageManager.canRequestPackageInstalls()) {
+                toast("Allow Orbit to install apps, then tap Check for updates again")
+                startActivity(Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")))
+                return
+            }
+            startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK))
+        }
     }
 
     private fun toast(s: String) = Toast.makeText(this, s, Toast.LENGTH_SHORT).show()
@@ -1181,7 +1346,7 @@ class MainActivity : Activity() {
             val u = t.pending ?: if (t.internal && t.kind != "error") "orbit://${t.kind}" else t.url
             if (u.isEmpty()) continue
             if (i == cur) idx = a.length()
-            a.put(JSONObject().put("url", u).put("title", t.title).put("pinned", t.pinned).put("desktop", t.desktop))
+            a.put(JSONObject().put("url", u).put("title", t.title).put("pinned", t.pinned).put("desktop", t.desktop).put("group", t.group))
         }
         store.sessionSave(a, idx)
     }
@@ -1196,6 +1361,7 @@ class MainActivity : Activity() {
             t.title = o.optString("title")
             t.pinned = o.optBoolean("pinned")
             t.desktop = o.optBoolean("desktop")
+            t.group = o.optString("group")
             tabs.add(t)
         }
         if (tabs.isNotEmpty()) select(store.sessionCur().coerceIn(0, tabs.size - 1))
@@ -1219,6 +1385,13 @@ class MainActivity : Activity() {
                 o.put("games", gamesBundled)
             }
             "notes" -> o.put("notes", store.notes())
+            "music" -> {}
+            "traceglyph" -> {
+                o.put("on", store.settingBool("traceglyph"))
+                val rows = JSONArray()
+                for (x in tabs) { val tr = x.trace ?: continue; if (x.priv) continue; rows.put(JSONObject(tr.toString()).put("title", x.title)) }
+                o.put("trace", rows)
+            }
             "bookmarks" -> o.put("items", store.bookmarks())
             "history" -> o.put("items", store.history())
             "downloads" -> o.put("items", store.downloads())
@@ -1226,7 +1399,7 @@ class MainActivity : Activity() {
                 val ac = store.account()
                 o.put("acct", if (ac == null) JSONObject.NULL else JSONObject().put("email", ac.optString("email")).put("synced", ac.optLong("synced")).put("hist", ac.optBoolean("hist")))
                 o.put("acctMsg", acctMsg) }
-            "version" -> o.put("version", BuildInfo.version())
+            "version" -> { o.put("version", BuildInfo.version()); o.put("updMsg", updMsg) }
             "passwords" -> {
                 o.put("status", Vault.status()); o.put("logins", Vault.logins()); o.put("msg", vaultMsg)
             }
@@ -1288,6 +1461,7 @@ class MainActivity : Activity() {
             "dl_clear" -> { store.downloadsClear(); pushData(t) }
             "set" -> applySetting(o.optString("key"), o.opt("value"), t)
             "clear_data" -> clearData(o.optString("what"), t)
+            "update_check" -> checkUpdate(true)
             "note_save" -> { store.noteSave(o.optLong("id"), o.optString("text")); pushData(t) }
             "note_del" -> { store.noteRemove(o.optLong("id")); pushData(t) }
             "acct_signin" -> {
@@ -1365,7 +1539,7 @@ class MainActivity : Activity() {
                 if ((s.startsWith("https://") || s.startsWith("http://")) && s.contains("%s") && s.length < 500) store.setSetting("search", s)
                 else if (s.isEmpty()) store.setSetting("search", store.defaultSearch)
             }
-            "block", "restore", "desktop" -> if (v is Boolean) store.setSetting(key, v)
+            "block", "restore", "desktop", "cosmetic", "darkpages", "writing", "traceglyph", "autoupdate" -> if (v is Boolean) store.setSetting(key, v)
             "zoom" -> {
                 val z = (v as? Number)?.toInt() ?: 100
                 store.setSetting("zoom", z.coerceIn(50, 200))
@@ -1398,6 +1572,20 @@ class MainActivity : Activity() {
         val t = tabOf(v)
         if (host.isEmpty() || t == null) { fin("null"); return }
         val c = o.optString("c")
+        if (c == "tg") {
+            fin("1")
+            if (!store.settingBool("traceglyph")) return
+            val d = o.optJSONObject("d") ?: return
+            val e = t.trace ?: JSONObject().put("tech", JSONArray()).put("globals", 0)
+            e.put("url", t.url)
+            when (d.optString("type")) {
+                "__FPG_TECH__" -> d.optJSONArray("payload")?.let { e.put("tech", it) }
+                "__FPG_GLOBALS__" -> e.put("globals", d.optJSONArray("payload")?.length() ?: 0)
+            }
+            t.trace = e
+            main.post { refreshInternalPages("traceglyph") }
+            return
+        }
         if (c == "save") {
             fin("1")
             if (t.priv) return

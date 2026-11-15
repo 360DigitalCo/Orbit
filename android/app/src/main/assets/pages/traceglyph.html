@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TraceGlyph</title>
+<link rel="stylesheet" href="common.css">
+
+</head><body>
+<div class="wrap" id="root"></div>
+<script src="common.js"></script>
+<script>
+
+window.render = function (d) {
+  var r = $('root'); r.textContent = '';
+  r.appendChild(head('<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>', 'TraceGlyph'));
+  r.appendChild(el('p', 'st', 'Experimental. Lists the technologies Orbit finds on the pages you have open, about a second and a half after each loads.'));
+  if (!d.on) {
+    var c0 = el('div', 'card pad'); r.appendChild(c0);
+    c0.appendChild(el('p', '', 'TraceGlyph is switched off.'));
+    var b0 = el('div', 'bar'), g = el('button', 'btn pri', 'Open settings'); g.addEventListener('click', function () { send({ cmd: 'open', url: 'orbit://settings' }); }); b0.appendChild(g); c0.appendChild(b0); return;
+  }
+  var rows = d.trace || [];
+  if (!rows.length) { var e = el('div', 'card'); e.appendChild(el('div', 'empty', 'Nothing yet. Open or reload a site in another tab.')); r.appendChild(e); return; }
+  rows.forEach(function (t) {
+    var card = el('div', 'card'); card.style.marginBottom = '12px'; r.appendChild(card);
+    var row = el('div', 'row'); var rt = el('div', 'rt'); rt.appendChild(el('b', '', t.title || t.url)); rt.appendChild(el('span', '', host(t.url) + '  ·  ' + t.globals + ' non-standard globals')); row.appendChild(rt); card.appendChild(row);
+    var box = el('div', 'pad'), cats = {};
+    (t.tech || []).forEach(function (x) { (cats[x.cat] = cats[x.cat] || []).push(x); });
+    var names = Object.keys(cats).sort();
+    if (!names.length) box.appendChild(el('p', 'st', 'No known technologies detected.'));
+    names.forEach(function (c) {
+      box.appendChild(el('div', 'sub', c)); var w = el('div'); w.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;margin:0 8px';
+      cats[c].forEach(function (x) { var s = el('span', 'pill', x.name + (x.ver ? ' ' + x.ver : '')); w.appendChild(s); }); box.appendChild(w);
+    });
+    card.appendChild(box);
+  });
+  r.appendChild(el('p', 'note', 'TraceGlyph by mthcht (github.com/mthcht/traceglyph). Page scripts can fake these reports, so treat the list as a hint, not proof.'));
+};
+
+</script>
+</body></html>

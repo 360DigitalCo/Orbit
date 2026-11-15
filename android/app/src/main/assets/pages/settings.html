@@ -53,6 +53,18 @@ window.render = function (d) {
   c2.appendChild(row('Restore tabs on start', 'Open the tabs you had when you left.', sw(S.restore, function (v) { send({ cmd: 'set', key: 'restore', value: v }); })));
   c2.appendChild(row('Desktop site by default', 'Ask sites for their desktop version in new tabs.', sw(S.desktop, function (v) { send({ cmd: 'set', key: 'desktop', value: v }); })));
 
+  r.appendChild(el('div', 'sub', 'Pages'));
+  var c6 = el('div', 'card'); r.appendChild(c6);
+  c6.appendChild(row('Hide ads and cookie banners', 'Removes page elements that known filter lists mark as ads or consent pop-ups.', sw(S.cosmetic, function (v) { send({ cmd: 'set', key: 'cosmetic', value: v }); })));
+  c6.appendChild(row('Dark web pages', 'Darkens light pages. It can look odd on some sites.', sw(S.darkpages, function (v) { send({ cmd: 'set', key: 'darkpages', value: v }); })));
+  r.appendChild(el('div', 'sub', 'Experimental'));
+  var c7 = el('div', 'card'); r.appendChild(c7);
+  c7.appendChild(row('Writing assistant', 'Spelling and grammar hints in text boxes. Runs on the page; nothing you type is sent anywhere.', sw(S.writing, function (v) { send({ cmd: 'set', key: 'writing', value: v }); })));
+  c7.appendChild(row('TraceGlyph', 'Detects the technologies a site uses. See them under More.', sw(S.traceglyph, function (v) { send({ cmd: 'set', key: 'traceglyph', value: v }); })));
+  r.appendChild(el('div', 'sub', 'Updates'));
+  var c8 = el('div', 'card'); r.appendChild(c8);
+  c8.appendChild(row('Check for updates automatically', 'Once a day Orbit asks its own GitHub releases whether a newer version exists. Nothing else is sent.', sw(S.autoupdate, function (v) { send({ cmd: 'set', key: 'autoupdate', value: v }); })));
+
   r.appendChild(el('div', 'sub', 'Page text size'));
   var c3 = el('div', 'card pad'); r.appendChild(c3);
   var lab = el('b', '', S.zoom + '%'); c3.appendChild(lab);
@@ -75,7 +87,7 @@ window.render = function (d) {
 
   r.appendChild(el('div', 'sub', 'More'));
   var c5 = el('div', 'card'); r.appendChild(c5);
-  [['Notes', 'orbit://notes'], ['Passwords', 'orbit://passwords'], ['Autofill (addresses and cards)', 'orbit://autofill'], ['Site permissions', 'orbit://permissions'], ['About Orbit', 'orbit://version']].forEach(function (x) {
+  [['Notes', 'orbit://notes'], ['Music', 'orbit://music'], ['TraceGlyph', 'orbit://traceglyph'], ['Passwords', 'orbit://passwords'], ['Autofill (addresses and cards)', 'orbit://autofill'], ['Site permissions', 'orbit://permissions'], ['About Orbit', 'orbit://version']].forEach(function (x) {
     var rw = row(x[0], '', null); rw.classList.add('tap'); rw.addEventListener('click', function () { send({ cmd: 'open', url: x[1] }); }); c5.appendChild(rw);
   });
 };

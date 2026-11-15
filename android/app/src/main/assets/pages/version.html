@@ -16,7 +16,9 @@ window.render = function (d) {
   c.appendChild(el('p', '', 'Orbit for Android' + (d.version ? ' ' + d.version : '')));
   c.appendChild(el('p', 'st', 'By 360Digital, Co. Licensed AGPL-3.0-only. No telemetry, no sponsored content, no built-in assistant.'));
   c.appendChild(el('p', 'st', 'Pages are drawn by Android System WebView. Ad and tracker blocking uses a built-in host list. PDF pages are drawn with Android’s own PDF renderer.'));
-  var b = el('div', 'bar'), a = el('button', 'btn', 'Releases and source'); a.addEventListener('click', function () { send({ cmd: 'open', url: 'https://github.com/360DigitalCo/Orbit/releases' }); }); b.appendChild(a); c.appendChild(b);
+  var b = el('div', 'bar'), u = el('button', 'btn pri', 'Check for updates'); u.addEventListener('click', function () { send({ cmd: 'update_check' }); }); b.appendChild(u);
+  var a = el('button', 'btn', 'Releases and source'); a.addEventListener('click', function () { send({ cmd: 'open', url: 'https://github.com/360DigitalCo/Orbit/releases' }); }); b.appendChild(a); c.appendChild(b);
+  if (d.updMsg) c.appendChild(el('p', 'st', d.updMsg));
 };
 
 </script>

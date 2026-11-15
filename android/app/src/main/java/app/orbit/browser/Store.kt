@@ -25,6 +25,9 @@ class Store(ctx: Context) {
             "restore" -> true
             "desktop" -> false
             "zoom" -> 100
+            "cosmetic" -> true
+            "autoupdate" -> true
+            "darkpages", "writing", "traceglyph" -> false
             else -> null
         }
     }
@@ -41,7 +44,7 @@ class Store(ctx: Context) {
 
     fun settingsJson(): JSONObject {
         val o = JSONObject()
-        for (k in listOf("search", "block", "restore", "desktop", "zoom")) o.put(k, setting(k))
+        for (k in listOf("search", "block", "restore", "desktop", "zoom", "cosmetic", "darkpages", "writing", "traceglyph", "autoupdate")) o.put(k, setting(k))
         return o
     }
 
@@ -55,6 +58,9 @@ class Store(ctx: Context) {
     fun account(): JSONObject? = try { JSONObject(sp.getString("acct", "") ?: "") } catch (e: Exception) { null }
     fun accountSave(o: JSONObject) { put("acct", o) }
     fun accountClear() { sp.edit().remove("acct").apply() }
+
+    fun updChecked(): Long = sp.getLong("upd_t", 0L)
+    fun updMark() { sp.edit().putLong("upd_t", System.currentTimeMillis()).apply() }
 
     // ---- notes ----
     fun notes(): JSONArray = arr("notes")

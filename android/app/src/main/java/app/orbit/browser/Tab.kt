@@ -22,6 +22,10 @@ class Tab {
     var pinned = false
     /** A private tab: Orbit keeps no history, saved passwords or session entry for it. */
     var priv = false
+    /** Tab group name, empty when the tab is in none. */
+    var group = ""
+    /** Technologies TraceGlyph found on this page. */
+    var trace: org.json.JSONObject? = null
     var thumb: android.graphics.Bitmap? = null
     var desktop = false
     var progress = 100
