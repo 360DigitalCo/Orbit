@@ -3,6 +3,7 @@ package app.orbit.browser
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.app.Dialog
 import android.app.DownloadManager
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -108,8 +109,8 @@ class MainActivity : Activity() {
         token = Base64.encodeToString(tb, Base64.NO_WRAP or Base64.URL_SAFE)
         blocked = readLines("blocklist.txt").map { it.trim().lowercase() }.filter { it.isNotEmpty() && !it.startsWith("#") }.toSet()
         injectJs = try { assets.open("inject.js").bufferedReader().readText().replace("%TOKEN%", token) } catch (e: Exception) { "" }
-        window.statusBarColor = p.strip
-        window.navigationBarColor = p.strip
+        window.statusBarColor = p.paper
+        window.navigationBarColor = p.paper
         if (!p.dark) window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
         buildUi()
         val launch = intent?.dataString
@@ -144,20 +145,21 @@ class MainActivity : Activity() {
         val bar = LinearLayout(this)
         bar.orientation = LinearLayout.HORIZONTAL
         bar.gravity = Gravity.CENTER_VERTICAL
-        bar.setBackgroundColor(p.strip)
-        bar.setPadding(dp(this, 8), dp(this, 6), dp(this, 4), dp(this, 6))
+        bar.setBackgroundColor(p.paper)
+        bar.elevation = dp(this, 3).toFloat()
+        bar.setPadding(dp(this, 10), dp(this, 8), dp(this, 4), dp(this, 8))
 
         val pill = LinearLayout(this)
         pill.orientation = LinearLayout.HORIZONTAL
         pill.gravity = Gravity.CENTER_VERTICAL
-        pill.background = rounded(p.paper, dp(this, 22).toFloat(), p.line, 1)
+        pill.background = rounded(p.field, dp(this, 26).toFloat())
         lockIcon = IconView(this, "orbit", p.accent)
         lockIcon.setOnClickListener { siteInfo() }
-        pill.addView(lockIcon, LinearLayout.LayoutParams(dp(this, 40), dp(this, 40)))
+        pill.addView(lockIcon, LinearLayout.LayoutParams(dp(this, 44), dp(this, 44)))
         address = EditText(this)
         address.setSingleLine(true)
         address.hint = "Search 360 or type an address"
-        address.textSize = 15f
+        address.textSize = 16f
         address.setTextColor(p.ink)
         address.setHintTextColor(p.faint)
         address.background = null
@@ -170,8 +172,8 @@ class MainActivity : Activity() {
                 load(address.text.toString()); hideKeys(); true
             } else false
         }
-        pill.addView(address, LinearLayout.LayoutParams(0, dp(this, 40), 1f))
-        bar.addView(pill, LinearLayout.LayoutParams(0, dp(this, 42), 1f))
+        pill.addView(address, LinearLayout.LayoutParams(0, dp(this, 48), 1f))
+        bar.addView(pill, LinearLayout.LayoutParams(0, dp(this, 48), 1f))
 
         tabIcon = IconView(this, "tabs", p.ink)
         tabIcon.label = "1"
@@ -242,16 +244,28 @@ class MainActivity : Activity() {
 
     private fun curTab(): Tab? = tabs.getOrNull(cur)
 
-    private fun newTab(url: String) {
+    private fun newTab(url: String, priv: Boolean = false) {
         val t = Tab()
+        t.priv = priv
         // New tabs go after the pinned ones.
         tabs.add(t)
         t.pending = url
         select(tabs.size - 1)
     }
 
+    private fun capture(t: Tab?) {
+        try {
+            if (t == null || !t.hasWeb || t.web.width < 10 || t.web.parent == null) return
+            val sc = 0.35f
+            val bm = android.graphics.Bitmap.createBitmap((t.web.width * sc).toInt(), (t.web.height * sc).toInt(), android.graphics.Bitmap.Config.RGB_565)
+            val cv = android.graphics.Canvas(bm); cv.scale(sc, sc); t.web.draw(cv)
+            t.thumb = bm
+        } catch (e: Throwable) {}
+    }
+
     private fun select(i: Int) {
         if (i !in tabs.indices) return
+        capture(curTab())
         cur = i
         val t = tabs[i]
         holder.removeAllViews()
@@ -302,6 +316,7 @@ class MainActivity : Activity() {
 
     private fun updateLock(t: Tab) {
         when {
+            t.priv -> lockIcon.set("incog", p.accent)
             t.internal -> lockIcon.set("orbit", p.accent)
             t.url.startsWith("https://") || t.url.startsWith("orbit://games") -> lockIcon.set("lock", p.ink)
             t.url.startsWith("http://") -> lockIcon.set("warn", p.danger)
@@ -352,14 +367,14 @@ class MainActivity : Activity() {
 
     private val internalNames = setOf(
         "newtab", "bookmarks", "history", "downloads", "settings", "passwords", "autofill",
-        "permissions", "version", "viewsource", "pdf", "error"
+        "permissions", "version", "viewsource", "pdf", "error", "notes"
     )
 
     private fun titleOf(kind: String): String = when (kind) {
         "newtab" -> "New tab"; "bookmarks" -> "Bookmarks"; "history" -> "History"; "downloads" -> "Downloads"
         "settings" -> "Settings"; "passwords" -> "Passwords"; "autofill" -> "Autofill"
         "permissions" -> "Site permissions"; "version" -> "About Orbit"; "viewsource" -> "Page source"
-        "pdf" -> "PDF"; "error" -> "Can't reach this page"; else -> "Orbit"
+        "notes" -> "Notes"; "pdf" -> "PDF"; "error" -> "Can't reach this page"; else -> "Orbit"
     }
 
     /** Shows one of Orbit's own pages in this tab. `shownUrl` keeps a failed address for Retry. */
@@ -561,7 +576,7 @@ class MainActivity : Activity() {
             t.url = displayUrl(url)
             t.title = v.title ?: t.url
             t.progress = 100
-            if (url.startsWith("http") && !url.contains(GAMES_HOST)) store.historyAdd(t.title, url)
+            if (!t.priv && url.startsWith("http") && !url.contains(GAMES_HOST)) store.historyAdd(t.title, url)
             if (injectJs.isNotEmpty()) v.evaluateJavascript(injectJs, null)
             if (t === curTab()) refreshBar()
             main.post { refreshInternalPages("history") }
@@ -701,6 +716,7 @@ class MainActivity : Activity() {
 
     private fun showTabs() {
         val a = this
+        capture(curTab())
         val d = android.app.Dialog(a)
         d.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
         val page = LinearLayout(a)
@@ -723,6 +739,14 @@ class MainActivity : Activity() {
         add.setPadding(dp(a, 16), dp(a, 9), dp(a, 16), dp(a, 9))
         add.background = rounded(p.accent, dp(a, 20).toFloat())
         add.setOnClickListener { d.dismiss(); newTab(home) }
+        val pv = TextView(a)
+        pv.text = "Private"
+        pv.textSize = 14f
+        pv.setTextColor(p.accent)
+        pv.typeface = android.graphics.Typeface.DEFAULT_BOLD
+        pv.setPadding(dp(a, 12), dp(a, 9), dp(a, 12), dp(a, 9))
+        pv.setOnClickListener { d.dismiss(); newTab(home, true) }
+        head.addView(pv)
         head.addView(add)
         val all = TextView(a)
         all.text = "Close all"
@@ -763,12 +787,12 @@ class MainActivity : Activity() {
                 val card = LinearLayout(a)
                 card.orientation = LinearLayout.VERTICAL
                 card.setPadding(dp(a, 14), dp(a, 12), dp(a, 8), dp(a, 14))
-                card.background = rounded(p.paper, dp(a, 16).toFloat(), if (i == cur) p.accent else p.line, if (i == cur) dp(a, 2) else 1)
+                card.background = rounded(p.paper, dp(a, 22).toFloat(), if (i == cur) p.accent else 0, if (i == cur) dp(a, 2) else 0)
                 val top = LinearLayout(a)
                 top.orientation = LinearLayout.HORIZONTAL
                 top.gravity = Gravity.CENTER_VERTICAL
                 val tt = TextView(a)
-                tt.text = (if (t.pinned) "• " else "") + t.title.ifEmpty { t.url }
+                tt.text = (if (t.priv) "Private · " else "") + (if (t.pinned) "• " else "") + t.title.ifEmpty { t.url }
                 tt.maxLines = 2
                 tt.ellipsize = android.text.TextUtils.TruncateAt.END
                 tt.textSize = 14.5f
@@ -784,6 +808,16 @@ class MainActivity : Activity() {
                     top.addView(x, LinearLayout.LayoutParams(dp(a, 34), dp(a, 34)))
                 }
                 card.addView(top)
+                val th = t.thumb
+                if (th != null && !t.priv) {
+                    val iv = android.widget.ImageView(a)
+                    iv.setImageBitmap(th)
+                    iv.scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
+                    iv.background = rounded(p.field, dp(a, 10).toFloat())
+                    iv.clipToOutline = true
+                    iv.outlineProvider = object : android.view.ViewOutlineProvider() { override fun getOutline(v: View, o: android.graphics.Outline) { o.setRoundRect(0, 0, v.width, v.height, dp(a, 10).toFloat()) } }
+                    card.addView(iv, LinearLayout.LayoutParams(-1, dp(a, 120)).also { it.topMargin = dp(a, 8) })
+                }
                 val sub = TextView(a)
                 sub.text = hostLine(t)
                 sub.maxLines = 1
@@ -792,6 +826,7 @@ class MainActivity : Activity() {
                 sub.setTextColor(p.faint)
                 card.addView(sub)
                 card.minimumHeight = dp(a, 92)
+                if (t.priv) sub.text = "Not saved"
                 card.setOnClickListener { d.dismiss(); select(tabs.indexOf(t)) }
                 card.setOnLongClickListener {
                     val rows = ArrayList<Row>()
@@ -837,29 +872,47 @@ class MainActivity : Activity() {
     private fun showMenu() {
         val t = curTab() ?: return
         val web = t.hasWeb && !t.internal
-        val rows = ArrayList<Row>()
-        rows.add(Row("New tab") { newTab(home) })
-        rows.add(Row("Bookmarks") { openInternalTab("orbit://bookmarks") })
-        rows.add(Row("History") { openInternalTab("orbit://history") })
-        rows.add(Row("Downloads") { openInternalTab("orbit://downloads") })
-        if (web && t.url.startsWith("http")) {
-            val marked = store.isBookmarked(t.url)
-            rows.add(Row(if (marked) "Remove bookmark" else "Add bookmark") {
-                if (marked) { store.bookmarkRemove(t.url); toast("Bookmark removed") } else { store.bookmarkAdd(t.title, t.url); toast("Bookmarked") }
-                refreshInternalPages("bookmarks"); refreshInternalPages("newtab")
-            })
-            rows.add(Row("Share") { shareUrl(t.url) })
-            rows.add(Row("Find in page") { openFind() })
-            rows.add(Row("Desktop site", value = if (t.desktop) "On" else "Off") { t.desktop = !t.desktop; applyWebSettings(t); t.web.reload() })
-            rows.add(Row("Print") { printPage() })
-            rows.add(Row("View page source") { viewSource(t.url) })
+        val live = web && t.url.startsWith("http")
+        var dlg: Dialog? = null
+        // The quick row, as in Chrome: back, forward, bookmark, reload, share.
+        val quick = LinearLayout(this)
+        quick.orientation = LinearLayout.HORIZONTAL
+        quick.setPadding(dp(this, 8), dp(this, 2), dp(this, 8), dp(this, 8))
+        fun q(kind: String, on: Boolean, fn: () -> Unit) {
+            val v = IconView(this, kind, if (on) p.ink else p.faint)
+            v.background = rounded(if (on) p.field else 0, dp(this, 22).toFloat())
+            if (on) v.setOnClickListener { dlg?.dismiss(); fn() }
+            quick.addView(v, LinearLayout.LayoutParams(0, dp(this, 48), 1f).also { it.setMargins(dp(this, 4), 0, dp(this, 4), 0) })
         }
-        rows.add(Row("Passwords") { openInternalTab("orbit://passwords") })
-        rows.add(Row("Autofill") { openInternalTab("orbit://autofill") })
-        rows.add(Row("Site permissions") { openInternalTab("orbit://permissions") })
-        rows.add(Row("Settings") { openInternalTab("orbit://settings") })
-        rows.add(Row("About Orbit") { openInternalTab("orbit://version") })
-        Dlg.sheet(this, null, rows)
+        val marked = live && store.isBookmarked(t.url)
+        q("back", web && t.web.canGoBack()) { t.web.goBack() }
+        q("fwd", web && t.web.canGoForward()) { t.web.goForward() }
+        q(if (marked) "starfill" else "star", live) {
+            if (marked) { store.bookmarkRemove(t.url); toast("Bookmark removed") } else { store.bookmarkAdd(t.title, t.url); toast("Bookmarked") }
+            refreshInternalPages("bookmarks"); refreshInternalPages("newtab")
+        }
+        q("reload", web) { t.web.reload() }
+        q("share", live) { shareUrl(t.url) }
+        val rows = ArrayList<Row>()
+        rows.add(Row("New tab", icon = "tab") { newTab(home) })
+        rows.add(Row("New private tab", sub = "Nothing is saved in Orbit", icon = "incog") { newTab(home, true) })
+        rows.add(Row("Bookmarks", icon = "book") { openInternalTab("orbit://bookmarks") })
+        rows.add(Row("History", icon = "clock") { openInternalTab("orbit://history") })
+        rows.add(Row("Downloads", icon = "dl") { openInternalTab("orbit://downloads") })
+        rows.add(Row("Notes", icon = "note") { openInternalTab("orbit://notes") })
+        if (live) {
+            rows.add(Row("Find in page", icon = "find") { openFind() })
+            rows.add(Row("Reader mode", icon = "reader") { readerMode() })
+            rows.add(Row("Desktop site", value = if (t.desktop) "On" else "Off", icon = "desk") { t.desktop = !t.desktop; applyWebSettings(t); t.web.reload() })
+            rows.add(Row("Print or save as PDF", icon = "print") { printPage() })
+            rows.add(Row("View page source", icon = "code") { viewSource(t.url) })
+        }
+        rows.add(Row("Passwords", icon = "key") { openInternalTab("orbit://passwords") })
+        rows.add(Row("Autofill", icon = "pin") { openInternalTab("orbit://autofill") })
+        rows.add(Row("Site permissions", icon = "shield") { openInternalTab("orbit://permissions") })
+        rows.add(Row("Settings", icon = "gear") { openInternalTab("orbit://settings") })
+        rows.add(Row("About Orbit", icon = "info") { openInternalTab("orbit://version") })
+        dlg = Dlg.sheet(this, null, rows, quick)
     }
 
     /** Opens an Orbit page, reusing the tab if it is already open. */
@@ -870,6 +923,14 @@ class MainActivity : Activity() {
     }
 
     private fun toast(s: String) = Toast.makeText(this, s, Toast.LENGTH_SHORT).show()
+
+    private fun readerMode() {
+        val t = curTab() ?: return
+        if (!t.hasWeb || t.internal) return
+        val js = try { assets.open("reader.js").bufferedReader().readText().replace("__DARK__", if (p.dark) "true" else "false") } catch (e: Exception) { "" }
+        if (js.isEmpty()) { toast("Reader mode is not bundled in this build"); return }
+        t.web.evaluateJavascript(js + ";window.dispatchEvent(new CustomEvent('orbit-reader'));", null)
+    }
 
     private fun shareUrl(u: String) {
         startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, u) }, "Share link"))
@@ -1116,7 +1177,7 @@ class MainActivity : Activity() {
         val a = JSONArray()
         var idx = 0
         for ((i, t) in tabs.withIndex()) {
-            if (t.kind == "viewsource" || t.kind == "pdf") continue
+            if (t.kind == "viewsource" || t.kind == "pdf" || t.priv) continue
             val u = t.pending ?: if (t.internal && t.kind != "error") "orbit://${t.kind}" else t.url
             if (u.isEmpty()) continue
             if (i == cur) idx = a.length()
@@ -1157,6 +1218,7 @@ class MainActivity : Activity() {
                 o.put("recent", recent)
                 o.put("games", gamesBundled)
             }
+            "notes" -> o.put("notes", store.notes())
             "bookmarks" -> o.put("items", store.bookmarks())
             "history" -> o.put("items", store.history())
             "downloads" -> o.put("items", store.downloads())
@@ -1226,6 +1288,8 @@ class MainActivity : Activity() {
             "dl_clear" -> { store.downloadsClear(); pushData(t) }
             "set" -> applySetting(o.optString("key"), o.opt("value"), t)
             "clear_data" -> clearData(o.optString("what"), t)
+            "note_save" -> { store.noteSave(o.optLong("id"), o.optString("text")); pushData(t) }
+            "note_del" -> { store.noteRemove(o.optLong("id")); pushData(t) }
             "acct_signin" -> {
                 val em = o.optString("email").trim(); val pw = o.optString("pw")
                 if (em.isEmpty() || pw.isEmpty()) return
@@ -1336,6 +1400,7 @@ class MainActivity : Activity() {
         val c = o.optString("c")
         if (c == "save") {
             fin("1")
+            if (t.priv) return
             val user = o.optString("u")
             val pass = o.optString("p")
             main.post { if (t === curTab()) offerSave(host, user, pass) }

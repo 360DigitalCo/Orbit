@@ -20,6 +20,9 @@ class Tab {
     /** Address to load the first time this tab is opened (restored tabs wait until then). */
     var pending: String? = null
     var pinned = false
+    /** A private tab: Orbit keeps no history, saved passwords or session entry for it. */
+    var priv = false
+    var thumb: android.graphics.Bitmap? = null
     var desktop = false
     var progress = 100
     var errKind = ""

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Notes</title>
+<link rel="stylesheet" href="common.css">
+
+<style>#ed{min-height:55vh;margin-top:12px;resize:none;border-radius:20px;padding:16px;line-height:1.5}
+.fab{position:fixed;right:20px;bottom:24px;width:60px;height:60px;border:0;border-radius:20px;background:var(--accent);color:#fff;font-size:32px;line-height:1;box-shadow:0 4px 14px rgba(0,0,0,.28)}.fab:active{filter:brightness(.9)}</style>
+</head><body>
+<div class="wrap" id="root"></div>
+<script src="common.js"></script>
+<script>
+
+var cur = null;
+window.render = function (d) {
+  var r = $('root'); r.textContent = '';
+  if (cur !== null) { editor(r, d); return; }
+  r.appendChild(head('<path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h7"/>', 'Notes'));
+  var list = d.notes || [];
+  var c = el('div', 'card'); r.appendChild(c);
+  if (!list.length) c.appendChild(el('div', 'empty', 'No notes yet. Tap + to write one. Notes stay on this phone.'));
+  list.forEach(function (n) {
+    var row = el('div', 'row tap'); var rt = el('div', 'rt');
+    var first = (n.text || '').split('\n')[0] || 'Empty note';
+    rt.appendChild(el('b', '', first)); rt.appendChild(el('span', '', when(n.t) + '  ·  ' + ((n.text || '').split('\n').slice(1).join(' ').trim() || 'No more text')));
+    row.appendChild(rt); row.addEventListener('click', function () { cur = n; window.render(d); }); c.appendChild(row);
+  });
+  var fab = el('button', 'fab', '+'); fab.setAttribute('aria-label', 'New note'); fab.addEventListener('click', function () { cur = { id: 0, text: '' }; window.render(d); });
+  r.appendChild(fab);
+};
+function editor(r, d) {
+  var t = el('textarea'); t.value = cur.text || ''; t.placeholder = 'Write a note'; t.id = 'ed';
+  r.appendChild(t);
+  var b = el('div', 'bar');
+  var sv = el('button', 'btn pri', 'Save'), cn = el('button', 'btn', 'Back'), dl = el('button', 'btn danger', 'Delete');
+  sv.addEventListener('click', function () { send({ cmd: 'note_save', id: cur.id, text: t.value }); cur = null; });
+  cn.addEventListener('click', function () { cur = null; window.render(d); });
+  dl.addEventListener('click', function () { if (cur.id) send({ cmd: 'note_del', id: cur.id }); cur = null; if (!d.notes.length || !cur) window.render(d); });
+  b.appendChild(sv); b.appendChild(cn); if (cur.id) b.appendChild(dl); r.appendChild(b);
+  setTimeout(function () { t.focus(); }, 80);
+}
+
+</script>
+</body></html>

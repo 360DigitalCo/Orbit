@@ -75,7 +75,7 @@ window.render = function (d) {
 
   r.appendChild(el('div', 'sub', 'More'));
   var c5 = el('div', 'card'); r.appendChild(c5);
-  [['Passwords', 'orbit://passwords'], ['Autofill (addresses and cards)', 'orbit://autofill'], ['Site permissions', 'orbit://permissions'], ['About Orbit', 'orbit://version']].forEach(function (x) {
+  [['Notes', 'orbit://notes'], ['Passwords', 'orbit://passwords'], ['Autofill (addresses and cards)', 'orbit://autofill'], ['Site permissions', 'orbit://permissions'], ['About Orbit', 'orbit://version']].forEach(function (x) {
     var rw = row(x[0], '', null); rw.classList.add('tap'); rw.addEventListener('click', function () { send({ cmd: 'open', url: x[1] }); }); c5.appendChild(rw);
   });
 };

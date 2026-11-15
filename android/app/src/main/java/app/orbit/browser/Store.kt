@@ -56,6 +56,21 @@ class Store(ctx: Context) {
     fun accountSave(o: JSONObject) { put("acct", o) }
     fun accountClear() { sp.edit().remove("acct").apply() }
 
+    // ---- notes ----
+    fun notes(): JSONArray = arr("notes")
+    fun noteSave(id: Long, text: String): Long {
+        val a = arr("notes"); val n = JSONArray(); var nid = id
+        if (nid == 0L) nid = System.currentTimeMillis()
+        n.put(JSONObject().put("id", nid).put("text", text.take(20000)).put("t", System.currentTimeMillis()))
+        for (i in 0 until a.length()) if (a.getJSONObject(i).optLong("id") != nid) n.put(a.get(i))
+        put("notes", n); return nid
+    }
+    fun noteRemove(id: Long) {
+        val a = arr("notes"); val n = JSONArray()
+        for (i in 0 until a.length()) if (a.getJSONObject(i).optLong("id") != id) n.put(a.get(i))
+        put("notes", n)
+    }
+
     // ---- bookmarks ----
     fun bookmarks(): JSONArray = arr("bm")
     fun isBookmarked(url: String): Boolean {

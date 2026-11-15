@@ -23,6 +23,7 @@ class Row(
     val value: String? = null,
     val danger: Boolean = false,
     val keep: Boolean = false,
+    val icon: String? = null,
     val fn: () -> Unit = {}
 )
 
@@ -202,7 +203,9 @@ object Dlg {
             val line = LinearLayout(a)
             line.orientation = LinearLayout.HORIZONTAL
             line.gravity = Gravity.CENTER_VERTICAL
-            line.setPadding(dp(a, 16), dp(a, 11), dp(a, 16), dp(a, 11))
+            line.setPadding(dp(a, 20), dp(a, 13), dp(a, 20), dp(a, 13))
+            line.minimumHeight = dp(a, 52)
+            if (r.icon != null) line.addView(IconView(a, r.icon, if (r.danger) p.danger else p.soft), LinearLayout.LayoutParams(dp(a, 24), dp(a, 24)).also { it.rightMargin = dp(a, 18) })
             val col = LinearLayout(a)
             col.orientation = LinearLayout.VERTICAL
             col.addView(text(a, r.label, 16f, if (r.danger) p.danger else p.ink, false))

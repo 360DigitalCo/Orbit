@@ -63,3 +63,26 @@ input[type=range] { width: 100%; accent-color: var(--accent); margin: 8px 0; }
 .mono { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12.5px; }
 .day { padding: 14px 16px 6px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* ---- Material 3 look: tonal surfaces, big titles, fingertip-sized rows ---- */
+body { font-size: 16px; }
+.wrap { padding: 8px 16px 96px; }
+.head { margin: 12px 4px 8px; } .head svg { display: none; }
+.head h1 { font-size: 30px; font-weight: 600; letter-spacing: -.01em; }
+.card { border: 0; border-radius: 24px; }
+.row { min-height: 64px; padding: 12px 20px; gap: 16px; }
+.row + .row { border-top: 0; box-shadow: inset 0 1px 0 var(--line); }
+.rt span { font-size: 13.5px; margin-top: 1px; }
+.sub { margin: 26px 16px 8px; font-size: 14px; font-weight: 600; letter-spacing: .01em; text-transform: none; color: var(--accent); }
+.note, .st { margin: 10px 16px; line-height: 1.5; }
+.btn { min-height: 44px; padding: 0 22px; border: 0; border-radius: 22px; background: var(--accent-soft); color: var(--accent); font-size: 15px; }
+.btn.pri { background: var(--accent); color: #fff; } .btn.danger { background: rgba(211,58,58,.12); color: var(--danger); }
+.pad { padding: 18px 20px; }
+input[type=text], input[type=search], input[type=url], input[type=password], input:not([type]), select, textarea { min-height: 52px; border: 0; border-bottom: 2px solid var(--line); border-radius: 16px 16px 6px 6px; background: var(--field); }
+input:focus, select:focus, textarea:focus { border-bottom-color: var(--accent); box-shadow: none; }
+.sw { width: 52px; height: 32px; border-radius: 16px; background: transparent; box-shadow: inset 0 0 0 2px var(--faint); }
+.sw::after { top: 8px; left: 8px; width: 16px; height: 16px; border-radius: 8px; background: var(--faint); box-shadow: none; transition: transform .25s cubic-bezier(.3,.9,.3,1), width .2s, height .2s, background-color .2s; }
+.sw[aria-checked="true"] { background: var(--accent); box-shadow: none; }
+.sw[aria-checked="true"]::after { top: 4px; left: 4px; width: 24px; height: 24px; border-radius: 12px; background: #fff; transform: translateX(20px); }
+.av { border-radius: 50%; }
+.x { width: 44px; height: 44px; }
