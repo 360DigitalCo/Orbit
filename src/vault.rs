@@ -284,6 +284,33 @@ pub fn put(host: &str, user: &str, pass: &str) -> bool {
     .unwrap_or(false)
 }
 
+/// The hidden login that holds the key for saved payment cards (see cards.rs). It lives in the
+/// vault so it follows the master password and the account copy; the passwords page never lists it.
+pub const CARD_HOST: &str = "orbit://cards";
+
+/// The key sealing saved cards. None while the vault is locked. Made on first use.
+pub fn card_key() -> Option<[u8; 32]> {
+    let salt = salt_now()?;
+    with(|o| {
+        if let Some(e) = o.entries.iter().find(|e| e.host == CARD_HOST) {
+            let b = B64.decode(&e.pass).ok()?;
+            let k: [u8; 32] = b.try_into().ok()?;
+            return Some(k);
+        }
+        let mut k = [0u8; 32];
+        getrandom::getrandom(&mut k).ok()?;
+        o.entries.push(Entry {
+            host: CARD_HOST.into(),
+            user: "key".into(),
+            pass: B64.encode(k),
+            time: crate::store::now(),
+        });
+        write_out(o, &salt);
+        Some(k)
+    })
+    .flatten()
+}
+
 pub fn remove(host: &str, user: &str) {
     let Some(salt) = salt_now() else { return };
     with(|o| {

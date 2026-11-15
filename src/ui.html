@@ -56,11 +56,12 @@
   /*__THEME_CSS__*/
   * { box-sizing: border-box; }
   html, body {
-    margin: 0; height: 100%; overflow: hidden;
+    margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none;
     background: var(--strip); color: var(--ink);
     font: 13px system-ui, -apple-system, "Segoe UI", sans-serif;
     -webkit-user-select: none; user-select: none; cursor: default;
   }
+  body { position: fixed; inset: 0; width: 100%; }
   #chrome { position: relative; height: 78px; }
   #tabs { height: 36px; display: flex; align-items: flex-end; gap: 0; padding: 0 8px 0 8px; }
   #mark { width: 30px; height: 30px; margin: 0 4px 3px 0; display: flex; align-items: center; justify-content: center; flex: none; color: var(--accent); }
@@ -79,6 +80,9 @@
     border-radius: 10px 10px 0 0; z-index: 1;
   }
   .tab.active::before, .tab.active .flare { content: none; }
+  .tab.pinned { flex: none; width: 40px; min-width: 40px; max-width: 40px; padding: 0; justify-content: center; }
+  .tab.pinned .t { flex: none; font-weight: 700; text-align: center; overflow: visible; }
+  .tab.pinned .x { display: none; }
   .tab .t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .tab.asleep .t { color: var(--ink-faint); font-style: italic; }
   .tab .x { width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; display: flex; align-items: center; justify-content: center; flex: none; }
@@ -234,6 +238,21 @@
   /* media and downloads popovers */
   .pop { display: none; position: fixed; z-index: 20; top: 80px; right: 10px; width: 310px; max-height: calc(100vh - 100px); overflow: auto; padding: 8px; border: 1px solid var(--tab-line); border-radius: 14px; background: var(--paper); box-shadow: var(--shadow); }
   .pop.open { display: block; }
+  .pop.site { width: 340px; padding: 6px 0; border-radius: 12px; }
+  .pop.site .si-head { padding: 12px 16px 10px; }
+  .pop.site .si-head b { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; }
+  .pop.site .si-head b svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+  .pop.site .si-head b.ok svg { color: var(--ok); } .pop.site .si-head b.warn svg { color: var(--danger); }
+  .pop.site .si-head p { margin: 6px 0 0; color: var(--ink-soft); font-size: 12.5px; line-height: 1.45; }
+  .pop.site .si-host { padding: 0 16px 8px; color: var(--ink-faint); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pop.site .si-sep { height: 1px; margin: 4px 0; background: var(--tab-line); }
+  .pop.site .si-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 9px 16px; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; }
+  .pop.site .si-row:hover { background: var(--hover); }
+  .pop.site .si-row svg { width: 16px; height: 16px; flex: none; fill: none; stroke: var(--ink-soft); stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
+  .pop.site .si-row span { flex: 1; min-width: 0; }
+  .pop.site .si-row .go { flex: none; width: 12px; height: 12px; }
+  #sec { cursor: pointer; border-radius: 50%; }
+  #sec:hover { background: var(--hover); }
   .pop h4 { margin: 4px 8px 8px; font-size: 12px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-faint); }
   .pop .item { padding: 8px; border-radius: 10px; }
   .pop .item:hover { background: var(--hover); }
@@ -322,6 +341,9 @@
   .confirm-type-label { display: block; margin-bottom: 6px; text-align: left; font-size: 12px; color: var(--ink-soft); }
   .confirm-required { font-family: ui-monospace, Consolas, monospace; font-weight: 700; color: var(--ink); }
   .confirm-input { width: 100%; height: 34px; padding: 0 12px; border: 2px solid transparent; border-radius: 10px; background: var(--field); color: var(--ink); font: inherit; outline: none; -webkit-user-select: text; user-select: text; cursor: text; }
+  ::selection { background: var(--accent); color: #fff; }
+  * { scrollbar-width: thin; scrollbar-color: var(--ink-faint) transparent; }
+  input[type=checkbox] { accent-color: var(--accent); }
   .confirm-input:focus { border-color: var(--accent); }
   .confirm-input.valid { border-color: #2e9d62; }
   .confirm-hint { min-height: 16px; margin-top: 6px; text-align: left; font-size: 11px; color: var(--ink-faint); }
@@ -548,14 +570,14 @@
       prev = g ? g.id : null;
       if (g && g.collapsed) return;
       var el = document.createElement('div');
-      el.className = 'tab' + (t.active ? ' active' : '') + (t.asleep ? ' asleep' : '') + (g ? ' grouped' : '');
+      el.className = 'tab' + (t.active ? ' active' : '') + (t.asleep ? ' asleep' : '') + (t.pinned ? ' pinned' : '') + (g ? ' grouped' : '');
       if (g) el.style.setProperty('--g', gcolor(g));
       el.dataset.id = t.id;
       if (knownIds && !knownIds[t.id]) el.classList.add('enter');
       if (state.split === t.id) { el.classList.add('split-pair'); el.title = t.title + ' (split view)'; }
       var label = document.createElement('span');
       label.className = 't';
-      label.textContent = t.title;
+      label.textContent = t.pinned ? ((t.title || '').trim().charAt(0).toUpperCase() || '\u2022') : t.title;
       var x = document.createElement('button');
       x.className = 'x'; x.title = 'Close tab';
       x.appendChild(xIcon());
@@ -582,7 +604,7 @@
       strip.appendChild(el);
     });
     var activeTab = strip.querySelector('.tab.active');
-    if (activeTab && !RAIL && activeTab.scrollIntoView) activeTab.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+    if (activeTab && !RAIL) revealTab(activeTab);
     updateSec();
     renderBm();
     knownIds = {};
@@ -686,6 +708,16 @@
     app: 'M8 1.8a6.2 6.2 0 1 0 0 12.4A6.2 6.2 0 0 0 8 1.8zM2 8h12M8 2c2 2 2.6 4 2.6 6S10 12 8 14c-2-2-2.6-4-2.6-6S6 4 8 2z',
     home: 'M2.5 8 8 3l5.5 5M4 7v6h8V7'
   };
+  // Keeps the chosen tab in view by moving only the tab strip. (scrollIntoView also scrolls the
+  // window itself, which is how the toolbar used to end up shifted out of place.)
+  function revealTab(t) {
+    var bar = document.getElementById('tabs'), tr = t.getBoundingClientRect(), br = bar.getBoundingClientRect();
+    if (tr.left < br.left + 40) bar.scrollLeft -= br.left + 40 - tr.left;
+    else if (tr.right > br.right - 44) bar.scrollLeft += tr.right - (br.right - 44);
+  }
+  // The toolbar never scrolls: anything that tries to move it (focus, drag, wheel) is undone.
+  window.addEventListener('scroll', function () { if (window.scrollX || window.scrollY) window.scrollTo(0, 0); }, true);
+  document.addEventListener('scroll', function () { var d = document.scrollingElement; if (d && (d.scrollTop || d.scrollLeft)) { d.scrollTop = 0; d.scrollLeft = 0; } }, true);
   function updateSec() {
     var a = active(), kind = 'app', tip = 'Orbit page';
     if (a) {
@@ -768,7 +800,8 @@
       r.addEventListener('mousedown', function (e) { e.preventDefault(); runPalette(i); });
       palL.appendChild(r);
     });
-    var on = palL.querySelector('.on'); if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest' });
+    var on = palL.querySelector('.on');
+    if (on) { if (on.offsetTop < palL.scrollTop) palL.scrollTop = on.offsetTop; else if (on.offsetTop + on.offsetHeight > palL.scrollTop + palL.clientHeight) palL.scrollTop = on.offsetTop + on.offsetHeight - palL.clientHeight; }
   }
   function openPalette() {
     dropdown.dataset.open = 'false'; ctx.classList.remove('open'); pop.classList.remove('open');
@@ -937,6 +970,32 @@
         ctl.appendChild(go);
         it.appendChild(b); it.appendChild(sub); it.appendChild(ctl); pop.appendChild(it);
       });
+    } else if (popKind === 'site') {
+      var a = active(), url = a ? a.url : '', host = '', kind = 'app';
+      try { host = new URL(url).hostname; } catch (e) {}
+      if (/^https:/.test(url)) kind = 'ok'; else if (/^http:/.test(url)) kind = 'warn';
+      var head = document.createElement('div'); head.className = 'si-head';
+      var hb = document.createElement('b'); hb.className = kind; hb.appendChild(svgPath(SEC_ICONS[kind]));
+      hb.appendChild(document.createTextNode(kind === 'ok' ? 'Connection is secure' : kind === 'warn' ? 'Connection is not secure' : 'This is an Orbit page'));
+      var hp = document.createElement('p');
+      hp.textContent = kind === 'ok' ? 'Your information (for example, passwords or credit card numbers) is private when it is sent to this site.'
+        : kind === 'warn' ? 'Do not enter anything private on this site (for example, passwords or credit cards): it could be read or changed by others.'
+        : 'This page is part of Orbit and does not use the internet.';
+      head.appendChild(hb); head.appendChild(hp); pop.appendChild(head);
+      if (host) { var hh = document.createElement('div'); hh.className = 'si-host'; hh.textContent = host; pop.appendChild(hh); }
+      pop.appendChild(Object.assign(document.createElement('div'), { className: 'si-sep' }));
+      function siRow(icon, label, url2) {
+        var r = document.createElement('button'); r.type = 'button'; r.className = 'si-row';
+        r.appendChild(svgPath(icon)); r.appendChild(Object.assign(document.createElement('span'), { textContent: label }));
+        var g = svgPath('M6 3l5 5-5 5'); g.setAttribute('class', 'go'); r.appendChild(g);
+        r.addEventListener('click', function () { closeAll(); send({ cmd: 'open', text: url2 }); });
+        pop.appendChild(r);
+      }
+      if (kind !== 'app') {
+        siRow('M8 1.8a6.2 6.2 0 1 0 0 12.4A6.2 6.2 0 0 0 8 1.8zM5.5 6.5h.01M10.5 9.5h.01M8 10.5h.01', 'Cookies and site data', 'orbit://privacy');
+        siRow('M2 4.5h12M2 8h12M2 11.5h12M5 3v3M10.5 6.5v3M7 10v3', 'Site settings', 'orbit://permissions');
+      }
+      siRow('M8 1.8a6.2 6.2 0 1 0 0 12.4A6.2 6.2 0 0 0 8 1.8zM8 7v4M8 4.8v.1', 'About Orbit', 'orbit://version');
     } else if (popKind === 'dl') {
       pop.appendChild(Object.assign(document.createElement('h4'), { textContent: 'Downloads' }));
       (state.downloads || []).forEach(function (d) {
@@ -960,6 +1019,14 @@
     popKind = kind;
     if (kind === 'dl') { (state.downloads || []).forEach(function (d) { seenDl = Math.max(seenDl, d.id); }); }
     fillPop();
+    pop.classList.toggle('site', kind === 'site');
+    if (kind === 'site') {
+      // Hangs under the lock like Chrome's site information panel, kept inside the window.
+      var o = document.getElementById('omni').getBoundingClientRect(), w = Math.min(340, window.innerWidth - 16);
+      pop.style.width = w + 'px'; pop.style.right = 'auto';
+      pop.style.left = Math.max(8, Math.min(o.left, window.innerWidth - w - 8)) + 'px';
+      pop.style.top = (o.bottom + 6) + 'px';
+    } else { pop.style.width = ''; pop.style.right = ''; pop.style.left = ''; pop.style.top = ''; }
     pop.classList.add('open');
     hideHover();
     setOverlay(true);
@@ -967,6 +1034,7 @@
   }
   medBtn.addEventListener('click', function () { openPop('media'); });
   dlBtn.addEventListener('click', function () { openPop('dl'); });
+  secEl.addEventListener('click', function () { openPop('site'); });
 
   function openCtx(x, y, items) {
     ctx.textContent = '';
@@ -996,6 +1064,7 @@
     items.push('-');
     items.push({ label: 'New tab', fn: function () { send({ cmd: 'newtab' }); } });
     items.push({ label: 'Reload', fn: function () { send({ cmd: 'tab_reload', id: t.id }); } });
+    items.push({ label: t.pinned ? 'Unpin tab' : 'Pin tab', fn: function () { send({ cmd: 'tab_pin', id: t.id }); } });
     items.push({ label: 'Duplicate', fn: function () { send({ cmd: 'tab_duplicate', id: t.id }); } });
     if (t.media && t.media.on) items.push({ label: t.media.muted ? 'Unmute site' : 'Mute site', fn: function () { send({ cmd: 'media', id: t.id, text: 'mute' }); } });
     items.push({ label: t.id === state.split ? 'Leave split view' : 'Open in split view', fn: function () { send({ cmd: 'tab_split', id: t.id }); } });

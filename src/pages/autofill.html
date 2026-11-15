@@ -60,6 +60,54 @@ function render(d) {
   ad.addEventListener('click', function () { editing = true; render(D); }); b.appendChild(ad); c.appendChild(b);
   r.appendChild(c);
   r.appendChild(el('p', 'st', 'Addresses stay on this computer, are not synced, and a website only receives one after you say yes in Orbit’s own question.'));
+  cardsSection(d);
+}
+var cardForm = false, cardArmed = '';
+function cardsSection(d) {
+  var r = $('root');
+  r.appendChild(el('div', 'sub', 'Payment methods'));
+  var c = el('div', 'card'); c.style.padding = '18px 22px'; r.appendChild(c);
+  if (d.vault === 'off') { c.appendChild(el('p', '', 'Cards are not saved in Guest or private windows.')); return; }
+  if (d.vault === 'none') {
+    c.appendChild(el('p', '', 'Saved cards are sealed with your password vault. Create the vault first.'));
+    var go = el('button', 'btn pri', 'Open Passwords'); go.addEventListener('click', function () { send({ cmd: 'go', text: 'orbit://passwords' }); }); c.appendChild(go); return;
+  }
+  if (d.vault === 'locked') {
+    c.appendChild(el('p', '', 'Unlock your vault to see and use saved cards.'));
+    var pw = el('input', 'txt'); pw.type = 'password'; pw.placeholder = 'Master password'; pw.autocomplete = 'off'; c.appendChild(pw);
+    var b0 = el('div', 'bar'), un = el('button', 'btn pri', 'Unlock'); b0.appendChild(un); c.appendChild(b0);
+    function go2() { if (pw.value) send({ cmd: 'card_unlock', text: pw.value }); }
+    un.addEventListener('click', go2); pw.addEventListener('keydown', function (e) { if (e.key === 'Enter') go2(); });
+    if (d.cardmsg) c.appendChild(el('p', 'st', d.cardmsg));
+    return;
+  }
+  if (cardForm) {
+    var F = [['nick', 'Label (optional, for example Personal)'], ['name', 'Name on card'], ['number', 'Card number'], ['month', 'Expiry month (1-12)'], ['year', 'Expiry year (for example 2029)']], ins = {};
+    F.forEach(function (f) { var i = el('input', 'txt'); i.placeholder = f[1]; i.autocomplete = 'off'; if (f[0] === 'number') i.inputMode = 'numeric'; ins[f[0]] = i; c.appendChild(i); });
+    var b = el('div', 'bar'), sv = el('button', 'btn pri', 'Save card'), cn = el('button', 'btn', 'Cancel');
+    sv.addEventListener('click', function () {
+      var o = {}; F.forEach(function (f) { o[f[0]] = ins[f[0]].value; });
+      cardForm = false; send({ cmd: 'card_save', text: JSON.stringify(o) });
+    });
+    cn.addEventListener('click', function () { cardForm = false; render(D); });
+    b.appendChild(sv); b.appendChild(cn); c.appendChild(b);
+    c.appendChild(el('p', 'st', 'The security code (CVC) is never saved. You type it on the site each time.'));
+    return;
+  }
+  if (!d.cards.length) c.appendChild(el('p', '', 'No saved cards. Add one and Orbit offers to fill it in at checkout.'));
+  d.cards.forEach(function (k) {
+    var row = el('div', 'row'); row.style.cursor = 'default';
+    var rt = el('div', 'rt'); rt.appendChild(el('b', '', k.nick));
+    rt.appendChild(el('span', '', k.brand + ' ending ' + k.last4 + ', expires ' + k.exp + (k.name ? ', ' + k.name : ''))); row.appendChild(rt);
+    row.appendChild(xButton('Delete this card', function () {
+      if (cardArmed === k.nick) { cardArmed = ''; send({ cmd: 'card_del', text: k.nick }); } else { cardArmed = k.nick; setTimeout(function () { cardArmed = ''; }, 3000); }
+    }));
+    c.appendChild(row);
+  });
+  var b2 = el('div', 'bar'), add = el('button', 'btn pri', 'Add a card'); add.disabled = d.cards.length >= 10;
+  add.addEventListener('click', function () { cardForm = true; render(D); }); b2.appendChild(add); c.appendChild(b2);
+  if (d.cardmsg) c.appendChild(el('p', 'st', d.cardmsg));
+  c.appendChild(el('p', 'st', 'Cards stay on this computer, sealed with your vault. A site only receives one after you say yes in Orbit’s own question, and never the security code.'));
 }
 window.render = render;
 

@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PDF</title>
+<!-- Orbit's PDF viewer. Written for Orbit (AGPL-3.0). It draws pages with pdf.js (Mozilla, Apache-2.0),
+     which the build workflow places in /_pdfjs/. See CREDITS.md. -->
+<style>
+:root { color-scheme: dark; --bg: #1b2030; --bar: #121722; --line: #2c3649; --ink: #e8edf7; --soft: #aab4c8; --accent: #6fa3ff; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font: 13px system-ui, -apple-system, "Segoe UI", sans-serif; overscroll-behavior: none; }
+#bar { position: fixed; top: 0; left: 0; right: 0; height: 46px; z-index: 5; display: flex; align-items: center; gap: 8px; padding: 0 14px; background: var(--bar); border-bottom: 1px solid var(--line); }
+#name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+#bar button { min-width: 32px; height: 30px; padding: 0 10px; border: 1px solid var(--line); border-radius: 15px; background: #1b2230; color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
+#bar button:hover { border-color: var(--accent); color: var(--accent); }
+#bar input { width: 46px; height: 30px; padding: 0 6px; text-align: center; border: 1px solid var(--line); border-radius: 15px; background: #0e131c; color: var(--ink); font: inherit; outline: none; }
+#bar input:focus { border-color: var(--accent); }
+#pg, #zl { color: var(--soft); min-width: 44px; text-align: center; }
+#view { position: absolute; top: 46px; left: 0; right: 0; bottom: 0; overflow: auto; padding: 18px 0 40px; scrollbar-width: thin; scrollbar-color: #3a4660 transparent; }
+.page { position: relative; margin: 0 auto 14px; background: #fff; box-shadow: 0 4px 18px rgba(0, 0, 0, 0.5); }
+.page canvas { display: block; width: 100%; height: 100%; }
+#msg { position: absolute; top: 46px; left: 0; right: 0; bottom: 0; display: none; align-items: center; justify-content: center; padding: 30px; text-align: center; color: var(--soft); line-height: 1.6; }
+#msg.on { display: flex; }
+#msg b { display: block; margin-bottom: 6px; color: var(--ink); font-size: 16px; }
+::selection { background: #2f5fb8; }
+</style>
+</head>
+<body>
+<div id="bar">
+  <span id="name">PDF</span>
+  <button id="zo" title="Zoom out (-)">&minus;</button><span id="zl">100%</span><button id="zi" title="Zoom in (+)">+</button>
+  <button id="fit" title="Fit to width">Fit</button>
+  <input id="pn" type="text" inputmode="numeric" value="1" aria-label="Page"><span id="pg">/ 1</span>
+  <button id="dl" title="Save a copy">Save</button>
+</div>
+<div id="view"></div>
+<div id="msg"><div><b id="mh">Opening…</b><span id="mp"></span></div></div>
+<script src="/games/_pdfjs/pdf.min.js"></script>
+<script>
+(function () {
+  var $ = function (i) { return document.getElementById(i); };
+  var src = new URLSearchParams(location.search).get('u') || '';
+  var view = $('view'), pdf = null, pages = [], zoom = 1, fitW = true, bytes = null;
+  var fileName = 'document.pdf';
+  try { var seg = decodeURIComponent(new URL(src).pathname.split('/').pop() || ''); if (seg) fileName = seg; } catch (e) {}
+  $('name').textContent = fileName; document.title = fileName;
+
+  function say(h, p) { $('mh').textContent = h; $('mp').textContent = p || ''; $('msg').classList.add('on'); }
+  function hush() { $('msg').classList.remove('on'); }
+
+  if (!window.pdfjsLib) { say('The PDF viewer is not installed in this build.', 'Download the file instead: ' + src); return; }
+  pdfjsLib.GlobalWorkerOptions.workerSrc = '/games/_pdfjs/pdf.worker.min.js';
+  say('Opening…', fileName);
+
+  fetch('/pdfproxy?u=' + encodeURIComponent(src)).then(function (r) {
+    if (!r.ok) return r.text().then(function (t) { throw new Error(t || ('HTTP ' + r.status)); });
+    return r.arrayBuffer();
+  }).then(function (buf) {
+    bytes = buf;
+    return pdfjsLib.getDocument({ data: new Uint8Array(buf.slice(0)) }).promise;
+  }).then(function (doc) {
+    pdf = doc; hush(); $('pg').textContent = '/ ' + doc.numPages;
+    return build();
+  }).catch(function (e) {
+    say('This PDF could not be opened.', String((e && e.message) || e));
+  });
+
+  // One empty, correctly sized box per page; the pictures are drawn only when a page comes near the screen.
+  function build() {
+    view.textContent = ''; pages = [];
+    var avail = Math.max(200, view.clientWidth - 40);
+    var chain = Promise.resolve();
+    for (var n = 1; n <= pdf.numPages; n++) (function (n) {
+      chain = chain.then(function () { return pdf.getPage(n); }).then(function (pg) {
+        var base = pg.getViewport({ scale: 1 });
+        var scale = (fitW ? avail / base.width : 1) * zoom;
+        var vp = pg.getViewport({ scale: scale });
+        var box = document.createElement('div'); box.className = 'page';
+        box.style.width = Math.floor(vp.width) + 'px'; box.style.height = Math.floor(vp.height) + 'px';
+        box.dataset.n = n; view.appendChild(box);
+        pages[n] = { pg: pg, box: box, vp: vp, canvas: null, busy: false };
+        io.observe(box);
+      });
+    })(n);
+    $('zl').textContent = Math.round(zoom * 100) + '%';
+    return chain;
+  }
+
+  var io = new IntersectionObserver(function (es) {
+    es.forEach(function (e) {
+      var p = pages[+e.target.dataset.n]; if (!p) return;
+      if (e.isIntersecting) draw(p); else release(p);
+    });
+  }, { root: view, rootMargin: '600px 0px' });
+
+  function draw(p) {
+    if (p.canvas || p.busy) return;
+    p.busy = true;
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var c = document.createElement('canvas');
+    c.width = Math.floor(p.vp.width * dpr); c.height = Math.floor(p.vp.height * dpr);
+    var ctx = c.getContext('2d');
+    p.pg.render({ canvasContext: ctx, viewport: p.pg.getViewport({ scale: p.vp.scale * dpr }) }).promise.then(function () {
+      p.busy = false; p.canvas = c; p.box.appendChild(c);
+    }, function () { p.busy = false; });
+  }
+  function release(p) { if (p.canvas) { p.box.removeChild(p.canvas); p.canvas.width = 0; p.canvas = null; } }
+
+  function rezoom(z, fit) {
+    if (!pdf) return;
+    var frac = view.scrollHeight ? view.scrollTop / view.scrollHeight : 0;
+    zoom = Math.max(0.25, Math.min(5, z)); fitW = !!fit;
+    build().then(function () { view.scrollTop = frac * view.scrollHeight; });
+  }
+  $('zi').addEventListener('click', function () { rezoom(zoom * 1.2, fitW); });
+  $('zo').addEventListener('click', function () { rezoom(zoom / 1.2, fitW); });
+  $('fit').addEventListener('click', function () { rezoom(1, true); });
+
+  function current() {
+    var mid = view.scrollTop + view.clientHeight / 3, best = 1;
+    for (var n = 1; n < pages.length; n++) { var p = pages[n]; if (p && p.box.offsetTop <= mid) best = n; }
+    return best;
+  }
+  view.addEventListener('scroll', function () { if (document.activeElement !== $('pn')) $('pn').value = current(); });
+  function jump() {
+    var n = parseInt($('pn').value, 10);
+    if (pdf && n >= 1 && n <= pdf.numPages && pages[n]) view.scrollTop = pages[n].box.offsetTop - 10;
+  }
+  $('pn').addEventListener('keydown', function (e) { if (e.key === 'Enter') { jump(); $('pn').blur(); } });
+
+  $('dl').addEventListener('click', function () {
+    if (!bytes) return;
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' })); a.download = fileName;
+    document.body.appendChild(a); a.click(); a.remove();
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.target === $('pn')) return;
+    if (e.key === '+' || e.key === '=') { rezoom(zoom * 1.2, fitW); e.preventDefault(); }
+    else if (e.key === '-') { rezoom(zoom / 1.2, fitW); e.preventDefault(); }
+    else if (e.key === '0') { rezoom(1, true); e.preventDefault(); }
+    else if (e.key === 'Home') { view.scrollTop = 0; }
+    else if (e.key === 'End') { view.scrollTop = view.scrollHeight; }
+  });
+})();
+</script>
+</body>
+</html>

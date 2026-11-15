@@ -20,6 +20,7 @@ use std::{
 };
 
 mod addr;
+mod cards;
 mod gamesrv;
 mod hooks;
 mod import;
@@ -950,6 +951,23 @@ fn real_url(url: &str) -> String {
     gamesrv::to_real(url).unwrap_or_else(|| url.to_string())
 }
 
+/// A PDF address, as the address of Orbit's own viewer (when the viewer is bundled).
+/// Only the part before `?` is looked at, so the viewer's own address is never matched again.
+fn pdf_viewer_url(raw: &str) -> Option<String> {
+    if !gamesrv::has_pdf_viewer() {
+        return None;
+    }
+    let u = Url::parse(raw).ok()?;
+    if !matches!(u.scheme(), "http" | "https") || !u.path().to_ascii_lowercase().ends_with(".pdf") {
+        return None;
+    }
+    if gamesrv::to_display(raw) != raw {
+        return None; // already one of Orbit's own addresses
+    }
+    let enc: String = url::form_urlencoded::byte_serialize(raw.as_bytes()).collect();
+    Some(format!("orbit://games/_pdf/viewer.html?u={enc}"))
+}
+
 fn allow_navigation(raw: &str, block_trackers: bool) -> bool {
     let Ok(u) = Url::parse(raw) else {
         return true;
@@ -1269,6 +1287,8 @@ enum UserEvent {
     NewTab(String),
     /// A later launch of Orbit handed its link here ('' means just bring the window forward).
     Remote(String),
+    /// A tab went to a PDF address: tab id, the viewer address to show instead.
+    Pdf(u32, String),
     /// A message from one of Orbit's own pages, tagged with its tab id.
     Page(u32, String),
     DownloadStarted(String, String),
@@ -1336,6 +1356,8 @@ struct Tab {
     media: Option<serde_json::Value>,
     /// Page zoom, 1.0 is normal.
     zoom: f64,
+    /// Pinned tabs sit first, small, and have no close button.
+    pinned: bool,
     /// The page's preview image and description, for the tab hover card.
     meta: Option<serde_json::Value>,
 }
@@ -1379,6 +1401,7 @@ struct App {
     note: String,
     /// A sealed password copy waiting to be uploaded to the 360 account, and what happened.
     vault_out: Option<String>,
+    card_msg: String,
     vault_msg: String,
     /// Set once the first tabs are open, so the saved tab list is not overwritten before it is read.
     session_on: bool,
@@ -1438,6 +1461,7 @@ impl App {
             mirror_tab: None,
             note: String::new(),
             vault_out: None,
+            card_msg: String::new(),
             vault_msg: String::new(),
             session_on: false,
             update_url: None,
@@ -1488,6 +1512,7 @@ impl App {
         let p_dl = self.proxy.clone();
         let p_done = self.proxy.clone();
         let p_hook = Mutex::new(self.proxy.clone());
+        let p_pdf = self.proxy.clone();
         let mut builder = lock_down(WebViewBuilder::new())
             .with_bounds(content_rect(window))
             .with_background_color(page_bg(window))
@@ -1518,7 +1543,13 @@ impl App {
                 });
             })
             .with_initialization_script(self.inject.as_str())
-            .with_navigation_handler(move |u| allow_navigation(&u, block))
+            .with_navigation_handler(move |u| {
+                if let Some(v) = pdf_viewer_url(&u) {
+                    let _ = p_pdf.send_event(UserEvent::Pdf(id, v));
+                    return false;
+                }
+                allow_navigation(&u, block)
+            })
             .with_new_window_req_handler(move |u, _| {
                 let _ = p_window.send_event(UserEvent::NewTab(u));
                 NewWindowResponse::Deny
@@ -1699,6 +1730,7 @@ impl App {
                     "bookmarked": web && self.store.is_bookmarked(&t.url),
                     "media": t.media,
                     "zoom": t.zoom,
+                    "pinned": t.pinned,
                 })
             })
             .collect();
@@ -2022,6 +2054,7 @@ impl App {
             media: None,
             zoom: 1.0,
             meta: None,
+            pinned: false,
         });
         let last = self.tabs.len() - 1;
         self.activate(last);
@@ -2223,9 +2256,15 @@ impl App {
                 }
             }
             PASSWORDS_URL => {
+                // The hidden login that keys saved cards is not a password the person made.
+                let entries: Vec<vault::Entry> = vault::list()
+                    .unwrap_or_default()
+                    .into_iter()
+                    .filter(|e| e.host != vault::CARD_HOST)
+                    .collect();
                 v["vault"] = serde_json::json!({
                     "status": vault::status(),
-                    "entries": vault::list().unwrap_or_default(),
+                    "entries": entries,
                     "out": self.vault_out,
                     "msg": self.vault_msg,
                 });
@@ -2234,6 +2273,9 @@ impl App {
             }
             AUTOFILL_URL => {
                 v["addresses"] = serde_json::json!(addr::list());
+                v["cards"] = serde_json::json!(cards::list());
+                v["vault"] = serde_json::json!(vault::status());
+                v["cardmsg"] = serde_json::json!(self.card_msg);
                 v["off"] = serde_json::json!(store::is_guest() || self.private);
             }
             u if u.starts_with("view-source:") => {
@@ -3191,6 +3233,22 @@ impl App {
                     }
                 }
             }
+            "tab_pin" => {
+                let active_id = self.tabs.get(self.active).map(|t| t.id);
+                if let Some(i) = self.tabs.iter().position(|t| t.id == m.id) {
+                    let mut t = self.tabs.remove(i);
+                    t.pinned = !t.pinned;
+                    // Pinned tabs come first, in the order they were pinned.
+                    let at = self.tabs.iter().take_while(|x| x.pinned).count();
+                    self.tabs.insert(at, t);
+                    if let Some(id) = active_id {
+                        if let Some(a) = self.tabs.iter().position(|t| t.id == id) {
+                            self.active = a;
+                        }
+                    }
+                    self.push_state();
+                }
+            }
             "tab_duplicate" => {
                 if let Some(u) = self
                     .tabs
@@ -3411,6 +3469,26 @@ impl App {
                     if !store::is_guest() {
                         addr::put(a);
                     }
+                }
+                self.push_pages();
+            }
+            "card_save" => {
+                self.card_msg.clear();
+                if let Ok(c) = serde_json::from_str::<cards::Card>(&m.text) {
+                    if let Err(e) = cards::put(c) {
+                        self.card_msg = e.to_string();
+                    }
+                }
+                self.push_pages();
+            }
+            "card_del" => {
+                cards::remove(&m.text);
+                self.push_pages();
+            }
+            "card_unlock" => {
+                self.card_msg.clear();
+                if !vault::unlock(&m.text) {
+                    self.card_msg = "That is not the master password.".into();
                 }
                 self.push_pages();
             }
@@ -3776,6 +3854,7 @@ impl ApplicationHandler<UserEvent> for App {
                             media: None,
                             zoom: 1.0,
                             meta: None,
+                            pinned: false,
                         });
                     }
                 }
@@ -4033,6 +4112,16 @@ impl ApplicationHandler<UserEvent> for App {
                     self.activate(idx);
                 } else {
                     self.push_state();
+                }
+            }
+            UserEvent::Pdf(id, viewer) => {
+                if let Some(idx) = self.tab_index(id) {
+                    if idx == self.active {
+                        self.navigate(&viewer);
+                    } else if let Some(t) = self.tabs.get_mut(idx) {
+                        t.url = viewer;
+                        t.view = None;
+                    }
                 }
             }
             UserEvent::Remote(url) => {

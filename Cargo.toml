@@ -19,6 +19,8 @@ base64 = "0.22"
 miniz_oxide = "0.8"
 zip = { version = "2", default-features = false, features = ["deflate"] }
 # The system's own file chooser (GTK on Linux, the native one on Windows and macOS).
+# Fetches PDFs for Orbit's own PDF viewer (see gamesrv.rs).
+ureq = { version = "2", default-features = false, features = ["tls"] }
 rfd = { version = "0.15", default-features = false, features = ["gtk3"] }
 
 [target.'cfg(windows)'.dependencies]

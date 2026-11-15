@@ -6,19 +6,24 @@
 <title>Page source</title>
 <style>/*__COMMON_CSS__*/
 /*__SKIN_PAGE_CSS__*/
-body { margin: 0; }
-.bar { position: sticky; top: 0; z-index: 2; display: flex; gap: 10px; align-items: center; padding: 8px 14px; background: var(--paper); border-bottom: 1px solid var(--tab-line); font-size: 13px; }
-.bar .u { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-soft); }
-.bar input[type=text] { width: 200px; padding: 5px 10px; border: 1px solid var(--tab-line); border-radius: 14px; background: var(--field); color: var(--ink); }
-.bar button { padding: 5px 12px; border: 1px solid var(--tab-line); border-radius: 14px; background: none; color: var(--accent); font-weight: 600; cursor: pointer; }
-#src { margin: 0; padding: 8px 0 40px; font: 12.5px/1.55 ui-monospace, Consolas, Menlo, monospace; tab-size: 4; counter-reset: ln; -webkit-user-select: text; user-select: text; }
+/* Page source is always white text on black, whatever the theme. */
+html, body { margin: 0; background: #000; color: #fff; color-scheme: dark; }
+body { overflow-x: hidden; }
+.bar { position: sticky; top: 0; z-index: 2; display: flex; gap: 10px; align-items: center; padding: 8px 14px; background: #000; color: #fff; border-bottom: 1px solid #2a2a2a; font-size: 13px; }
+.bar .u { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #fff; opacity: .75; }
+.bar label { display: flex; align-items: center; gap: 6px; color: #fff; }
+.bar input[type=text] { width: 200px; padding: 5px 10px; border: 1px solid #3a3a3a; border-radius: 14px; background: #0d0d0d; color: #fff; outline: none; }
+.bar input[type=text]:focus { border-color: #6fa3ff; }
+.bar input[type=checkbox] { accent-color: #6fa3ff; }
+.bar button { padding: 5px 12px; border: 1px solid #3a3a3a; border-radius: 14px; background: #0d0d0d; color: #fff; font-weight: 600; cursor: pointer; }
+.bar button:hover { background: #1c1c1c; }
+#src { margin: 0; padding: 8px 0 40px; font: 12.5px/1.55 ui-monospace, Consolas, Menlo, monospace; tab-size: 4; counter-reset: ln; -webkit-user-select: text; user-select: text; color: #fff; }
 #src div { display: block; padding-left: 64px; position: relative; white-space: pre; min-height: 1.55em; }
 #src.wrap div { white-space: pre-wrap; word-break: break-all; }
-#src div::before { counter-increment: ln; content: counter(ln); position: absolute; left: 0; width: 52px; text-align: right; color: var(--ink-faint); -webkit-user-select: none; user-select: none; }
-.t { color: #1a6fb5; } .c { color: #6a8a5a; } .s { color: #b04a3a; }
-@media (prefers-color-scheme: dark) { :root:not([data-scheme="light"]) .t { color: #7ab4ff; } :root:not([data-scheme="light"]) .s { color: #e49a8a; } }
-:root[data-scheme="dark"] .t { color: #7ab4ff; } :root[data-scheme="dark"] .s { color: #e49a8a; }
-.msg { padding: 24px; color: var(--ink-soft); }
+#src div::before { counter-increment: ln; content: counter(ln); position: absolute; left: 0; width: 52px; text-align: right; color: #777; -webkit-user-select: none; user-select: none; }
+#src ::selection, ::selection { background: #2f5fb8; color: #fff; }
+.t { color: #fff; font-weight: 600; } .c { color: #fff; font-style: italic; } .s { color: #fff; }
+.msg { padding: 24px; color: #fff; }
 </style>
 </head>
 <body>

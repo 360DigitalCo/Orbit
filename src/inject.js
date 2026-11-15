@@ -396,6 +396,59 @@
     }, true);
   })();
 
+  // ---- saved payment cards ---------------------------------------------------------------------
+  // Same rules as addresses, plus: the card only exists while the vault is unlocked, Orbit asks
+  // first, and the security code is never saved or filled.
+  if (TOP) (function () {
+    var KIND = { 'cc-number': 'number', 'cc-name': 'name', 'cc-exp': 'exp', 'cc-exp-month': 'month', 'cc-exp-year': 'year' };
+    function kindOf(el) {
+      var t = (el.getAttribute('autocomplete') || '').toLowerCase().split(/\s+/).pop();
+      if (KIND[t]) return KIND[t];
+      if (el.tagName !== 'INPUT') return '';
+      var s = ((el.name || '') + ' ' + (el.id || '') + ' ' + (el.placeholder || '')).toLowerCase();
+      if (/(card|cc)[\s_\-]*(num|no\b)|cardnumber/.test(s)) return 'number';
+      return '';
+    }
+    var offered = false;
+    function put(el, v) {
+      if (!v) return;
+      if (el.tagName === 'SELECT') {
+        var n = parseInt(v, 10);
+        for (var i = 0; i < el.options.length; i++) {
+          var o = el.options[i];
+          if (parseInt(o.value, 10) === n || parseInt(o.text, 10) === n) { el.selectedIndex = i; break; }
+        }
+      } else {
+        var d = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+        if (d && d.set) d.set.call(el, v); else el.value = v;
+      }
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    document.addEventListener('focusin', function (e) {
+      var t = e.target;
+      if (offered || !e.isTrusted || !t || !t.getAttribute || !/^(INPUT|SELECT)$/.test(t.tagName) || !kindOf(t)) return;
+      var labels = hookJson('/card/nick');
+      if (!labels || !labels.length) return;
+      offered = true;
+      var a = ask('card', 'Fill in your saved card (' + labels[0] + ') on ' + location.host + '?\n\nThe site only receives it if you press OK. You will still type the security code yourself.');
+      if (!a || !a.ok) return;
+      var c = hookJson('/card/get?i=0');
+      if (!c) return;
+      var yy = String(c.year); if (yy.length === 4) yy = yy.slice(2);
+      var mm = ('0' + c.month).slice(-2);
+      var root = t.form || document;
+      root.querySelectorAll('input,select').forEach(function (f) {
+        var k = kindOf(f); if (!k || f.value && f.tagName === 'INPUT') return;
+        if (k === 'number') put(f, c.number);
+        else if (k === 'name') put(f, c.name);
+        else if (k === 'month') put(f, f.tagName === 'SELECT' ? c.month : mm);
+        else if (k === 'year') put(f, f.tagName === 'SELECT' ? (f.options.length && String(f.options[f.options.length - 1].value).length === 2 ? yy : c.year) : (f.maxLength === 2 ? yy : c.year));
+        else if (k === 'exp') put(f, mm + '/' + ((f.maxLength > 0 && f.maxLength <= 5) || /yy(?!yy)/i.test(f.placeholder || '') ? yy : c.year));
+      });
+    }, true);
+  })();
+
   if (TOP) (function () {
     var enc = encodeURIComponent;
     function userFieldFor(pw) {

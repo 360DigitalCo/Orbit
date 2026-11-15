@@ -14,6 +14,14 @@
 .err ul{color:var(--ink-soft);line-height:1.7;padding-left:20px;margin:0 0 20px}
 .err .code{font-family:ui-monospace,Consolas,monospace;font-size:12px;color:var(--ink-faint);margin-top:22px}
 .err .row2{display:flex;gap:10px;margin-top:6px}
+.off{max-width:560px;margin:34px auto 60px;padding:0 24px}
+.off h2{margin:0 0 4px;font-size:16px}
+.off p{margin:0 0 12px;color:var(--ink-soft);font-size:13px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px}
+.tile{display:flex;flex-direction:column;gap:2px;padding:12px 14px;border:1px solid var(--tab-line);border-radius:12px;background:var(--paper);color:var(--ink);text-decoration:none;font-weight:600;cursor:pointer;text-align:left;font:inherit;font-weight:600}
+.tile small{color:var(--ink-faint);font-weight:400;font-size:12px}
+.tile:hover{border-color:var(--accent);background:var(--accent-soft)}
+.tile.all{color:var(--accent)}
 </style>
 </head>
 <body>
@@ -24,6 +32,11 @@
   <ul id="tips"></ul>
   <div class="row2"><button class="btn" id="retry">Try again</button><button class="btn" id="home">Go to new tab</button></div>
   <div class="code" id="code"></div>
+</div>
+<div class="off">
+  <h2>Play while you wait</h2>
+  <p>These games and tools are built into Orbit and work without internet.</p>
+  <div class="tiles" id="tiles"></div>
 </div>
 <script>/*__COMMON_JS__*/</script>
 <script>
@@ -45,6 +58,13 @@ $('code').textContent = t[3];
 function retry() { send({ cmd: 'retry' }); }
 $('retry').addEventListener('click', retry);
 $('home').addEventListener('click', function () { send({ cmd: 'go', text: 'orbit://newtab' }); });
+[['All games', 'orbit://games/', 'Built-in library', 1], ['Block Blast', 'orbit://games/Blockblast.html', 'Puzzle'], ['Space Glider 2', 'orbit://games/SpaceGlider2.html', 'Arcade'],
+ ['360 Drift', 'orbit://games/360Drift.html', 'Racing'], ['Apex Runner', 'orbit://games/ApexRunner.html', 'Runner'], ['Cyber Breaker', 'orbit://games/CyberBreaker.html', 'Arcade'],
+ ['Unblock Me', 'orbit://games/UnBlockMe.html', 'Puzzle'], ['Notes', 'orbit://notes', 'Write something down']].forEach(function (g) {
+  var b = el('button', 'tile' + (g[3] ? ' all' : '')); b.type = 'button'; b.appendChild(document.createTextNode(g[0])); b.appendChild(el('small', '', g[2]));
+  b.addEventListener('click', function () { send({ cmd: 'go', text: g[1] }); });
+  $('tiles').appendChild(b);
+});
 window.addEventListener('online', function () { setTimeout(retry, 800); });
 </script>
 </body>

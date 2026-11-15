@@ -4,7 +4,10 @@
 //! server on 127.0.0.1 hands them to the web view, so the games get a normal
 //! web origin (local storage, ES modules and audio all work the same on every
 //! platform) and never need the internet. It listens on the loopback address
-//! only, answers GET and HEAD, and only ever returns the bundled files.
+//! only and answers GET and HEAD. It returns the bundled files, plus one more thing: the PDF
+//! viewer's `/pdfproxy?u=ADDRESS`, which downloads a PDF for the viewer page (a page cannot read
+//! another site's file itself). The browser marks requests made by the viewer page as
+//! `Sec-Fetch-Site: same-origin`; anything else, such as a web page poking at this port, is refused.
 //!
 //! Games are shown to the user as `orbit://games/...`.
 
@@ -90,6 +93,37 @@ pub fn to_display(url: &str) -> String {
         }
     }
     url.to_string()
+}
+
+/// True when the PDF viewer's library was bundled (the build workflow fetches it).
+pub fn has_pdf_viewer() -> bool {
+    FILES
+        .binary_search_by(|(k, _)| (*k).cmp("_pdfjs/pdf.min.js"))
+        .is_ok()
+        && FILES
+            .binary_search_by(|(k, _)| (*k).cmp("_pdf/viewer.html"))
+            .is_ok()
+}
+
+/// Downloads a PDF for the viewer. Web addresses only, at most 60 MB, 25 seconds.
+fn fetch_pdf(url: &str) -> Result<Vec<u8>, String> {
+    if !(url.starts_with("https://") || url.starts_with("http://")) || url.len() > 4000 {
+        return Err("Not a web address.".into());
+    }
+    let resp = ureq::get(url)
+        .timeout(Duration::from_secs(25))
+        .set("Accept", "application/pdf,*/*")
+        .call()
+        .map_err(|e| e.to_string())?;
+    let mut out = Vec::new();
+    resp.into_reader()
+        .take(60 * 1024 * 1024 + 1)
+        .read_to_end(&mut out)
+        .map_err(|e| e.to_string())?;
+    if out.len() > 60 * 1024 * 1024 {
+        return Err("The file is larger than 60 MB.".into());
+    }
+    Ok(out)
 }
 
 pub fn is_games_url(url: &str) -> bool {
@@ -240,6 +274,11 @@ fn handle(mut s: TcpStream) {
         k.eq_ignore_ascii_case("range")
             .then(|| v.trim().to_string())
     });
+    let site = text.split("\r\n").skip(1).find_map(|l| {
+        let (k, v) = l.split_once(':')?;
+        k.eq_ignore_ascii_case("sec-fetch-site")
+            .then(|| v.trim().to_ascii_lowercase())
+    });
     let head_only = method == "HEAD";
     if method != "GET" && !head_only {
         send(
@@ -253,6 +292,24 @@ fn handle(mut s: TcpStream) {
         return;
     }
     let path = percent_decode(target.split(['?', '#']).next().unwrap_or("/"));
+    if path == "/pdfproxy" {
+        if site.as_deref() != Some("same-origin") {
+            send(&mut s, "403 Forbidden", "text/plain", b"Forbidden", "", head_only);
+            return;
+        }
+        let query = target.split_once('?').map(|x| x.1).unwrap_or("");
+        let query = query.split('#').next().unwrap_or("");
+        let u = query
+            .split('&')
+            .find_map(|kv| kv.strip_prefix("u="))
+            .map(percent_decode)
+            .unwrap_or_default();
+        match fetch_pdf(&u) {
+            Ok(bytes) => send(&mut s, "200 OK", "application/pdf", &bytes, "Cache-Control: no-store\r\n", head_only),
+            Err(e) => send(&mut s, "502 Bad Gateway", "text/plain", e.as_bytes(), "", head_only),
+        }
+        return;
+    }
     let Some((body, ctype)) = find(&path) else {
         send(
             &mut s,
