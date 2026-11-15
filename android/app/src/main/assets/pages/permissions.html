@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Site permissions</title>
+<link rel="stylesheet" href="common.css">
+</head><body>
+<div class="wrap" id="root"></div>
+<script src="common.js"></script>
+<script>
+
+var LAB = { camera: 'Camera', microphone: 'Microphone', location: 'Location' };
+window.render = function (d) {
+  var r = $('root'); r.textContent = '';
+  r.appendChild(head('<path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="8" cy="17" r="2"/>', 'Site permissions'));
+  var hosts = Object.keys(d.sites || {});
+  var c = el('div', 'card'); r.appendChild(c);
+  if (!hosts.length) c.appendChild(el('div', 'empty', 'No site has asked to use your camera, microphone or location yet. Sites you answer for appear here.'));
+  hosts.forEach(function (h) {
+    var box = el('div', 'pad'); box.style.borderTop = c.childNodes.length ? '1px solid var(--line)' : 'none';
+    var top = el('div', 'rt'); top.appendChild(el('b', '', h)); box.appendChild(top);
+    Object.keys(d.sites[h]).forEach(function (k) {
+      var row = el('div', 'row'); row.style.padding = '6px 0'; row.style.minHeight = '44px';
+      row.appendChild(el('div', 'rt', LAB[k] || k));
+      var s = el('select'); s.style.width = 'auto'; s.style.marginTop = '0';
+      [['allow', 'Allow'], ['block', 'Block'], ['ask', 'Ask']].forEach(function (o) { var op = el('option', '', o[1]); op.value = o[0]; if (d.sites[h][k] === o[0]) op.selected = true; s.appendChild(op); });
+      s.addEventListener('change', function () { send({ cmd: 'perm_set', host: h, key: k, value: s.value }); });
+      row.appendChild(s); box.appendChild(row);
+    });
+    var f = el('button', 'btn danger', 'Forget this site'); f.addEventListener('click', function () { send({ cmd: 'perm_forget', host: h }); }); box.appendChild(f);
+    c.appendChild(box);
+  });
+  r.appendChild(el('p', 'note', 'Sites never get your camera, microphone or location unless you allowed them here or in Orbit\u2019s question.'));
+};
+</script>
+</body></html>

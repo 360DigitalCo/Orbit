@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Downloads</title>
+<link rel="stylesheet" href="common.css">
+</head><body>
+<div class="wrap" id="root"></div>
+<script src="common.js"></script>
+<script>
+
+window.render = function (d) {
+  var r = $('root'); r.textContent = '';
+  r.appendChild(head('<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>', 'Downloads'));
+  var c = el('div', 'card'); r.appendChild(c);
+  if (!d.items.length) { c.appendChild(el('div', 'empty', 'Files you download appear here.')); return; }
+  d.items.forEach(function (f) {
+    var row = el('div', 'row tap'); row.appendChild(el('div', 'av', letter(f.name)));
+    var rt = el('div', 'rt'); rt.appendChild(el('b', '', f.name)); rt.appendChild(el('span', '', host(f.url) + '  ' + when(f.t))); row.appendChild(rt);
+    row.addEventListener('click', function () { send({ cmd: 'dl_open', id: f.id }); });
+    c.appendChild(row);
+  });
+  var b = el('div', 'bar'), cl = el('button', 'btn', 'Clear list'); cl.addEventListener('click', function () { send({ cmd: 'dl_clear' }); }); b.appendChild(cl); r.appendChild(b);
+  r.appendChild(el('p', 'note', 'Clearing the list does not delete the files.'));
+};
+</script>
+</body></html>

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>History</title>
+<link rel="stylesheet" href="common.css">
+</head><body>
+<div class="wrap" id="root"></div>
+<script src="common.js"></script>
+<script>
+
+var armed = false;
+window.render = function (d) {
+  var r = $('root'); r.textContent = '';
+  r.appendChild(head('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', 'History'));
+  if (!d.items.length) { var c0 = el('div', 'card'); c0.appendChild(el('div', 'empty', 'Pages you visit appear here.')); r.appendChild(c0); return; }
+  var q = el('input'); q.type = 'search'; q.placeholder = 'Search history'; q.style.marginBottom = '12px'; r.appendChild(q);
+  var c = el('div', 'card'); r.appendChild(c);
+  function paint() {
+    c.textContent = ''; var last = '', f = q.value.toLowerCase(), n = 0;
+    d.items.forEach(function (h) {
+      if (f && (h.title + ' ' + h.url).toLowerCase().indexOf(f) < 0) return;
+      var dn = dayName(h.t); if (dn !== last) { c.appendChild(el('div', 'day', dn)); last = dn; }
+      var row = el('div', 'row tap'); row.appendChild(el('div', 'av', letter(h.title)));
+      var rt = el('div', 'rt'); rt.appendChild(el('b', '', h.title)); rt.appendChild(el('span', '', host(h.url) + '  ' + when(h.t))); row.appendChild(rt);
+      row.appendChild(xBtn('Remove', function () { send({ cmd: 'hist_del', url: h.url }); }));
+      row.addEventListener('click', function () { send({ cmd: 'open', url: h.url }); });
+      c.appendChild(row); n++;
+    });
+    if (!n) c.appendChild(el('div', 'empty', 'Nothing matches.'));
+  }
+  q.addEventListener('input', paint); paint();
+  var b = el('div', 'bar'), cl = el('button', 'btn danger', 'Clear history'); cl.addEventListener('click', function () {
+    if (armed) { armed = false; send({ cmd: 'hist_clear' }); } else { armed = true; cl.textContent = 'Tap again to clear'; setTimeout(function () { armed = false; cl.textContent = 'Clear history'; }, 3000); }
+  }); b.appendChild(cl); r.appendChild(b);
+};
+</script>
+</body></html>

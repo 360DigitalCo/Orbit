@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>About Orbit</title>
+<link rel="stylesheet" href="common.css">
+
+</head><body>
+<div class="wrap" id="root"></div>
+<script src="common.js"></script>
+<script>
+
+window.render = function (d) {
+  var r = $('root'); r.textContent = '';
+  r.appendChild(head('<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.1"/>', 'About Orbit'));
+  var c = el('div', 'card pad'); r.appendChild(c);
+  c.appendChild(el('p', '', 'Orbit for Android' + (d.version ? ' ' + d.version : '')));
+  c.appendChild(el('p', 'st', 'By 360Digital, Co. Licensed AGPL-3.0-only. No telemetry, no sponsored content, no built-in assistant.'));
+  c.appendChild(el('p', 'st', 'Pages are drawn by Android System WebView. Ad and tracker blocking uses a built-in host list. PDF pages are drawn with Android’s own PDF renderer.'));
+  var b = el('div', 'bar'), a = el('button', 'btn', 'Releases and source'); a.addEventListener('click', function () { send({ cmd: 'open', url: 'https://github.com/360DigitalCo/Orbit/releases' }); }); b.appendChild(a); c.appendChild(b);
+};
+
+</script>
+</body></html>

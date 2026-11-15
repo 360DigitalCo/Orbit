@@ -14,7 +14,7 @@ android {
 
     defaultConfig {
         applicationId = "app.orbit.browser"
-        minSdk = 24
+        minSdk = 26
         targetSdk = 34
         versionCode = (findProperty("orbitVersionCode") ?: "1").toString().toInt()
         versionName = (findProperty("orbitVersionName") ?: "0.0.0").toString()

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Page source</title>
+<link rel="stylesheet" href="common.css">
+<style>
+html, body { background: #000 !important; color: #fff !important; color-scheme: dark; }
+.bar2 { position: sticky; top: 0; z-index: 2; display: flex; gap: 10px; align-items: center; padding: 8px 12px; background: #000; border-bottom: 1px solid #2a2a2a; font-size: 13px; }
+.bar2 .u { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: .75; }
+.bar2 label { display: flex; align-items: center; gap: 5px; } .bar2 input { accent-color: #6fa3ff; }
+.bar2 button { min-height: 34px; padding: 0 14px; border: 1px solid #3a3a3a; border-radius: 17px; background: #0d0d0d; color: #fff; font: inherit; font-weight: 600; }
+#src { padding: 8px 0 40px; font: 12px/1.55 ui-monospace, Menlo, Consolas, monospace; tab-size: 4; counter-reset: ln; -webkit-user-select: text; user-select: text; color: #fff; }
+#src div { padding-left: 46px; position: relative; white-space: pre; min-height: 1.55em; }
+#src.wrap div { white-space: pre-wrap; word-break: break-all; }
+#src div::before { counter-increment: ln; content: counter(ln); position: absolute; left: 0; width: 36px; text-align: right; color: #777; user-select: none; }
+.msg { padding: 24px; color: #fff; }
+</style>
+</head><body>
+<div class="bar2"><span class="u" id="u"></span><label><input type="checkbox" id="wr"> Wrap</label><button id="cp">Copy all</button></div>
+<div id="out"></div>
+<script src="common.js"></script>
+<script>
+
+window.render = function (d) {
+  $('u').textContent = d.url || '';
+  var out = $('out'); out.textContent = '';
+  if (!d.text) { out.appendChild(el('div', 'msg', 'The source of this page could not be loaded.')); return; }
+  var lines = d.text.split(/\r\n|\n|\r/), i = 0, pre = el('div'); pre.id = 'src'; out.appendChild(pre);
+  (function chunk() {
+    var frag = document.createDocumentFragment(), n = Math.min(i + 800, lines.length);
+    for (; i < n; i++) { var r = document.createElement('div'); r.textContent = lines[i] || ' '; frag.appendChild(r); }
+    pre.appendChild(frag); if (i < lines.length) requestAnimationFrame(chunk);
+  })();
+  $('cp').onclick = function () { send({ cmd: 'copy', text: d.text }); };
+};
+$('wr').addEventListener('change', function () { var p = $('src'); if (p) p.className = $('wr').checked ? 'wrap' : ''; });
+
+</script>
+</body></html>

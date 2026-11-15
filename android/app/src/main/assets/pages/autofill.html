@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Autofill</title>
+<link rel="stylesheet" href="common.css">
+
+</head><body>
+<div class="wrap" id="root"></div>
+<script src="common.js"></script>
+<script>
+
+var FIELDS = [['nick', 'Label (for example Home)'], ['name', 'Full name'], ['org', 'Company'], ['street', 'Street address'], ['street2', 'Apartment, suite'], ['city', 'City'], ['state', 'State or region'], ['zip', 'ZIP or postal code'], ['country', 'Country'], ['phone', 'Phone'], ['email', 'Email']];
+var D = null, editing = null, cardForm = false, armedA = '', armedC = '';
+function addrForm(a) {
+  var c = el('div', 'card pad'), ins = {};
+  FIELDS.forEach(function (f) { var i = el('input'); i.placeholder = f[1]; i.value = a[f[0]] || ''; i.autocomplete = 'off'; if (f[0] === 'nick' && a.nick) i.disabled = true; ins[f[0]] = i; c.appendChild(i); });
+  var b = el('div', 'bar'), sv = el('button', 'btn pri', 'Save'), cn = el('button', 'btn', 'Cancel');
+  sv.addEventListener('click', function () { var o = {}; FIELDS.forEach(function (f) { o[f[0]] = ins[f[0]].value; }); if (!o.nick.trim()) { ins.nick.focus(); return; } editing = null; send({ cmd: 'addr_save', a: o }); });
+  cn.addEventListener('click', function () { editing = null; window.render(D); });
+  b.appendChild(sv); b.appendChild(cn); c.appendChild(b); return c;
+}
+window.render = function (d) {
+  D = d; var r = $('root'); r.textContent = '';
+  r.appendChild(head('<path d="M12 21s7-6 7-11a7 7 0 10-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>', 'Autofill'));
+  if (editing) { r.appendChild(addrForm(editing === true ? {} : editing)); return; }
+  r.appendChild(el('div', 'sub', 'Addresses'));
+  var c = el('div', 'card'); r.appendChild(c);
+  if (!d.addresses.length) c.appendChild(el('div', 'empty', 'No saved addresses. Add one and Orbit offers to fill it in on checkout and sign-up forms.'));
+  d.addresses.forEach(function (a) {
+    var row = el('div', 'row'); var rt = el('div', 'rt'); rt.appendChild(el('b', '', a.nick)); rt.appendChild(el('span', '', [a.name, a.street, a.city, a.zip].filter(Boolean).join(', '))); row.appendChild(rt);
+    var ed = el('button', 'btn', 'Edit'); ed.style.minHeight = '34px'; ed.addEventListener('click', function () { editing = a; window.render(D); }); row.appendChild(ed);
+    row.appendChild(xBtn('Delete', function () { if (armedA === a.nick) { armedA = ''; send({ cmd: 'addr_del', nick: a.nick }); } else { armedA = a.nick; send({ cmd: 'toast', text: 'Tap the X again to delete' }); setTimeout(function () { armedA = ''; }, 3000); } }));
+    c.appendChild(row);
+  });
+  var b = el('div', 'bar'), ad = el('button', 'btn pri', 'Add an address'); ad.disabled = d.addresses.length >= 10; ad.addEventListener('click', function () { editing = true; window.render(D); }); b.appendChild(ad); r.appendChild(b);
+  r.appendChild(el('p', 'st', 'Addresses stay on this phone, and a site only receives one after you pick it in Orbit’s own sheet.'));
+
+  r.appendChild(el('div', 'sub', 'Payment methods'));
+  var pc = el('div', 'card pad'); r.appendChild(pc);
+  if (d.vault === 'none') { pc.appendChild(el('p', '', 'Saved cards are sealed with your password vault. Create the vault first.')); var g = el('button', 'btn pri', 'Open Passwords'); g.addEventListener('click', function () { send({ cmd: 'open', url: 'orbit://passwords' }); }); pc.appendChild(g); return; }
+  if (d.vault === 'locked') {
+    pc.appendChild(el('p', '', 'Unlock your vault to see and use saved cards.'));
+    var pw = el('input'); pw.type = 'password'; pw.placeholder = 'Master password'; pc.appendChild(pw);
+    var ub = el('div', 'bar'), un = el('button', 'btn pri', 'Unlock'); un.addEventListener('click', function () { if (pw.value) send({ cmd: 'vault_unlock', pw: pw.value }); }); ub.appendChild(un); pc.appendChild(ub);
+    if (d.msg) pc.appendChild(el('p', 'st', d.msg)); return;
+  }
+  if (cardForm) {
+    var F = [['nick', 'Label (optional)'], ['name', 'Name on card'], ['number', 'Card number'], ['month', 'Expiry month (1-12)'], ['year', 'Expiry year (for example 2029)']], ins = {};
+    F.forEach(function (f) { var i = el('input'); i.placeholder = f[1]; i.autocomplete = 'off'; if (f[0] !== 'nick' && f[0] !== 'name') i.inputMode = 'numeric'; ins[f[0]] = i; pc.appendChild(i); });
+    var cb = el('div', 'bar'), sv = el('button', 'btn pri', 'Save card'), cn = el('button', 'btn', 'Cancel');
+    sv.addEventListener('click', function () { var o = {}; F.forEach(function (f) { o[f[0]] = ins[f[0]].value; }); cardForm = false; send({ cmd: 'card_save', c: o }); });
+    cn.addEventListener('click', function () { cardForm = false; window.render(D); });
+    cb.appendChild(sv); cb.appendChild(cn); pc.appendChild(cb); pc.appendChild(el('p', 'st', 'The security code (CVC) is never saved. You type it on the site each time.')); return;
+  }
+  if (!d.cards.length) pc.appendChild(el('p', '', 'No saved cards.'));
+  d.cards.forEach(function (k) {
+    var row = el('div', 'row'); row.style.padding = '8px 0'; var rt = el('div', 'rt'); rt.appendChild(el('b', '', k.nick)); rt.appendChild(el('span', '', k.brand + ' ending ' + k.last4 + ', expires ' + k.exp)); row.appendChild(rt);
+    row.appendChild(xBtn('Delete', function () { if (armedC === k.nick) { armedC = ''; send({ cmd: 'card_del', nick: k.nick }); } else { armedC = k.nick; send({ cmd: 'toast', text: 'Tap the X again to delete' }); setTimeout(function () { armedC = ''; }, 3000); } }));
+    pc.appendChild(row);
+  });
+  var cbar = el('div', 'bar'), add = el('button', 'btn pri', 'Add a card'); add.disabled = d.cards.length >= 10; add.addEventListener('click', function () { cardForm = true; window.render(D); }); cbar.appendChild(add); pc.appendChild(cbar);
+  if (d.msg) pc.appendChild(el('p', 'st', d.msg));
+  pc.appendChild(el('p', 'st', 'Cards stay on this phone, sealed with your vault. A site only receives one after you pick it, and never the security code.'));
+};
+
+</script>
+</body></html>

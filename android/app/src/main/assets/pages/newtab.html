@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>New tab</title>
+<link rel="stylesheet" href="common.css">
+<style>
+.nt { max-width: 520px; margin: 0 auto; padding: 8vh 16px 60px; text-align: center; animation: pagein .3s ease both; }
+.logo { width: 84px; height: 84px; color: var(--accent); }
+.nt h1 { margin: 6px 0 18px; font-size: 30px; letter-spacing: -.02em; }
+#q { margin: 0; min-height: 52px; border-radius: 26px; padding: 0 22px; background: var(--paper); box-shadow: 0 4px 18px rgba(16,32,70,.12); }
+.tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px 6px; margin: 26px 0 8px; }
+.tile { border: 0; background: none; color: var(--ink); font: inherit; font-size: 12px; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 6px 0; }
+.tile .ico { width: 54px; height: 54px; border-radius: 18px; background: var(--paper); border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; color: var(--accent); font-size: 21px; font-weight: 700; }
+.tile:active .ico { background: var(--accent-soft); }
+.chips { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.chip { min-height: 36px; padding: 0 16px; border: 1px solid var(--line); border-radius: 18px; background: var(--paper); color: var(--ink); font: inherit; font-size: 13px; }
+.chip:active { background: var(--accent-soft); }
+#recent { text-align: left; margin-top: 12px; }
+</style>
+</head><body>
+<div class="nt">
+  <svg class="logo" viewBox="0 0 96 96" aria-hidden="true"><g transform="rotate(-24 48 48)"><ellipse cx="48" cy="48" rx="42" ry="14.8" fill="none" stroke="currentColor" stroke-width="3.2" opacity=".45"/><circle cx="48" cy="48" r="23" fill="currentColor"/><circle cx="90" cy="48" r="5.5" fill="currentColor"/></g></svg>
+  <h1>Orbit</h1>
+  <form id="f"><input id="q" type="search" placeholder="Search 360 or type an address" autocomplete="off" enterkeyhint="search"></form>
+  <div class="tiles" id="tiles"></div>
+  <div class="chips" id="chips"></div>
+  <div id="recent"></div>
+</div>
+<script src="common.js"></script>
+<script>
+
+var DEF = [['360 Search', 'https://360-search.com/'], ['Chat', 'https://360-search.com/chat']];
+window.render = function (d) {
+  var tiles = $('tiles'); tiles.textContent = '';
+  var list = [];
+  d.bookmarks.slice(0, 8).forEach(function (b) { list.push([b.title, b.url]); });
+  if (list.length < 8) DEF.forEach(function (x) { if (list.length < 8 && !list.some(function (y) { return y[1] === x[1]; })) list.push(x); });
+  if (d.games && list.length < 8) list.push(['Games', 'orbit://games']);
+  list.forEach(function (t) {
+    var a = el('button', 'tile'); a.type = 'button';
+    a.appendChild(el('div', 'ico', letter(t[0]))); a.appendChild(el('span', '', t[0].length > 14 ? t[0].slice(0, 13) + '…' : t[0]));
+    a.addEventListener('click', function () { send({ cmd: 'open', url: t[1] }); });
+    tiles.appendChild(a);
+  });
+  var rc = $('recent'); rc.textContent = '';
+  if (d.recent.length) {
+    rc.appendChild(el('div', 'sub', 'Recently visited'));
+    var c = el('div', 'card'); rc.appendChild(c);
+    d.recent.forEach(function (h) {
+      var row = el('div', 'row tap'); row.appendChild(el('div', 'av', letter(h.title)));
+      var rt = el('div', 'rt'); rt.appendChild(el('b', '', h.title)); rt.appendChild(el('span', '', host(h.url))); row.appendChild(rt);
+      row.addEventListener('click', function () { send({ cmd: 'open', url: h.url }); }); c.appendChild(row);
+    });
+  }
+};
+$('f').addEventListener('submit', function (e) { e.preventDefault(); var q = $('q').value.trim(); if (q) send({ cmd: 'search', q: q }); });
+[['bookmarks', 'Bookmarks'], ['history', 'History'], ['downloads', 'Downloads']].forEach(function (x) {
+  var b = el('button', 'chip', x[1]); b.type = 'button'; b.addEventListener('click', function () { send({ cmd: 'open', url: 'orbit://' + x[0] }); }); $('chips').appendChild(b);
+});
+
+</script>
+</body></html>

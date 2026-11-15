@@ -1,16 +1,27 @@
 package app.orbit.browser
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
-import android.app.AlertDialog
 import android.app.DownloadManager
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Color
+import android.graphics.pdf.PdfRenderer
+import android.net.ConnectivityManager
 import android.net.Uri
 import android.os.Bundle
 import android.os.Environment
+import android.os.Handler
+import android.os.Looper
+import android.os.ParcelFileDescriptor
+import android.print.PrintAttributes
+import android.print.PrintManager
+import android.util.Base64
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.View
@@ -19,275 +30,392 @@ import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.webkit.CookieManager
 import android.webkit.GeolocationPermissions
+import android.webkit.JsPromptResult
+import android.webkit.JsResult
 import android.webkit.PermissionRequest
+import android.webkit.SslErrorHandler
 import android.webkit.URLUtil
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
+import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
+import android.webkit.WebStorage
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import android.widget.Button
+import android.net.http.SslError
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.LinearLayout
-import android.widget.PopupMenu
 import android.widget.ProgressBar
+import android.widget.TextView
 import android.widget.Toast
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.ByteArrayInputStream
-import java.net.URLEncoder
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
+import java.security.SecureRandom
 
 /**
- * Orbit for Android: a small native browser on the system WebView.
- * It shares the name, icon and default search with desktop Orbit, not its engine.
+ * Orbit for Android. A browser on the system WebView with the same pages, dialogs and privacy
+ * features as desktop Orbit where a phone allows them. Orbit's own pages run in a separate web
+ * view that has a small bridge; web pages never get that bridge.
  */
 class MainActivity : Activity() {
 
-    private val searchUrl = "https://360-search.com/search?q=%s"
-    private val home = "https://360-search.com/"
+    private val GAMES_HOST = "orbit-games.local"
+    private val home = "orbit://newtab"
 
-    private class Tab(val web: WebView) {
-        var title: String = "New tab"
-        var url: String = ""
-    }
-
-    private val tabs = mutableListOf<Tab>()
+    private val tabs = ArrayList<Tab>()
     private var cur = -1
+    private val main = Handler(Looper.getMainLooper())
+    private lateinit var store: Store
+    private lateinit var p: Pal
+    private lateinit var root: FrameLayout
     private lateinit var holder: FrameLayout
     private lateinit var address: EditText
+    private lateinit var lockIcon: IconView
+    private lateinit var tabIcon: IconView
     private lateinit var progress: ProgressBar
-    private lateinit var tabBtn: Button
-    private lateinit var prefs: android.content.SharedPreferences
+    private lateinit var findBar: LinearLayout
+    private lateinit var findInput: EditText
+    private lateinit var findCount: TextView
     private var blocked: Set<String> = emptySet()
+    private var token = ""
+    private var injectJs = ""
 
     private var fileCb: ValueCallback<Array<Uri>>? = null
     private var customView: View? = null
     private var customCb: WebChromeClient.CustomViewCallback? = null
-    private lateinit var root: FrameLayout
+    private var permCb: ((Boolean) -> Unit)? = null
+    private var dialogBusy = false
+
+    // ------------------------------------------------------------------ start
 
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
-        prefs = getSharedPreferences("orbit", Context.MODE_PRIVATE)
-        blocked = try {
-            assets.open("blocklist.txt").bufferedReader().readLines()
-                .map { it.trim().lowercase() }.filter { it.isNotEmpty() && !it.startsWith("#") }.toSet()
-        } catch (_: Exception) { emptySet() }
-
-        root = FrameLayout(this)
-        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        val bar = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(6), dp(6), dp(6), dp(6))
-        }
-        val back = Button(this).apply { text = "‹"; setOnClickListener { goBack() } }
-        address = EditText(this).apply {
-            setSingleLine(true)
-            hint = "Search or enter address"
-            imeOptions = EditorInfo.IME_ACTION_GO
-            inputType = android.text.InputType.TYPE_TEXT_VARIATION_URI
-            setSelectAllOnFocus(true)
-            setOnEditorActionListener { _, id, ev ->
-                if (id == EditorInfo.IME_ACTION_GO || (ev != null && ev.keyCode == KeyEvent.KEYCODE_ENTER)) {
-                    load(address.text.toString()); hideKeys(); true
-                } else false
-            }
-        }
-        tabBtn = Button(this).apply { text = "1"; setOnClickListener { showTabs() } }
-        val menu = Button(this).apply { text = "⋮"; setOnClickListener { showMenu(it) } }
-        bar.addView(back, LinearLayout.LayoutParams(dp(44), ViewGroup.LayoutParams.WRAP_CONTENT))
-        bar.addView(address, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        bar.addView(tabBtn, LinearLayout.LayoutParams(dp(52), ViewGroup.LayoutParams.WRAP_CONTENT))
-        bar.addView(menu, LinearLayout.LayoutParams(dp(44), ViewGroup.LayoutParams.WRAP_CONTENT))
-        progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply { max = 100; visibility = View.GONE }
-        holder = FrameLayout(this)
-        col.addView(bar)
-        col.addView(progress, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(3)))
-        col.addView(holder, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
-        root.addView(col, FrameLayout.LayoutParams(-1, -1))
-        setContentView(root)
-
-        val intentUrl = intent?.dataString
-        restore()
-        if (intentUrl != null) newTab(intentUrl)
+        store = Store(this)
+        Vault.init(this)
+        p = pal(this)
+        val rnd = SecureRandom()
+        val tb = ByteArray(12)
+        rnd.nextBytes(tb)
+        token = Base64.encodeToString(tb, Base64.NO_WRAP or Base64.URL_SAFE)
+        blocked = readLines("blocklist.txt").map { it.trim().lowercase() }.filter { it.isNotEmpty() && !it.startsWith("#") }.toSet()
+        injectJs = try { assets.open("inject.js").bufferedReader().readText().replace("%TOKEN%", token) } catch (e: Exception) { "" }
+        window.statusBarColor = p.strip
+        window.navigationBarColor = p.strip
+        if (!p.dark) window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+        buildUi()
+        val launch = intent?.dataString
+        if (store.settingBool("restore")) restore()
+        if (launch != null) newTab(launch)
         if (tabs.isEmpty()) newTab(home)
     }
+
+    private fun readLines(name: String): List<String> =
+        try { assets.open(name).bufferedReader().readLines() } catch (e: Exception) { emptyList() }
 
     override fun onNewIntent(i: Intent?) {
         super.onNewIntent(i)
         i?.dataString?.let { newTab(it) }
     }
 
-    override fun onPause() { super.onPause(); save(); CookieManager.getInstance().flush() }
-
-    // ---- tabs ----
-    private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
-    private fun hideKeys() {
-        (getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).hideSoftInputFromWindow(address.windowToken, 0)
+    override fun onPause() {
+        super.onPause()
+        saveSession()
+        CookieManager.getInstance().flush()
     }
 
-    private fun newTab(url: String?) {
-        val t = Tab(makeWeb())
+    // ------------------------------------------------------------------ layout
+
+    private fun buildUi() {
+        root = FrameLayout(this)
+        root.setBackgroundColor(p.paper)
+        val col = LinearLayout(this)
+        col.orientation = LinearLayout.VERTICAL
+        col.setBackgroundColor(p.paper)
+
+        val bar = LinearLayout(this)
+        bar.orientation = LinearLayout.HORIZONTAL
+        bar.gravity = Gravity.CENTER_VERTICAL
+        bar.setBackgroundColor(p.strip)
+        bar.setPadding(dp(this, 8), dp(this, 6), dp(this, 4), dp(this, 6))
+
+        val pill = LinearLayout(this)
+        pill.orientation = LinearLayout.HORIZONTAL
+        pill.gravity = Gravity.CENTER_VERTICAL
+        pill.background = rounded(p.paper, dp(this, 22).toFloat(), p.line, 1)
+        lockIcon = IconView(this, "orbit", p.accent)
+        lockIcon.setOnClickListener { siteInfo() }
+        pill.addView(lockIcon, LinearLayout.LayoutParams(dp(this, 40), dp(this, 40)))
+        address = EditText(this)
+        address.setSingleLine(true)
+        address.hint = "Search 360 or type an address"
+        address.textSize = 15f
+        address.setTextColor(p.ink)
+        address.setHintTextColor(p.faint)
+        address.background = null
+        address.setPadding(0, 0, dp(this, 12), 0)
+        address.imeOptions = EditorInfo.IME_ACTION_GO
+        address.inputType = android.text.InputType.TYPE_TEXT_VARIATION_URI or android.text.InputType.TYPE_CLASS_TEXT
+        address.setSelectAllOnFocus(true)
+        address.setOnEditorActionListener { _, id, ev ->
+            if (id == EditorInfo.IME_ACTION_GO || (ev != null && ev.keyCode == KeyEvent.KEYCODE_ENTER)) {
+                load(address.text.toString()); hideKeys(); true
+            } else false
+        }
+        pill.addView(address, LinearLayout.LayoutParams(0, dp(this, 40), 1f))
+        bar.addView(pill, LinearLayout.LayoutParams(0, dp(this, 42), 1f))
+
+        tabIcon = IconView(this, "tabs", p.ink)
+        tabIcon.label = "1"
+        tabIcon.setOnClickListener { showTabs() }
+        bar.addView(tabIcon, LinearLayout.LayoutParams(dp(this, 44), dp(this, 44)))
+        val menu = IconView(this, "dots", p.ink)
+        menu.setOnClickListener { showMenu() }
+        bar.addView(menu, LinearLayout.LayoutParams(dp(this, 40), dp(this, 44)))
+        col.addView(bar)
+
+        progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal)
+        progress.max = 100
+        progress.visibility = View.GONE
+        progress.progressDrawable.setColorFilter(p.accent, android.graphics.PorterDuff.Mode.SRC_IN)
+        col.addView(progress, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(this, 3)))
+
+        findBar = LinearLayout(this)
+        findBar.orientation = LinearLayout.HORIZONTAL
+        findBar.gravity = Gravity.CENTER_VERTICAL
+        findBar.setBackgroundColor(p.paper)
+        findBar.setPadding(dp(this, 10), dp(this, 4), dp(this, 4), dp(this, 4))
+        findBar.visibility = View.GONE
+        findInput = EditText(this)
+        findInput.setSingleLine(true)
+        findInput.hint = "Find in page"
+        findInput.textSize = 15f
+        findInput.setTextColor(p.ink)
+        findInput.setHintTextColor(p.faint)
+        findInput.background = rounded(p.field, dp(this, 18).toFloat(), p.line, 1)
+        findInput.setPadding(dp(this, 14), 0, dp(this, 14), 0)
+        findInput.imeOptions = EditorInfo.IME_ACTION_SEARCH
+        findInput.setOnEditorActionListener { _, _, _ -> runFind(); findStep(true); true }
+        findInput.addTextChangedListener(object : android.text.TextWatcher {
+            override fun afterTextChanged(s: android.text.Editable?) { runFind() }
+            override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+        })
+        findBar.addView(findInput, LinearLayout.LayoutParams(0, dp(this, 38), 1f))
+        findCount = TextView(this)
+        findCount.textSize = 13f
+        findCount.setTextColor(p.soft)
+        findCount.setPadding(dp(this, 8), 0, dp(this, 4), 0)
+        findBar.addView(findCount)
+        val up = IconView(this, "up", p.ink)
+        up.setOnClickListener { findStep(false) }
+        findBar.addView(up, LinearLayout.LayoutParams(dp(this, 40), dp(this, 40)))
+        val dn = IconView(this, "down", p.ink)
+        dn.setOnClickListener { findStep(true) }
+        findBar.addView(dn, LinearLayout.LayoutParams(dp(this, 40), dp(this, 40)))
+        val cl = IconView(this, "close", p.ink)
+        cl.setOnClickListener { closeFind() }
+        findBar.addView(cl, LinearLayout.LayoutParams(dp(this, 40), dp(this, 40)))
+        col.addView(findBar)
+
+        holder = FrameLayout(this)
+        holder.setBackgroundColor(p.paper)
+        col.addView(holder, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        root.addView(col, FrameLayout.LayoutParams(-1, -1))
+        setContentView(root)
+    }
+
+    private fun hideKeys() {
+        (getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).hideSoftInputFromWindow(address.windowToken, 0)
+        address.clearFocus()
+    }
+
+    // ------------------------------------------------------------------ tabs
+
+    private fun curTab(): Tab? = tabs.getOrNull(cur)
+
+    private fun newTab(url: String) {
+        val t = Tab()
+        // New tabs go after the pinned ones.
         tabs.add(t)
+        t.pending = url
         select(tabs.size - 1)
-        if (url != null) load(url)
     }
 
     private fun select(i: Int) {
         if (i !in tabs.indices) return
         cur = i
+        val t = tabs[i]
         holder.removeAllViews()
-        holder.addView(tabs[i].web, FrameLayout.LayoutParams(-1, -1))
-        address.setText(tabs[i].url)
-        tabBtn.text = tabs.size.toString()
-        progress.visibility = View.GONE
+        val pend = t.pending
+        if (pend != null) {
+            t.pending = null
+            openUrl(t, pend)
+        }
+        if (t.hasWeb && t.web.parent == null) { holder.removeAllViews(); holder.addView(t.web, FrameLayout.LayoutParams(-1, -1)) }
+        closeFind()
+        refreshBar()
+        saveSession()
     }
 
     private fun closeTab(i: Int) {
         if (i !in tabs.indices) return
         val t = tabs.removeAt(i)
-        t.web.destroy()
+        destroyWeb(t)
         if (tabs.isEmpty()) { newTab(home); return }
-        select(minOf(i, tabs.size - 1))
+        if (i == cur || cur >= tabs.size) select(minOf(i, tabs.size - 1)) else { if (i < cur) cur--; refreshBar() }
+        saveSession()
     }
 
-    private fun current(): WebView? = tabs.getOrNull(cur)?.web
+    private fun destroyWeb(t: Tab) {
+        if (!t.hasWeb) return
+        val w = t.web
+        t.hasWeb = false
+        (w.parent as? ViewGroup)?.removeView(w)
+        main.post { try { w.destroy() } catch (e: Exception) {} }
+        closePdf(t)
+    }
+
+    private fun closePdf(t: Tab) {
+        val d = t.pdf ?: return
+        t.pdf = null
+        try { d.r.close(); d.pfd.close(); d.file.delete() } catch (e: Exception) {}
+    }
+
+    private fun refreshBar() {
+        val t = curTab() ?: return
+        tabIcon.label = tabs.size.toString()
+        tabIcon.invalidate()
+        address.setText(if (t.kind == "newtab" && t.internal) "" else t.url)
+        updateLock(t)
+        progress.visibility = if (t.progress in 1..99) View.VISIBLE else View.GONE
+        progress.progress = t.progress
+    }
+
+    private fun updateLock(t: Tab) {
+        when {
+            t.internal -> lockIcon.set("orbit", p.accent)
+            t.url.startsWith("https://") || t.url.startsWith("orbit://games") -> lockIcon.set("lock", p.ink)
+            t.url.startsWith("http://") -> lockIcon.set("warn", p.danger)
+            else -> lockIcon.set("orbit", p.accent)
+        }
+    }
+
+    // ------------------------------------------------------------------ address and navigation
 
     private fun load(input: String) {
+        val t = curTab() ?: return
         val s = input.trim()
         if (s.isEmpty()) return
+        if (s.startsWith("view-source:")) { viewSource(s.removePrefix("view-source:")); return }
         val url = when {
-            s.startsWith("http://") || s.startsWith("https://") || s.startsWith("file:") || s.startsWith("about:") -> s
-            !s.contains(' ') && s.contains('.') -> "https://$s"
-            else -> searchUrl.replace("%s", URLEncoder.encode(s, "UTF-8"))
+            s.startsWith("http://") || s.startsWith("https://") || s.startsWith("orbit://") -> s
+            !s.contains(' ') && s.contains('.') && !s.startsWith(".") -> "https://$s"
+            else -> store.searchUrl(s)
         }
-        current()?.loadUrl(url)
+        openUrl(t, url)
     }
 
+    private fun realUrl(u: String): String {
+        if (u == "orbit://games") return "https://$GAMES_HOST/games/"
+        if (u.startsWith("orbit://games/")) return "https://$GAMES_HOST/games/" + u.removePrefix("orbit://games/")
+        return u
+    }
+
+    private fun displayUrl(u: String): String {
+        val pre = "https://$GAMES_HOST/games"
+        if (!u.startsWith(pre)) return u
+        val rest = u.removePrefix(pre).removePrefix("/")
+        return if (rest.isEmpty()) "orbit://games" else "orbit://games/$rest"
+    }
+
+    private fun openUrl(t: Tab, url: String) {
+        if (url.startsWith("orbit://") && !url.startsWith("orbit://games")) { showInternal(t, url, null); return }
+        swapWeb(t, false)
+        t.errKind = ""
+        t.kind = ""
+        t.url = displayUrl(url)
+        t.title = t.url
+        t.progress = 5
+        applyWebSettings(t)
+        t.web.loadUrl(realUrl(url))
+        if (t === curTab()) refreshBar()
+    }
+
+    private val internalNames = setOf(
+        "newtab", "bookmarks", "history", "downloads", "settings", "passwords", "autofill",
+        "permissions", "version", "viewsource", "pdf", "error"
+    )
+
+    private fun titleOf(kind: String): String = when (kind) {
+        "newtab" -> "New tab"; "bookmarks" -> "Bookmarks"; "history" -> "History"; "downloads" -> "Downloads"
+        "settings" -> "Settings"; "passwords" -> "Passwords"; "autofill" -> "Autofill"
+        "permissions" -> "Site permissions"; "version" -> "About Orbit"; "viewsource" -> "Page source"
+        "pdf" -> "PDF"; "error" -> "Can't reach this page"; else -> "Orbit"
+    }
+
+    /** Shows one of Orbit's own pages in this tab. `shownUrl` keeps a failed address for Retry. */
+    private fun showInternal(t: Tab, url: String, shownUrl: String?) {
+        val name = url.removePrefix("orbit://").substringBefore('?').substringBefore('/').lowercase()
+        val kind = when (name) {
+            "", "newtab" -> "newtab"
+            "about" -> "version"
+            "vault" -> "passwords"
+            "addresses" -> "autofill"
+            "sites" -> "permissions"
+            else -> if (name in internalNames) name else "newtab"
+        }
+        swapWeb(t, true)
+        t.kind = kind
+        t.title = titleOf(kind)
+        t.url = shownUrl ?: ("orbit://$kind")
+        t.progress = 100
+        t.web.loadUrl("file:///android_asset/pages/$kind.html")
+        if (t === curTab()) refreshBar()
+    }
+
+    /** Makes sure the tab has the right kind of web view (Orbit page or web page). */
+    private fun swapWeb(t: Tab, internal: Boolean) {
+        if (t.hasWeb && t.internal == internal) {
+            if (t === curTab() && t.web.parent == null) { holder.removeAllViews(); holder.addView(t.web, FrameLayout.LayoutParams(-1, -1)) }
+            return
+        }
+        destroyWeb(t)
+        t.internal = internal
+        t.web = makeWeb(t, internal)
+        t.hasWeb = true
+        if (t === curTab()) { holder.removeAllViews(); holder.addView(t.web, FrameLayout.LayoutParams(-1, -1)) }
+    }
+
+    private fun tabOf(v: WebView?): Tab? = tabs.firstOrNull { it.hasWeb && it.web === v }
+
     private fun goBack() {
-        val w = current() ?: return
-        if (w.canGoBack()) w.goBack()
+        val t = curTab() ?: return
+        if (t.hasWeb && t.web.canGoBack() && !t.internal) { t.web.goBack(); return }
+        if (tabs.size > 1) closeTab(cur) else moveTaskToBack(true)
     }
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
         if (customView != null) { hideCustom(); return }
-        val w = current()
-        if (w != null && w.canGoBack()) w.goBack()
-        else if (tabs.size > 1) closeTab(cur)
-        else super.onBackPressed()
+        if (findBar.visibility == View.VISIBLE) { closeFind(); return }
+        goBack()
     }
 
-    // ---- UI ----
-    private fun showTabs() {
-        val names = tabs.mapIndexed { i, t -> (if (i == cur) "● " else "") + t.title.ifEmpty { t.url } }.toTypedArray()
-        AlertDialog.Builder(this).setTitle("Tabs")
-            .setItems(names) { _, i -> select(i) }
-            .setPositiveButton("New tab") { _, _ -> newTab(home) }
-            .setNegativeButton("Close this tab") { _, _ -> closeTab(cur) }
-            .show()
-    }
+    // ------------------------------------------------------------------ web views
 
-    private fun showMenu(anchor: View) {
-        val m = PopupMenu(this, anchor)
-        m.menu.add(0, 1, 0, "New tab")
-        m.menu.add(0, 2, 1, "Reload")
-        m.menu.add(0, 3, 2, "Forward")
-        m.menu.add(0, 4, 3, "Add bookmark")
-        m.menu.add(0, 5, 4, "Bookmarks")
-        m.menu.add(0, 6, 5, "Share")
-        m.menu.add(0, 7, 6, "Clear browsing data")
-        m.menu.add(0, 8, 7, "About Orbit")
-        m.setOnMenuItemClickListener {
-            when (it.itemId) {
-                1 -> newTab(home)
-                2 -> current()?.reload()
-                3 -> current()?.let { w -> if (w.canGoForward()) w.goForward() }
-                4 -> addBookmark()
-                5 -> showBookmarks()
-                6 -> share()
-                7 -> clearData()
-                8 -> AlertDialog.Builder(this).setTitle("Orbit")
-                    .setMessage("Orbit for Android ${BuildInfo.version()}\nby 360Digital, Co.\nAGPL-3.0-only. Ads and trackers on the built-in list are blocked.")
-                    .setPositiveButton("OK", null).show()
-            }
-            true
-        }
-        m.show()
-    }
+    private fun hostOf(u: String?): String = try { Uri.parse(u ?: "").host ?: "" } catch (e: Exception) { "" }
 
-    private fun bookmarks(): JSONArray = try { JSONArray(prefs.getString("bm", "[]")) } catch (_: Exception) { JSONArray() }
-
-    private fun addBookmark() {
-        val t = tabs.getOrNull(cur) ?: return
-        if (t.url.isEmpty()) return
-        val a = bookmarks()
-        for (i in 0 until a.length()) if (a.getJSONObject(i).optString("url") == t.url) {
-            Toast.makeText(this, "Already bookmarked", Toast.LENGTH_SHORT).show(); return
-        }
-        a.put(JSONObject().put("title", t.title).put("url", t.url))
-        prefs.edit().putString("bm", a.toString()).apply()
-        Toast.makeText(this, "Bookmarked", Toast.LENGTH_SHORT).show()
-    }
-
-    private fun showBookmarks() {
-        val a = bookmarks()
-        if (a.length() == 0) { Toast.makeText(this, "No bookmarks yet", Toast.LENGTH_SHORT).show(); return }
-        val names = Array(a.length()) { a.getJSONObject(it).optString("title").ifEmpty { a.getJSONObject(it).optString("url") } }
-        AlertDialog.Builder(this).setTitle("Bookmarks")
-            .setItems(names) { _, i -> current()?.loadUrl(a.getJSONObject(i).optString("url")) }
-            .setNegativeButton("Remove one…") { _, _ ->
-                AlertDialog.Builder(this).setTitle("Remove bookmark").setItems(names) { _, i ->
-                    val n = JSONArray()
-                    for (k in 0 until a.length()) if (k != i) n.put(a.get(k))
-                    prefs.edit().putString("bm", n.toString()).apply()
-                }.show()
-            }.show()
-    }
-
-    private fun share() {
-        val t = tabs.getOrNull(cur) ?: return
-        startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
-            type = "text/plain"; putExtra(Intent.EXTRA_TEXT, t.url)
-        }, "Share link"))
-    }
-
-    private fun clearData() {
-        tabs.forEach { it.web.clearCache(true); it.web.clearHistory() }
-        CookieManager.getInstance().removeAllCookies(null)
-        android.webkit.WebStorage.getInstance().deleteAllData()
-        Toast.makeText(this, "Cookies, cache and site data cleared", Toast.LENGTH_SHORT).show()
-    }
-
-    // ---- session ----
-    private fun save() {
-        val a = JSONArray()
-        tabs.forEach { if (it.url.startsWith("http")) a.put(JSONObject().put("url", it.url).put("title", it.title)) }
-        prefs.edit().putString("session", a.toString()).putInt("cur", cur).apply()
-    }
-
-    private fun restore() {
-        try {
-            val a = JSONArray(prefs.getString("session", "[]"))
-            for (i in 0 until a.length()) {
-                val o = a.getJSONObject(i)
-                val t = Tab(makeWeb()); t.title = o.optString("title"); t.url = o.optString("url")
-                tabs.add(t)
-            }
-            if (tabs.isNotEmpty()) {
-                select(prefs.getInt("cur", 0).coerceIn(0, tabs.size - 1))
-                // Only the tab in view loads now; others load when first opened.
-                tabs[cur].web.loadUrl(tabs[cur].url)
-            }
-        } catch (_: Exception) {}
-    }
-
-    // ---- web ----
     private fun isBlocked(host: String?): Boolean {
         var h = host?.lowercase() ?: return false
+        if (!store.settingBool("block")) return false
         while (true) {
             if (h in blocked) return true
             val i = h.indexOf('.')
@@ -296,106 +424,260 @@ class MainActivity : Activity() {
         }
     }
 
-    @SuppressLint("SetJavaScriptEnabled")
-    private fun makeWeb(): WebView {
+    private fun mime(key: String): String {
+        val ext = key.substringAfterLast('.', "").lowercase()
+        return when (ext) {
+            "html", "htm" -> "text/html"; "js", "mjs" -> "text/javascript"; "css" -> "text/css"
+            "json" -> "application/json"; "txt" -> "text/plain"; "png" -> "image/png"
+            "jpg", "jpeg" -> "image/jpeg"; "gif" -> "image/gif"; "webp" -> "image/webp"
+            "svg" -> "image/svg+xml"; "ico" -> "image/x-icon"; "mp3" -> "audio/mpeg"
+            "wav" -> "audio/wav"; "ogg" -> "audio/ogg"; "wasm" -> "application/wasm"
+            "woff2" -> "font/woff2"; "woff" -> "font/woff"; else -> "application/octet-stream"
+        }
+    }
+
+    private fun empty(type: String): WebResourceResponse =
+        WebResourceResponse(type, "utf-8", ByteArrayInputStream(ByteArray(0)))
+
+    /** The offline games, bundled into the app by the build workflow. */
+    private fun gameAsset(path: String): WebResourceResponse? {
+        var key = path.trimStart('/')
+        if (key.startsWith("games/")) key = key.removePrefix("games/")
+        if (key.isEmpty() || key == "games") key = "index.html"
+        if (key.contains("..")) return notFound()
+        return try {
+            val s = assets.open("games/$key")
+            val r = WebResourceResponse(mime(key), "utf-8", s)
+            r.responseHeaders = mapOf("Access-Control-Allow-Origin" to "*")
+            r
+        } catch (e: Exception) {
+            if (key.startsWith("assets/js/") && key.endsWith(".js")) WebResourceResponse("text/javascript", "utf-8", ByteArrayInputStream("/* not needed offline */".toByteArray()))
+            else if (key.startsWith("assets/css/") && key.endsWith(".css")) empty("text/css")
+            else notFound()
+        }
+    }
+
+    private fun notFound(): WebResourceResponse {
+        val r = WebResourceResponse("text/plain", "utf-8", ByteArrayInputStream("Not found".toByteArray()))
+        r.setStatusCodeAndReasonPhrase(404, "Not Found")
+        return r
+    }
+
+    private val UA_DESKTOP_CUT = Regex("\\(Linux; Android[^)]*\\)")
+
+    private fun applyWebSettings(t: Tab) {
+        if (!t.hasWeb || t.internal) return
+        val s = t.web.settings
+        s.textZoom = store.settingInt("zoom")
+        val want = t.desktop
+        val base = WebSettings.getDefaultUserAgent(this)
+        s.userAgentString = if (want) base.replace(UA_DESKTOP_CUT, "(X11; Linux x86_64)").replace(" Mobile", "") else base
+        s.useWideViewPort = want
+        s.loadWithOverviewMode = want
+    }
+
+    @SuppressLint("SetJavaScriptEnabled", "JavascriptInterface")
+    private fun makeWeb(t: Tab, internal: Boolean): WebView {
         val w = WebView(this)
-        w.settings.apply {
-            javaScriptEnabled = true
-            domStorageEnabled = true
-            setSupportMultipleWindows(true)
-            javaScriptCanOpenWindowsAutomatically = false
-            mediaPlaybackRequiresUserGesture = true
-            mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
-            builtInZoomControls = true
-            displayZoomControls = false
-            allowFileAccess = false
-            allowContentAccess = false
-            setGeolocationEnabled(false)
+        w.setBackgroundColor(p.paper)
+        val s = w.settings
+        s.javaScriptEnabled = true
+        s.domStorageEnabled = !internal
+        s.allowContentAccess = false
+        s.builtInZoomControls = !internal
+        s.displayZoomControls = false
+        if (internal) {
+            s.allowFileAccess = true
+            s.setSupportZoom(false)
+            w.addJavascriptInterface(Bridge(this, t), "orbit")
+            w.webViewClient = internalClient(t)
+            w.webChromeClient = WebChromeClient()
+            return w
         }
-        CookieManager.getInstance().setAcceptThirdPartyCookies(w, false)
-        w.setDownloadListener { url, ua, cd, mime, _ ->
-            try {
-                val r = DownloadManager.Request(Uri.parse(url))
-                r.setMimeType(mime)
-                r.addRequestHeader("User-Agent", ua)
-                CookieManager.getInstance().getCookie(url)?.let { r.addRequestHeader("Cookie", it) }
-                r.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-                r.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, URLUtil.guessFileName(url, cd, mime))
-                (getSystemService(DOWNLOAD_SERVICE) as DownloadManager).enqueue(r)
-                Toast.makeText(this, "Downloading…", Toast.LENGTH_SHORT).show()
-            } catch (e: Exception) {
-                Toast.makeText(this, "Download failed", Toast.LENGTH_SHORT).show()
-            }
-        }
-        w.webViewClient = object : WebViewClient() {
-            override fun shouldInterceptRequest(v: WebView, r: WebResourceRequest): WebResourceResponse? =
-                if (isBlocked(r.url.host)) WebResourceResponse("text/plain", "utf-8", ByteArrayInputStream(ByteArray(0))) else null
-
-            override fun shouldOverrideUrlLoading(v: WebView, r: WebResourceRequest): Boolean {
-                val u = r.url
-                val s = u.scheme ?: return false
-                if (s == "http" || s == "https" || s == "file" || s == "about") return false
-                try { startActivity(Intent(Intent.ACTION_VIEW, u)) } catch (_: Exception) {}
-                return true
-            }
-
-            override fun onPageStarted(v: WebView, url: String, f: Bitmap?) {
-                tab(v)?.url = url
-                if (v === current()) { address.setText(url); progress.visibility = View.VISIBLE }
-            }
-
-            override fun onPageFinished(v: WebView, url: String) {
-                tab(v)?.let { it.url = url; it.title = v.title ?: it.title }
-                if (v === current()) { address.setText(url); progress.visibility = View.GONE }
-            }
-        }
-        w.webChromeClient = object : WebChromeClient() {
-            override fun onProgressChanged(v: WebView, p: Int) { if (v === current()) progress.progress = p }
-            override fun onReceivedTitle(v: WebView, t: String?) { tab(v)?.title = t ?: "" }
-
-            override fun onCreateWindow(v: WebView, dialog: Boolean, user: Boolean, msg: android.os.Message): Boolean {
-                if (!user) return false // pop-ups the page opens by itself are refused
-                val t = Tab(makeWeb()); tabs.add(t); select(tabs.size - 1)
-                (msg.obj as WebView.WebViewTransport).webView = t.web
-                msg.sendToTarget()
-                return true
-            }
-
-            override fun onCloseWindow(v: WebView) { tabs.indexOfFirst { it.web === v }.takeIf { it >= 0 }?.let { closeTab(it) } }
-
-            override fun onShowFileChooser(v: WebView, cb: ValueCallback<Array<Uri>>, p: FileChooserParams): Boolean {
-                fileCb?.onReceiveValue(null)
-                fileCb = cb
-                return try {
-                    startActivityForResult(p.createIntent(), 77); true
-                } catch (_: Exception) { fileCb = null; false }
-            }
-
-            override fun onShowCustomView(view: View, cb: CustomViewCallback) {
-                if (customView != null) { cb.onCustomViewHidden(); return }
-                customView = view; customCb = cb
-                view.setBackgroundColor(Color.BLACK)
-                root.addView(view, FrameLayout.LayoutParams(-1, -1))
-                window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_FULLSCREEN or
-                    View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
-            }
-
-            override fun onHideCustomView() { hideCustom() }
-
-            // Camera, microphone and location are refused; desktop Orbit asks per site, this app does not yet.
-            override fun onPermissionRequest(r: PermissionRequest) { r.deny() }
-            override fun onGeolocationPermissionsShowPrompt(o: String, cb: GeolocationPermissions.Callback) { cb.invoke(o, false, false) }
+        s.allowFileAccess = false
+        s.setSupportMultipleWindows(true)
+        s.javaScriptCanOpenWindowsAutomatically = false
+        s.mediaPlaybackRequiresUserGesture = true
+        s.mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
+        s.setGeolocationEnabled(true)
+        CookieManager.getInstance().setAcceptThirdPartyCookies(w, !store.settingBool("block"))
+        w.setDownloadListener { url, ua, cd, mimeType, _ -> startDownload(url, ua, cd, mimeType) }
+        w.webViewClient = webClient(t)
+        w.webChromeClient = chromeClient(t)
+        w.setFindListener { active, total, done ->
+            if (done) findCount.text = if (total == 0) "0/0" else "${active + 1}/$total"
         }
         return w
     }
 
-    private fun tab(v: WebView): Tab? = tabs.firstOrNull { it.web === v }
+    private fun internalClient(t: Tab) = object : WebViewClient() {
+        override fun shouldInterceptRequest(v: WebView, r: WebResourceRequest): WebResourceResponse? {
+            val u = r.url
+            if (u.scheme == "file" && (u.path ?: "").startsWith("/android_asset/")) return null
+            if (u.scheme == "data" || u.scheme == "blob") return null
+            return empty("text/plain") // Orbit's own pages never touch the network
+        }
+
+        override fun shouldOverrideUrlLoading(v: WebView, r: WebResourceRequest): Boolean {
+            val u = r.url.toString()
+            if (u.startsWith("file:///android_asset/")) return false
+            main.post { if (t === curTab() || tabs.contains(t)) openUrl(t, u) }
+            return true
+        }
+    }
+
+    private fun webClient(t: Tab) = object : WebViewClient() {
+        override fun shouldInterceptRequest(v: WebView, r: WebResourceRequest): WebResourceResponse? {
+            val host = r.url.host
+            if (host == GAMES_HOST) return gameAsset(r.url.path ?: "/")
+            return if (isBlocked(host)) empty("text/plain") else null
+        }
+
+        override fun shouldOverrideUrlLoading(v: WebView, r: WebResourceRequest): Boolean {
+            val u = r.url
+            val s = u.scheme ?: return false
+            if (s == "http" || s == "https") {
+                if (r.isForMainFrame && (u.path ?: "").lowercase().endsWith(".pdf") && u.host != GAMES_HOST) {
+                    main.post { openPdf(t, u.toString()) }
+                    return true
+                }
+                return false
+            }
+            if (s == "orbit") { main.post { openUrl(t, u.toString()) }; return true }
+            if (s == "about" || s == "blob" || s == "data" || s == "javascript") return false
+            try { startActivity(Intent(Intent.ACTION_VIEW, u)) } catch (e: Exception) {}
+            return true
+        }
+
+        override fun onPageStarted(v: WebView, url: String, f: Bitmap?) {
+            t.url = displayUrl(url)
+            t.progress = 5
+            if (t === curTab()) refreshBar()
+        }
+
+        override fun onPageFinished(v: WebView, url: String) {
+            t.url = displayUrl(url)
+            t.title = v.title ?: t.url
+            t.progress = 100
+            if (url.startsWith("http") && !url.contains(GAMES_HOST)) store.historyAdd(t.title, url)
+            if (injectJs.isNotEmpty()) v.evaluateJavascript(injectJs, null)
+            if (t === curTab()) refreshBar()
+            main.post { refreshInternalPages("history") }
+        }
+
+        override fun onReceivedError(v: WebView, r: WebResourceRequest, e: WebResourceError) {
+            if (!r.isForMainFrame) return
+            val failed = r.url.toString()
+            val kind = when (e.errorCode) {
+                ERROR_HOST_LOOKUP -> "dns"
+                ERROR_CONNECT, ERROR_TIMEOUT, ERROR_IO -> "conn"
+                else -> "conn"
+            }
+            main.post { showError(t, failed, if (!online()) "offline" else kind) }
+        }
+
+        override fun onReceivedSslError(v: WebView, h: SslErrorHandler, e: SslError) {
+            h.cancel()
+            val failed = e.url ?: t.url
+            main.post { showError(t, failed, "ssl") }
+        }
+    }
+
+    private fun online(): Boolean {
+        val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        return cm.activeNetwork != null
+    }
+
+    private fun showError(t: Tab, failedUrl: String, kind: String) {
+        if (!tabs.contains(t)) return
+        t.errKind = kind
+        showInternal(t, "orbit://error", failedUrl)
+    }
+
+    private fun chromeClient(t: Tab) = object : WebChromeClient() {
+        override fun onProgressChanged(v: WebView, pr: Int) {
+            t.progress = pr
+            if (t === curTab()) refreshBar()
+        }
+
+        override fun onReceivedTitle(v: WebView, title: String?) { t.title = title ?: "" }
+
+        override fun onCreateWindow(v: WebView, dialog: Boolean, user: Boolean, msg: android.os.Message): Boolean {
+            if (!user) return false // pop-ups a page opens by itself are refused
+            val nt = Tab()
+            tabs.add(nt)
+            select(tabs.size - 1)
+            swapWeb(nt, false)
+            (msg.obj as WebView.WebViewTransport).webView = nt.web
+            msg.sendToTarget()
+            return true
+        }
+
+        override fun onCloseWindow(v: WebView) {
+            val i = tabs.indexOfFirst { it.hasWeb && it.web === v }
+            if (i >= 0) closeTab(i)
+        }
+
+        override fun onShowFileChooser(v: WebView, cb: ValueCallback<Array<Uri>>, params: FileChooserParams): Boolean {
+            fileCb?.onReceiveValue(null)
+            fileCb = cb
+            return try { startActivityForResult(params.createIntent(), 77); true } catch (e: Exception) { fileCb = null; false }
+        }
+
+        override fun onShowCustomView(view: View, cb: CustomViewCallback) {
+            if (customView != null) { cb.onCustomViewHidden(); return }
+            customView = view
+            customCb = cb
+            view.setBackgroundColor(Color.BLACK)
+            root.addView(view, FrameLayout.LayoutParams(-1, -1))
+            window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+        }
+
+        override fun onHideCustomView() { hideCustom() }
+
+        // alert(), confirm() and prompt() from a page use Orbit's own dialogs.
+        override fun onJsAlert(v: WebView, url: String?, message: String?, r: JsResult): Boolean {
+            Dlg.alert(this@MainActivity, hostOf(url).ifEmpty { "This page" } + " says", message) { r.confirm() }
+            return true
+        }
+
+        override fun onJsConfirm(v: WebView, url: String?, message: String?, r: JsResult): Boolean {
+            Dlg.confirm(this@MainActivity, hostOf(url).ifEmpty { "This page" } + " says", message) { ok -> if (ok) r.confirm() else r.cancel() }
+            return true
+        }
+
+        override fun onJsBeforeUnload(v: WebView, url: String?, message: String?, r: JsResult): Boolean {
+            Dlg.confirm(this@MainActivity, "Leave this page?", "Changes you made may not be saved.", "Leave", "Stay") { ok -> if (ok) r.confirm() else r.cancel() }
+            return true
+        }
+
+        override fun onJsPrompt(v: WebView, url: String?, message: String?, def: String?, r: JsPromptResult): Boolean {
+            if (message == "\u0001orbit:$token") {
+                // Orbit's own autofill script talking to the app; answered, never shown.
+                handleWebAsk(v, url ?: "", def ?: "{}", r)
+                return true
+            }
+            Dlg.prompt(this@MainActivity, hostOf(url).ifEmpty { "This page" } + " says", message, def ?: "") { s ->
+                if (s == null) r.cancel() else r.confirm(s)
+            }
+            return true
+        }
+
+        override fun onPermissionRequest(r: PermissionRequest) {
+            main.post { askMedia(r) }
+        }
+
+        override fun onGeolocationPermissionsShowPrompt(origin: String, cb: GeolocationPermissions.Callback) {
+            main.post { askLocation(origin, cb) }
+        }
+    }
 
     private fun hideCustom() {
         customView?.let { root.removeView(it) }
         customView = null
-        customCb?.onCustomViewHidden(); customCb = null
-        window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_VISIBLE
+        customCb?.onCustomViewHidden()
+        customCb = null
+        window.decorView.systemUiVisibility = if (p.dark) View.SYSTEM_UI_FLAG_VISIBLE else View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
     }
 
     @Deprecated("Deprecated in Java")
@@ -406,12 +688,778 @@ class MainActivity : Activity() {
         } else super.onActivityResult(req, res, data)
     }
 
-    override fun onDestroy() { tabs.forEach { it.web.destroy() }; super.onDestroy() }
+    override fun onDestroy() {
+        tabs.forEach { destroyWeb(it) }
+        super.onDestroy()
+    }
+
+    // ------------------------------------------------------------------ tab switcher and menu
+
+    private fun hostLine(t: Tab): String = if (t.internal) "Orbit" else hostOf(realUrl(t.url)).ifEmpty { t.url }
+
+    private fun showTabs() {
+        val a = this
+        val d = android.app.Dialog(a)
+        d.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
+        val page = LinearLayout(a)
+        page.orientation = LinearLayout.VERTICAL
+        page.setBackgroundColor(p.strip)
+        val head = LinearLayout(a)
+        head.orientation = LinearLayout.HORIZONTAL
+        head.gravity = Gravity.CENTER_VERTICAL
+        head.setPadding(dp(a, 16), dp(a, 10), dp(a, 8), dp(a, 6))
+        val title = TextView(a)
+        title.textSize = 20f
+        title.setTextColor(p.ink)
+        title.typeface = android.graphics.Typeface.DEFAULT_BOLD
+        head.addView(title, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        val add = TextView(a)
+        add.text = "New tab"
+        add.textSize = 14f
+        add.setTextColor(Color.WHITE)
+        add.typeface = android.graphics.Typeface.DEFAULT_BOLD
+        add.setPadding(dp(a, 16), dp(a, 9), dp(a, 16), dp(a, 9))
+        add.background = rounded(p.accent, dp(a, 20).toFloat())
+        add.setOnClickListener { d.dismiss(); newTab(home) }
+        head.addView(add)
+        val all = TextView(a)
+        all.text = "Close all"
+        all.textSize = 14f
+        all.setTextColor(p.danger)
+        all.typeface = android.graphics.Typeface.DEFAULT_BOLD
+        all.setPadding(dp(a, 14), dp(a, 9), dp(a, 14), dp(a, 9))
+        all.setOnClickListener {
+            Dlg.confirm(a, "Close all tabs?", "Pinned tabs stay open.", "Close", danger = true) { ok ->
+                if (ok) {
+                    val keep = tabs.filter { it.pinned }
+                    tabs.filter { !it.pinned }.forEach { destroyWeb(it) }
+                    tabs.retainAll(keep.toSet())
+                    if (tabs.isEmpty()) newTab(home) else select(0)
+                    d.dismiss()
+                }
+            }
+        }
+        head.addView(all)
+        page.addView(head)
+        val sv = android.widget.ScrollView(a)
+        val grid = LinearLayout(a)
+        grid.orientation = LinearLayout.VERTICAL
+        grid.setPadding(dp(a, 10), dp(a, 4), dp(a, 10), dp(a, 20))
+        sv.addView(grid)
+        page.addView(sv, LinearLayout.LayoutParams(-1, 0, 1f))
+
+        fun rebuild() {
+            title.text = if (tabs.size == 1) "1 tab" else "${tabs.size} tabs"
+            grid.removeAllViews()
+            var row: LinearLayout? = null
+            for ((i, t) in tabs.withIndex()) {
+                if (i % 2 == 0) {
+                    row = LinearLayout(a)
+                    row.orientation = LinearLayout.HORIZONTAL
+                    grid.addView(row, LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT))
+                }
+                val card = LinearLayout(a)
+                card.orientation = LinearLayout.VERTICAL
+                card.setPadding(dp(a, 14), dp(a, 12), dp(a, 8), dp(a, 14))
+                card.background = rounded(p.paper, dp(a, 16).toFloat(), if (i == cur) p.accent else p.line, if (i == cur) dp(a, 2) else 1)
+                val top = LinearLayout(a)
+                top.orientation = LinearLayout.HORIZONTAL
+                top.gravity = Gravity.CENTER_VERTICAL
+                val tt = TextView(a)
+                tt.text = (if (t.pinned) "• " else "") + t.title.ifEmpty { t.url }
+                tt.maxLines = 2
+                tt.ellipsize = android.text.TextUtils.TruncateAt.END
+                tt.textSize = 14.5f
+                tt.setTextColor(p.ink)
+                tt.typeface = android.graphics.Typeface.DEFAULT_BOLD
+                top.addView(tt, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                if (!t.pinned) {
+                    val x = IconView(a, "close", p.soft)
+                    x.setOnClickListener {
+                        closeTab(tabs.indexOf(t))
+                        if (tabs.isEmpty()) d.dismiss() else rebuild()
+                    }
+                    top.addView(x, LinearLayout.LayoutParams(dp(a, 34), dp(a, 34)))
+                }
+                card.addView(top)
+                val sub = TextView(a)
+                sub.text = hostLine(t)
+                sub.maxLines = 1
+                sub.ellipsize = android.text.TextUtils.TruncateAt.END
+                sub.textSize = 12.5f
+                sub.setTextColor(p.faint)
+                card.addView(sub)
+                card.minimumHeight = dp(a, 92)
+                card.setOnClickListener { d.dismiss(); select(tabs.indexOf(t)) }
+                card.setOnLongClickListener {
+                    val rows = ArrayList<Row>()
+                    rows.add(Row(if (t.pinned) "Unpin tab" else "Pin tab") { togglePin(t); rebuild() })
+                    rows.add(Row("Duplicate") { val u = t.pending ?: realUrl(t.url); d.dismiss(); newTab(if (t.internal) t.url else u) })
+                    rows.add(Row("Close other tabs", danger = true) {
+                        tabs.filter { it !== t && !it.pinned }.forEach { destroyWeb(it) }
+                        tabs.retainAll(tabs.filter { it === t || it.pinned }.toSet())
+                        select(tabs.indexOf(t)); rebuild()
+                    })
+                    Dlg.sheet(a, t.title.take(50), rows)
+                    true
+                }
+                val lp = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                lp.setMargins(dp(a, 5), dp(a, 5), dp(a, 5), dp(a, 5))
+                row?.addView(card, lp)
+            }
+            if (tabs.size % 2 == 1) {
+                val sp = View(a)
+                val lp = LinearLayout.LayoutParams(0, 1, 1f)
+                lp.setMargins(dp(a, 5), 0, dp(a, 5), 0)
+                row?.addView(sp, lp)
+            }
+        }
+        rebuild()
+        d.setContentView(page)
+        d.window?.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+        d.window?.setBackgroundDrawableResource(android.R.color.transparent)
+        d.show()
+    }
+
+    private fun togglePin(t: Tab) {
+        val curTabRef = curTab()
+        tabs.remove(t)
+        t.pinned = !t.pinned
+        val at = tabs.count { it.pinned }
+        tabs.add(minOf(at, tabs.size), t)
+        cur = tabs.indexOf(curTabRef)
+        if (cur < 0) cur = 0
+        saveSession()
+    }
+
+    private fun showMenu() {
+        val t = curTab() ?: return
+        val web = t.hasWeb && !t.internal
+        val rows = ArrayList<Row>()
+        rows.add(Row("New tab") { newTab(home) })
+        rows.add(Row("Bookmarks") { openInternalTab("orbit://bookmarks") })
+        rows.add(Row("History") { openInternalTab("orbit://history") })
+        rows.add(Row("Downloads") { openInternalTab("orbit://downloads") })
+        if (web && t.url.startsWith("http")) {
+            val marked = store.isBookmarked(t.url)
+            rows.add(Row(if (marked) "Remove bookmark" else "Add bookmark") {
+                if (marked) { store.bookmarkRemove(t.url); toast("Bookmark removed") } else { store.bookmarkAdd(t.title, t.url); toast("Bookmarked") }
+                refreshInternalPages("bookmarks"); refreshInternalPages("newtab")
+            })
+            rows.add(Row("Share") { shareUrl(t.url) })
+            rows.add(Row("Find in page") { openFind() })
+            rows.add(Row("Desktop site", value = if (t.desktop) "On" else "Off") { t.desktop = !t.desktop; applyWebSettings(t); t.web.reload() })
+            rows.add(Row("Print") { printPage() })
+            rows.add(Row("View page source") { viewSource(t.url) })
+        }
+        rows.add(Row("Passwords") { openInternalTab("orbit://passwords") })
+        rows.add(Row("Autofill") { openInternalTab("orbit://autofill") })
+        rows.add(Row("Site permissions") { openInternalTab("orbit://permissions") })
+        rows.add(Row("Settings") { openInternalTab("orbit://settings") })
+        rows.add(Row("About Orbit") { openInternalTab("orbit://version") })
+        Dlg.sheet(this, null, rows)
+    }
+
+    /** Opens an Orbit page, reusing the tab if it is already open. */
+    private fun openInternalTab(url: String) {
+        val i = tabs.indexOfFirst { it.internal && it.url == url }
+        if (i >= 0) { select(i); return }
+        newTab(url)
+    }
+
+    private fun toast(s: String) = Toast.makeText(this, s, Toast.LENGTH_SHORT).show()
+
+    private fun shareUrl(u: String) {
+        startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, u) }, "Share link"))
+    }
+
+    // ------------------------------------------------------------------ site information
+
+    private fun permLabel(v: String) = when (v) { "allow" -> "Allowed"; "block" -> "Blocked"; else -> "Ask" }
+
+    private fun siteInfo() {
+        val t = curTab() ?: return
+        val a = this
+        val secure = t.url.startsWith("https://") || t.url.startsWith("orbit://games")
+        val insecure = t.url.startsWith("http://")
+        val head = LinearLayout(a)
+        head.orientation = LinearLayout.VERTICAL
+        head.setPadding(dp(a, 16), dp(a, 4), dp(a, 16), dp(a, 10))
+        val h = TextView(a)
+        h.text = when { t.internal -> "This is an Orbit page"; secure -> "Connection is secure"; insecure -> "Connection is not secure"; else -> "Orbit page" }
+        h.textSize = 18f
+        h.typeface = android.graphics.Typeface.DEFAULT_BOLD
+        h.setTextColor(if (insecure) p.danger else if (secure) p.ok else p.ink)
+        head.addView(h)
+        val d = TextView(a)
+        d.text = when {
+            t.internal -> "This page is part of Orbit and does not use the internet."
+            secure -> "Your information (for example, passwords or credit card numbers) is private when it is sent to this site."
+            insecure -> "Do not enter anything private on this site (for example, passwords or credit cards): it could be read or changed by others."
+            else -> ""
+        }
+        d.textSize = 13f
+        d.setTextColor(p.soft)
+        d.setPadding(0, dp(a, 6), 0, 0)
+        head.addView(d)
+        if (!t.internal) {
+            val hh = TextView(a)
+            hh.text = hostOf(realUrl(t.url))
+            hh.textSize = 12.5f
+            hh.setTextColor(p.faint)
+            hh.setPadding(0, dp(a, 6), 0, 0)
+            head.addView(hh)
+        }
+        val rows = ArrayList<Row>()
+        if (!t.internal && t.url.startsWith("http")) {
+            val host = hostOf(t.url)
+            rows.add(Row("Site settings", sub = "Camera, microphone and location") { sitePerms(host) })
+            rows.add(Row("Clear cookies for this site") { clearSiteCookies(t.url); toast("Cookies cleared") })
+            rows.add(Row("View page source") { viewSource(t.url) })
+        }
+        rows.add(Row("Orbit settings") { openInternalTab("orbit://settings") })
+        Dlg.sheet(this, null, rows, head)
+    }
+
+    private fun sitePerms(host: String) {
+        val rows = ArrayList<Row>()
+        for ((key, label) in listOf("camera" to "Camera", "microphone" to "Microphone", "location" to "Location")) {
+            val cur = store.permGet(host, key)
+            rows.add(Row(label, value = permLabel(cur), keep = false) {
+                val next = when (cur) { "ask" -> "allow"; "allow" -> "block"; else -> "ask" }
+                store.permSet(host, key, next)
+                refreshInternalPages("permissions")
+                sitePerms(host)
+            })
+        }
+        rows.add(Row("Reset all for this site", danger = true) { store.permForget(host); refreshInternalPages("permissions"); toast("Reset") })
+        Dlg.sheet(this, host + ": tap to change", rows)
+    }
+
+    private fun clearSiteCookies(url: String) {
+        val cm = CookieManager.getInstance()
+        val c = cm.getCookie(url) ?: return
+        for (part in c.split(";")) {
+            val name = part.substringBefore('=').trim()
+            if (name.isNotEmpty()) cm.setCookie(url, "$name=; Max-Age=0; Path=/")
+        }
+        cm.flush()
+    }
+
+    // ------------------------------------------------------------------ find, print, source
+
+    private fun openFind() {
+        val t = curTab() ?: return
+        if (t.internal) return
+        findBar.visibility = View.VISIBLE
+        findInput.requestFocus()
+        (getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).showSoftInput(findInput, 0)
+    }
+
+    private fun runFind() {
+        val t = curTab() ?: return
+        if (!t.hasWeb || t.internal) return
+        val q = findInput.text.toString()
+        if (q.isEmpty()) { t.web.clearMatches(); findCount.text = ""; return }
+        t.web.findAllAsync(q)
+    }
+
+    private fun findStep(fwd: Boolean) {
+        val t = curTab() ?: return
+        if (t.hasWeb && !t.internal) t.web.findNext(fwd)
+    }
+
+    private fun closeFind() {
+        if (findBar.visibility != View.VISIBLE) return
+        curTab()?.let { if (it.hasWeb && !it.internal) it.web.clearMatches() }
+        findBar.visibility = View.GONE
+        findCount.text = ""
+        (getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).hideSoftInputFromWindow(findInput.windowToken, 0)
+    }
+
+    private fun printPage() {
+        val t = curTab() ?: return
+        if (!t.hasWeb || t.internal) return
+        val pm = getSystemService(Context.PRINT_SERVICE) as PrintManager
+        val name = t.title.ifEmpty { "Orbit page" }
+        pm.print(name, t.web.createPrintDocumentAdapter(name), PrintAttributes.Builder().build())
+    }
+
+    private fun viewSource(url: String) {
+        if (!(url.startsWith("http://") || url.startsWith("https://"))) { toast("No source for this page"); return }
+        toast("Getting the source...")
+        Thread {
+            var text: String
+            try {
+                val c = URL(url).openConnection() as HttpURLConnection
+                c.connectTimeout = 10000
+                c.readTimeout = 15000
+                c.setRequestProperty("User-Agent", WebSettings.getDefaultUserAgent(this))
+                c.setRequestProperty("Accept", "text/html,*/*")
+                val out = ByteArrayOutputStream()
+                c.inputStream.use { s ->
+                    val buf = ByteArray(8192)
+                    var n = s.read(buf)
+                    while (n >= 0 && out.size() < 3 * 1024 * 1024) { out.write(buf, 0, n); n = s.read(buf) }
+                }
+                val ct = c.contentType ?: ""
+                val cs = Regex("charset=([\\w-]+)", RegexOption.IGNORE_CASE).find(ct)?.groupValues?.get(1)
+                text = String(out.toByteArray(), if (cs != null) charset(cs) else Charsets.UTF_8)
+            } catch (e: Exception) {
+                text = ""
+            }
+            main.post {
+                val nt = Tab()
+                nt.srcText = text
+                nt.srcUrl = url
+                tabs.add(nt)
+                select(tabs.size - 1)
+                showInternal(nt, "orbit://viewsource", "view-source:$url")
+            }
+        }.start()
+    }
+
+    // ------------------------------------------------------------------ downloads and PDF
+
+    private fun startDownload(url: String, ua: String?, cd: String?, mimeType: String?) {
+        try {
+            val r = DownloadManager.Request(Uri.parse(url))
+            if (mimeType != null) r.setMimeType(mimeType)
+            if (ua != null) r.addRequestHeader("User-Agent", ua)
+            CookieManager.getInstance().getCookie(url)?.let { r.addRequestHeader("Cookie", it) }
+            r.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+            val name = URLUtil.guessFileName(url, cd, mimeType)
+            r.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, name)
+            val id = (getSystemService(DOWNLOAD_SERVICE) as DownloadManager).enqueue(r)
+            store.downloadAdd(name, url, id)
+            refreshInternalPages("downloads")
+            toast("Downloading $name")
+        } catch (e: Exception) {
+            toast("Download failed")
+        }
+    }
+
+    private val pdfLock = Any()
+
+    private fun openPdf(t: Tab, url: String) {
+        showInternal(t, "orbit://pdf", url)
+        closePdf(t)
+        t.pdfError = ""
+        t.pdfName = try { Uri.decode(Uri.parse(url).lastPathSegment ?: "document.pdf") } catch (e: Exception) { "document.pdf" }
+        Thread {
+            var err = ""
+            var file: File? = null
+            try {
+                val c = URL(url).openConnection() as HttpURLConnection
+                c.connectTimeout = 10000
+                c.readTimeout = 25000
+                val f = File.createTempFile("orbit-", ".pdf", cacheDir)
+                var total = 0L
+                c.inputStream.use { s ->
+                    f.outputStream().use { o ->
+                        val buf = ByteArray(16384)
+                        var n = s.read(buf)
+                        while (n >= 0) {
+                            total += n
+                            if (total > 60L * 1024 * 1024) throw Exception("The file is larger than 60 MB.")
+                            o.write(buf, 0, n)
+                            n = s.read(buf)
+                        }
+                    }
+                }
+                file = f
+            } catch (e: Exception) {
+                err = e.message ?: "Could not download the file."
+            }
+            main.post {
+                if (!tabs.contains(t)) { file?.delete(); return@post }
+                val f = file
+                if (f == null) { t.pdfError = err; pushData(t); return@post }
+                try {
+                    val pfd = ParcelFileDescriptor.open(f, ParcelFileDescriptor.MODE_READ_ONLY)
+                    t.pdf = PdfDoc(f, pfd, PdfRenderer(pfd), t.pdfName)
+                } catch (e: Exception) {
+                    t.pdfError = "This PDF could not be opened."
+                    f.delete()
+                }
+                pushData(t)
+            }
+        }.start()
+    }
+
+    fun pdfPage(t: Tab, n: Int, w: Int): String {
+        synchronized(pdfLock) {
+            val d = t.pdf ?: return ""
+            if (n < 0 || n >= d.r.pageCount) return ""
+            val page = d.r.openPage(n)
+            try {
+                val ww = w.coerceIn(200, 1600)
+                val hh = (ww * page.height.toFloat() / page.width.toFloat()).toInt().coerceAtLeast(1)
+                val bm = Bitmap.createBitmap(ww, hh, Bitmap.Config.ARGB_8888)
+                bm.eraseColor(Color.WHITE)
+                page.render(bm, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                val out = ByteArrayOutputStream()
+                bm.compress(Bitmap.CompressFormat.JPEG, 85, out)
+                bm.recycle()
+                return "data:image/jpeg;base64," + Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
+            } finally {
+                page.close()
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ session
+
+    private fun saveSession() {
+        val a = JSONArray()
+        var idx = 0
+        for ((i, t) in tabs.withIndex()) {
+            if (t.kind == "viewsource" || t.kind == "pdf") continue
+            val u = t.pending ?: if (t.internal && t.kind != "error") "orbit://${t.kind}" else t.url
+            if (u.isEmpty()) continue
+            if (i == cur) idx = a.length()
+            a.put(JSONObject().put("url", u).put("title", t.title).put("pinned", t.pinned).put("desktop", t.desktop))
+        }
+        store.sessionSave(a, idx)
+    }
+
+    private fun restore() {
+        val a = store.session()
+        for (i in 0 until a.length()) {
+            val o = a.getJSONObject(i)
+            val t = Tab()
+            t.pending = o.optString("url")
+            t.url = o.optString("url")
+            t.title = o.optString("title")
+            t.pinned = o.optBoolean("pinned")
+            t.desktop = o.optBoolean("desktop")
+            tabs.add(t)
+        }
+        if (tabs.isNotEmpty()) select(store.sessionCur().coerceIn(0, tabs.size - 1))
+    }
+
+    // ------------------------------------------------------------------ Orbit pages: data in, commands out
+
+    private var vaultMsg = ""
+    private var cardMsg = ""
+    private val gamesBundled: Boolean by lazy { try { (assets.list("games")?.size ?: 0) > 0 } catch (e: Exception) { false } }
+
+    private fun dataFor(t: Tab): JSONObject {
+        val o = JSONObject()
+        when (t.kind) {
+            "newtab" -> {
+                o.put("bookmarks", store.bookmarks())
+                val h = store.history()
+                val recent = JSONArray()
+                for (i in 0 until minOf(h.length(), 6)) recent.put(h.get(i))
+                o.put("recent", recent)
+                o.put("games", gamesBundled)
+            }
+            "bookmarks" -> o.put("items", store.bookmarks())
+            "history" -> o.put("items", store.history())
+            "downloads" -> o.put("items", store.downloads())
+            "settings" -> { o.put("s", store.settingsJson()); o.put("version", BuildInfo.version()); o.put("default", store.defaultSearch) }
+            "version" -> o.put("version", BuildInfo.version())
+            "passwords" -> {
+                o.put("status", Vault.status()); o.put("logins", Vault.logins()); o.put("msg", vaultMsg)
+            }
+            "autofill" -> {
+                o.put("vault", Vault.status()); o.put("addresses", store.addresses()); o.put("cards", Vault.cardsMasked()); o.put("msg", cardMsg)
+            }
+            "permissions" -> o.put("sites", store.permAll())
+            "viewsource" -> { o.put("url", t.srcUrl); o.put("text", t.srcText) }
+            "pdf" -> {
+                o.put("name", t.pdfName)
+                o.put("error", t.pdfError)
+                o.put("url", t.url)
+                val d = t.pdf
+                if (d != null) {
+                    val sizes = JSONArray()
+                    synchronized(pdfLock) {
+                        for (i in 0 until minOf(d.r.pageCount, 1500)) {
+                            val pg = d.r.openPage(i)
+                            sizes.put(JSONArray().put(pg.width).put(pg.height))
+                            pg.close()
+                        }
+                    }
+                    o.put("pages", sizes)
+                }
+            }
+            "error" -> {
+                o.put("kind", t.errKind); o.put("host", hostOf(t.url).ifEmpty { t.url }); o.put("games", gamesBundled)
+            }
+        }
+        return o
+    }
+
+    private fun pushData(t: Tab) {
+        if (!t.hasWeb || !t.internal) return
+        val d = dataFor(t).toString()
+        t.web.evaluateJavascript("window.render&&window.render($d)", null)
+    }
+
+    private fun refreshInternalPages(kind: String) {
+        for (t in tabs) if (t.internal && t.hasWeb && t.kind == kind) pushData(t)
+    }
+
+    fun onPage(t: Tab, json: String) {
+        val o = try { JSONObject(json) } catch (e: Exception) { return }
+        val kind = t.kind
+        when (o.optString("cmd")) {
+            "ready" -> pushData(t)
+            "open" -> openUrl(t, o.optString("url"))
+            "opennew" -> newTab(o.optString("url"))
+            "search" -> {
+                val q = o.optString("q").trim()
+                if (q.isNotEmpty()) load2(t, q)
+            }
+            "bm_del" -> { store.bookmarkRemove(o.optString("url")); pushData(t); refreshInternalPages("newtab") }
+            "hist_del" -> { store.historyRemove(o.optString("url")); pushData(t) }
+            "hist_clear" -> { store.historyClear(); pushData(t) }
+            "dl_open" -> openDownload(o.optLong("id"))
+            "dl_clear" -> { store.downloadsClear(); pushData(t) }
+            "set" -> applySetting(o.optString("key"), o.opt("value"), t)
+            "clear_data" -> clearData(o.optString("what"), t)
+            "retry" -> openUrl(t, t.url)
+            "toast" -> toast(o.optString("text"))
+            "copy" -> {
+                val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                cm.setPrimaryClip(ClipData.newPlainText("Orbit", o.optString("text")))
+                toast("Copied")
+            }
+            "pdf_save" -> startDownload(t.url, null, null, "application/pdf")
+            "vault_create" -> Vault.create(o.optString("pw")) { ok ->
+                vaultMsg = if (ok) "" else "The master password must be at least 8 characters."
+                refreshInternalPages("passwords"); refreshInternalPages("autofill")
+            }
+            "vault_unlock" -> Vault.unlock(o.optString("pw")) { ok ->
+                vaultMsg = if (ok) "" else "That is not the master password."
+                cardMsg = vaultMsg
+                refreshInternalPages("passwords"); refreshInternalPages("autofill")
+            }
+            "vault_lock" -> { Vault.lock(); refreshInternalPages("passwords"); refreshInternalPages("autofill") }
+            "vault_add" -> {
+                if (!Vault.putLogin(o.optString("host").trim().lowercase(), o.optString("user"), o.optString("pass"))) vaultMsg = "Could not save that login."
+                else vaultMsg = ""
+                pushData(t)
+            }
+            "vault_del" -> { Vault.removeLogin(o.optString("host"), o.optString("user")); pushData(t) }
+            "addr_save" -> { store.addressSave(o.optJSONObject("a") ?: JSONObject()); pushData(t) }
+            "addr_del" -> { store.addressRemove(o.optString("nick")); pushData(t) }
+            "card_save" -> { cardMsg = Vault.putCard(o.optJSONObject("c") ?: JSONObject()) ?: ""; pushData(t) }
+            "card_del" -> { Vault.removeCard(o.optString("nick")); pushData(t) }
+            "perm_set" -> { store.permSet(o.optString("host"), o.optString("key"), o.optString("value")); pushData(t) }
+            "perm_forget" -> { store.permForget(o.optString("host")); pushData(t) }
+        }
+        if (kind.isEmpty()) return
+    }
+
+    private fun load2(t: Tab, input: String) {
+        val s = input.trim()
+        val url = if (s.startsWith("http://") || s.startsWith("https://")) s
+        else if (!s.contains(' ') && s.contains('.')) "https://$s" else store.searchUrl(s)
+        openUrl(t, url)
+    }
+
+    private fun openDownload(id: Long) {
+        try {
+            val dm = getSystemService(DOWNLOAD_SERVICE) as DownloadManager
+            val uri = dm.getUriForDownloadedFile(id)
+            if (uri == null) { toast("The file is not available"); return }
+            val i = Intent(Intent.ACTION_VIEW)
+            i.setDataAndType(uri, dm.getMimeTypeForDownloadedFile(id))
+            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+            startActivity(i)
+        } catch (e: Exception) {
+            toast("No app can open this file")
+        }
+    }
+
+    private fun applySetting(key: String, v: Any?, t: Tab) {
+        when (key) {
+            "search" -> {
+                val s = (v as? String)?.trim() ?: ""
+                if ((s.startsWith("https://") || s.startsWith("http://")) && s.contains("%s") && s.length < 500) store.setSetting("search", s)
+                else if (s.isEmpty()) store.setSetting("search", store.defaultSearch)
+            }
+            "block", "restore", "desktop" -> if (v is Boolean) store.setSetting(key, v)
+            "zoom" -> {
+                val z = (v as? Number)?.toInt() ?: 100
+                store.setSetting("zoom", z.coerceIn(50, 200))
+                for (x in tabs) applyWebSettings(x)
+            }
+        }
+        pushData(t)
+    }
+
+    private fun clearData(what: String, t: Tab) {
+        if (what.contains('h')) store.historyClear()
+        if (what.contains('d')) store.downloadsClear()
+        if (what.contains('c')) {
+            for (x in tabs) if (x.hasWeb && !x.internal) { x.web.clearCache(true); x.web.clearHistory() }
+            CookieManager.getInstance().removeAllCookies(null)
+            CookieManager.getInstance().flush()
+            WebStorage.getInstance().deleteAllData()
+        }
+        toast("Cleared")
+        pushData(t)
+    }
+
+    // ------------------------------------------------------------------ autofill asks from web pages
+
+    private fun handleWebAsk(v: WebView, url: String, payload: String, r: JsPromptResult) {
+        var done = false
+        fun fin(s: String) { if (!done) { done = true; r.confirm(s) } }
+        val o = try { JSONObject(payload) } catch (e: Exception) { fin("null"); return }
+        val host = hostOf(url)
+        val t = tabOf(v)
+        if (host.isEmpty() || t == null) { fin("null"); return }
+        val c = o.optString("c")
+        if (c == "save") {
+            fin("1")
+            val user = o.optString("u")
+            val pass = o.optString("p")
+            main.post { if (t === curTab()) offerSave(host, user, pass) }
+            return
+        }
+        if (t !== curTab() || dialogBusy) { fin("null"); return }
+        when (c) {
+            "find" -> {
+                val list = Vault.forHost(host)
+                if (list.isEmpty()) { fin("null"); return }
+                dialogBusy = true
+                val rows = ArrayList<Row>()
+                for (l in list.take(6)) {
+                    rows.add(Row(l.optString("user").ifEmpty { "(no username)" }, sub = "Saved password for $host") {
+                        fin(JSONObject().put("u", l.optString("user")).put("p", l.optString("pass")).toString())
+                    })
+                }
+                val d = Dlg.sheet(this, "Sign in to $host", rows, null) { dialogBusy = false; fin("null") }
+                if (d == null) { dialogBusy = false; fin("null") }
+            }
+            "addr" -> {
+                val a = store.addresses()
+                if (a.length() == 0) { fin("null"); return }
+                dialogBusy = true
+                val rows = ArrayList<Row>()
+                for (i in 0 until a.length()) {
+                    val e = a.getJSONObject(i)
+                    rows.add(Row(e.optString("nick"), sub = listOf(e.optString("name"), e.optString("street"), e.optString("city")).filter { it.isNotEmpty() }.joinToString(", ")) {
+                        fin(e.toString())
+                    })
+                }
+                val d = Dlg.sheet(this, "Fill an address on $host? The site only gets it if you pick one.", rows, null) { dialogBusy = false; fin("null") }
+                if (d == null) { dialogBusy = false; fin("null") }
+            }
+            "card" -> {
+                val a = Vault.cards()
+                if (a.length() == 0) { fin("null"); return }
+                dialogBusy = true
+                val rows = ArrayList<Row>()
+                for (i in 0 until a.length()) {
+                    val e = a.getJSONObject(i)
+                    val n = e.optString("number")
+                    rows.add(Row(Vault.brand(n) + " ending " + n.takeLast(4), sub = e.optString("nick") + " (you type the security code yourself)") {
+                        fin(JSONObject().put("name", e.optString("name")).put("number", n).put("month", e.optString("month")).put("year", e.optString("year")).toString())
+                    })
+                }
+                val d = Dlg.sheet(this, "Fill a card on $host? The site only gets it if you pick one.", rows, null) { dialogBusy = false; fin("null") }
+                if (d == null) { dialogBusy = false; fin("null") }
+            }
+            else -> fin("null")
+        }
+    }
+
+    private fun offerSave(host: String, user: String, pass: String) {
+        if (pass.isEmpty() || dialogBusy) return
+        val st = Vault.status()
+        if (st == "off") return
+        if (st == "open" && Vault.compare(host, user, pass) == 1) return
+        val update = st == "open" && Vault.compare(host, user, pass) == 0
+        dialogBusy = true
+        val msg = (if (user.isNotEmpty()) "Username: $user\n\n" else "") +
+            if (st == "none") "Saved passwords are sealed with a master password you choose next." else "Your passwords stay on this phone, sealed with your master password."
+        Dlg.confirm(this, (if (update) "Update password for " else "Save password for ") + host + "?", msg, if (update) "Update" else "Save", "Not now") { yes ->
+            dialogBusy = false
+            if (!yes) return@confirm
+            when (Vault.status()) {
+                "open" -> { if (!Vault.putLogin(host, user, pass)) toast("Could not save") else toast("Password saved") }
+                "none" -> Dlg.prompt(this, "Create a master password", "At least 8 characters. You need it to see or use saved passwords; there is no way to recover it.", secret = true, ok = "Create") { pw ->
+                    if (pw != null) Vault.create(pw) { ok -> if (ok && Vault.putLogin(host, user, pass)) toast("Password saved") else toast("Could not create the vault") }
+                }
+                else -> Dlg.prompt(this, "Unlock your vault", null, secret = true, ok = "Unlock") { pw ->
+                    if (pw != null) Vault.unlock(pw) { ok -> if (ok && Vault.putLogin(host, user, pass)) toast("Password saved") else toast("That is not the master password") }
+                }
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ site permissions (camera, microphone, location)
+
+    private fun androidPerm(key: String): String = when (key) {
+        "camera" -> Manifest.permission.CAMERA
+        "microphone" -> Manifest.permission.RECORD_AUDIO
+        else -> Manifest.permission.ACCESS_FINE_LOCATION
+    }
+
+    private fun ensureAndroid(keys: List<String>, cb: (Boolean) -> Unit) {
+        val missing = keys.map { androidPerm(it) }.filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
+        if (missing.isEmpty()) { cb(true); return }
+        permCb = cb
+        requestPermissions(missing.toTypedArray(), 91)
+    }
+
+    override fun onRequestPermissionsResult(code: Int, perms: Array<out String>, res: IntArray) {
+        super.onRequestPermissionsResult(code, perms, res)
+        if (code == 91) {
+            val cb = permCb
+            permCb = null
+            cb?.invoke(res.isNotEmpty() && res.all { it == PackageManager.PERMISSION_GRANTED })
+        }
+    }
+
+    private fun niceList(keys: List<String>): String = keys.joinToString(" and ") { when (it) { "camera" -> "camera"; "microphone" -> "microphone"; else -> "location" } }
+
+    /** Asks (with Orbit's own dialog) unless this site already has an answer. cb gets true to allow. */
+    private fun decide(host: String, keys: List<String>, cb: (Boolean) -> Unit) {
+        val states = keys.map { store.permGet(host, it) }
+        if (states.any { it == "block" }) { cb(false); return }
+        if (states.all { it == "allow" }) { ensureAndroid(keys, cb); return }
+        Dlg.confirm(this, "$host wants to use your ${niceList(keys)}", "Orbit remembers your choice. You can change it later in Site permissions.", "Allow", "Block") { yes ->
+            for (k in keys) store.permSet(host, k, if (yes) "allow" else "block")
+            refreshInternalPages("permissions")
+            if (yes) ensureAndroid(keys, cb) else cb(false)
+        }
+    }
+
+    private fun askMedia(r: PermissionRequest) {
+        val host = r.origin.host ?: ""
+        val keys = ArrayList<String>()
+        val grant = ArrayList<String>()
+        for (res in r.resources) {
+            when (res) {
+                PermissionRequest.RESOURCE_VIDEO_CAPTURE -> { keys.add("camera"); grant.add(res) }
+                PermissionRequest.RESOURCE_AUDIO_CAPTURE -> { keys.add("microphone"); grant.add(res) }
+                PermissionRequest.RESOURCE_PROTECTED_MEDIA_ID -> grant.add(res)
+            }
+        }
+        if (keys.isEmpty() || host.isEmpty()) {
+            if (grant.isNotEmpty()) r.grant(grant.toTypedArray()) else r.deny()
+            return
+        }
+        decide(host, keys) { ok -> if (ok) r.grant(grant.toTypedArray()) else r.deny() }
+    }
+
+    private fun askLocation(origin: String, cb: GeolocationPermissions.Callback) {
+        val host = hostOf(origin)
+        if (host.isEmpty()) { cb.invoke(origin, false, false); return }
+        decide(host, listOf("location")) { ok -> cb.invoke(origin, ok, false) }
+    }
 }
 
 object BuildInfo {
     fun version(): String = try {
         val c = Class.forName("app.orbit.browser.BuildConfig")
         c.getField("VERSION_NAME").get(null) as String
-    } catch (_: Throwable) { "" }
+    } catch (e: Throwable) { "" }
 }

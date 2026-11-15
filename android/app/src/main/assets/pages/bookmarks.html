@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bookmarks</title>
+<link rel="stylesheet" href="common.css">
+</head><body>
+<div class="wrap" id="root"></div>
+<script src="common.js"></script>
+<script>
+
+window.render = function (d) {
+  var r = $('root'); r.textContent = '';
+  r.appendChild(head('<path d="M6 3h12v18l-6-4-6 4z"/>', 'Bookmarks'));
+  var c = el('div', 'card'); r.appendChild(c);
+  if (!d.items.length) { c.appendChild(el('div', 'empty', 'No bookmarks yet. Open the menu on a page and choose Add bookmark.')); return; }
+  d.items.forEach(function (b) {
+    var row = el('div', 'row tap'); row.appendChild(el('div', 'av', letter(b.title)));
+    var rt = el('div', 'rt'); rt.appendChild(el('b', '', b.title)); rt.appendChild(el('span', '', host(b.url))); row.appendChild(rt);
+    row.appendChild(xBtn('Remove', function () { send({ cmd: 'bm_del', url: b.url }); }));
+    row.addEventListener('click', function () { send({ cmd: 'open', url: b.url }); });
+    c.appendChild(row);
+  });
+};
+</script>
+</body></html>

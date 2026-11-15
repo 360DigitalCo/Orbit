@@ -850,9 +850,14 @@ fn harden(view: WebView) -> WebView {
 #[cfg(windows)]
 fn lock_down<'a>(b: WebViewBuilder<'a>) -> WebViewBuilder<'a> {
     use wry::WebViewBuilderExtWindows;
+    // Keeps wry's own default flags and adds the ones that stop elastic over-scroll and
+    // swipe-to-navigate, so no view can be dragged past its content.
     b.with_default_context_menus(false)
         .with_browser_accelerator_keys(false)
         .with_general_autofill_enabled(false)
+        .with_additional_browser_args(
+            "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,OverscrollHistoryNavigation,TouchpadOverscrollHistoryNavigation --overscroll-history-navigation=0",
+        )
 }
 
 #[cfg(not(windows))]

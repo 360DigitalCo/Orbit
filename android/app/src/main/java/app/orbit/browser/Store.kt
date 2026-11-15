@@ -1,0 +1,154 @@
+package app.orbit.browser
+
+import android.content.Context
+import android.content.SharedPreferences
+import org.json.JSONArray
+import org.json.JSONObject
+
+/** Everything Orbit keeps on the phone, except the vault. Nothing here leaves the device. */
+class Store(ctx: Context) {
+    private val sp: SharedPreferences = ctx.getSharedPreferences("orbit", Context.MODE_PRIVATE)
+
+    private fun arr(k: String): JSONArray = try { JSONArray(sp.getString(k, "[]")) } catch (e: Exception) { JSONArray() }
+    private fun obj(k: String): JSONObject = try { JSONObject(sp.getString(k, "{}")) } catch (e: Exception) { JSONObject() }
+    private fun put(k: String, v: Any) { sp.edit().putString(k, v.toString()).apply() }
+
+    // ---- settings ----
+    val defaultSearch = "https://360-search.com/search?q=%s"
+
+    fun setting(k: String): Any? {
+        val o = obj("settings")
+        if (o.has(k)) return o.get(k)
+        return when (k) {
+            "search" -> defaultSearch
+            "block" -> true
+            "restore" -> true
+            "desktop" -> false
+            "zoom" -> 100
+            else -> null
+        }
+    }
+
+    fun settingBool(k: String): Boolean = setting(k) == true
+    fun settingInt(k: String): Int = (setting(k) as? Number)?.toInt() ?: 100
+    fun settingStr(k: String): String = (setting(k) as? String) ?: ""
+
+    fun setSetting(k: String, v: Any) {
+        val o = obj("settings")
+        o.put(k, v)
+        put("settings", o)
+    }
+
+    fun settingsJson(): JSONObject {
+        val o = JSONObject()
+        for (k in listOf("search", "block", "restore", "desktop", "zoom")) o.put(k, setting(k))
+        return o
+    }
+
+    fun searchUrl(q: String): String {
+        val tpl = settingStr("search")
+        val t = if ((tpl.startsWith("https://") || tpl.startsWith("http://")) && tpl.contains("%s")) tpl else defaultSearch
+        return t.replace("%s", java.net.URLEncoder.encode(q, "UTF-8"))
+    }
+
+    // ---- bookmarks ----
+    fun bookmarks(): JSONArray = arr("bm")
+    fun isBookmarked(url: String): Boolean {
+        val a = arr("bm")
+        for (i in 0 until a.length()) if (a.getJSONObject(i).optString("url") == url) return true
+        return false
+    }
+    fun bookmarkAdd(title: String, url: String) {
+        if (isBookmarked(url)) return
+        val a = arr("bm")
+        a.put(JSONObject().put("title", title.ifEmpty { url }).put("url", url))
+        put("bm", a)
+    }
+    fun bookmarkRemove(url: String) {
+        val a = arr("bm")
+        val n = JSONArray()
+        for (i in 0 until a.length()) if (a.getJSONObject(i).optString("url") != url) n.put(a.get(i))
+        put("bm", n)
+    }
+
+    // ---- history ----
+    fun history(): JSONArray = arr("hist")
+    fun historyAdd(title: String, url: String) {
+        val a = arr("hist")
+        val n = JSONArray()
+        n.put(JSONObject().put("title", title.ifEmpty { url }).put("url", url).put("t", System.currentTimeMillis()))
+        var k = 0
+        var i = 0
+        while (i < a.length() && k < 799) {
+            val o = a.getJSONObject(i)
+            // The same address twice in a row is one visit.
+            if (!(i == 0 && o.optString("url") == url)) { n.put(o); k++ }
+            i++
+        }
+        put("hist", n)
+    }
+    fun historyRemove(url: String) {
+        val a = arr("hist")
+        val n = JSONArray()
+        for (i in 0 until a.length()) if (a.getJSONObject(i).optString("url") != url) n.put(a.get(i))
+        put("hist", n)
+    }
+    fun historyClear() { put("hist", JSONArray()) }
+
+    // ---- downloads ----
+    fun downloads(): JSONArray = arr("dl")
+    fun downloadAdd(name: String, url: String, id: Long) {
+        val a = arr("dl")
+        val n = JSONArray()
+        n.put(JSONObject().put("name", name).put("url", url).put("id", id).put("t", System.currentTimeMillis()))
+        for (i in 0 until minOf(a.length(), 99)) n.put(a.get(i))
+        put("dl", n)
+    }
+    fun downloadsClear() { put("dl", JSONArray()) }
+
+    // ---- site permissions: host -> { camera|microphone|location: allow|block } ----
+    fun permGet(host: String, key: String): String = obj("perms").optJSONObject(host)?.optString(key, "ask") ?: "ask"
+    fun permSet(host: String, key: String, v: String) {
+        val all = obj("perms")
+        val h = all.optJSONObject(host) ?: JSONObject()
+        if (v == "ask") h.remove(key) else h.put(key, v)
+        if (h.length() == 0) all.remove(host) else all.put(host, h)
+        put("perms", all)
+    }
+    fun permForget(host: String) {
+        val all = obj("perms")
+        all.remove(host)
+        put("perms", all)
+    }
+    fun permAll(): JSONObject = obj("perms")
+
+    // ---- addresses (kept on this phone, filled in only after you say yes) ----
+    fun addresses(): JSONArray = arr("addr")
+    fun addressSave(o: JSONObject) {
+        val nick = o.optString("nick").trim().take(40)
+        if (nick.isEmpty()) return
+        val keys = listOf("name", "org", "street", "street2", "city", "state", "zip", "country", "phone", "email")
+        val n = JSONObject().put("nick", nick)
+        for (k in keys) n.put(k, o.optString(k).trim().take(120))
+        val a = arr("addr")
+        val out = JSONArray()
+        var done = false
+        for (i in 0 until a.length()) {
+            val e = a.getJSONObject(i)
+            if (e.optString("nick") == nick) { out.put(n); done = true } else out.put(e)
+        }
+        if (!done && out.length() < 10) out.put(n)
+        put("addr", out)
+    }
+    fun addressRemove(nick: String) {
+        val a = arr("addr")
+        val n = JSONArray()
+        for (i in 0 until a.length()) if (a.getJSONObject(i).optString("nick") != nick) n.put(a.get(i))
+        put("addr", n)
+    }
+
+    // ---- tabs ----
+    fun sessionSave(a: JSONArray, cur: Int) { sp.edit().putString("session", a.toString()).putInt("cur", cur).apply() }
+    fun session(): JSONArray = arr("session")
+    fun sessionCur(): Int = sp.getInt("cur", 0)
+}

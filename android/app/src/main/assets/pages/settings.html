@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Settings</title>
+<link rel="stylesheet" href="common.css">
+
+</head><body>
+<div class="wrap" id="root"></div>
+<script src="common.js"></script>
+<script>
+
+var S = null;
+function row(label, desc, ctl) {
+  var r = el('div', 'row'); var rt = el('div', 'rt'); rt.appendChild(el('b', '', label)); if (desc) { var s = el('span', '', desc); s.style.whiteSpace = 'normal'; rt.appendChild(s); }
+  r.appendChild(rt); if (ctl) r.appendChild(ctl); return r;
+}
+window.render = function (d) {
+  S = d.s; var r = $('root'); r.textContent = '';
+  r.appendChild(head('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>', 'Settings'));
+  r.appendChild(el('div', 'sub', 'Search'));
+  var c = el('div', 'card pad'); r.appendChild(c);
+  c.appendChild(el('b', '', 'Search engine address'));
+  var i = el('input'); i.type = 'url'; i.value = S.search; i.autocapitalize = 'off'; i.spellcheck = false; c.appendChild(i);
+  c.appendChild(el('p', 'st', 'Use %s where the search words go. Default: ' + d['default']));
+  var b = el('div', 'bar'), sv = el('button', 'btn pri', 'Save'), rs = el('button', 'btn', 'Use 360 Search');
+  sv.addEventListener('click', function () { send({ cmd: 'set', key: 'search', value: i.value }); });
+  rs.addEventListener('click', function () { send({ cmd: 'set', key: 'search', value: '' }); });
+  b.appendChild(sv); b.appendChild(rs); c.appendChild(b);
+
+  r.appendChild(el('div', 'sub', 'Privacy and browsing'));
+  var c2 = el('div', 'card'); r.appendChild(c2);
+  c2.appendChild(row('Block ads and trackers', 'Stops requests to known ad and tracking servers, and third-party cookies.', sw(S.block, function (v) { send({ cmd: 'set', key: 'block', value: v }); })));
+  c2.appendChild(row('Restore tabs on start', 'Open the tabs you had when you left.', sw(S.restore, function (v) { send({ cmd: 'set', key: 'restore', value: v }); })));
+  c2.appendChild(row('Desktop site by default', 'Ask sites for their desktop version in new tabs.', sw(S.desktop, function (v) { send({ cmd: 'set', key: 'desktop', value: v }); })));
+
+  r.appendChild(el('div', 'sub', 'Page text size'));
+  var c3 = el('div', 'card pad'); r.appendChild(c3);
+  var lab = el('b', '', S.zoom + '%'); c3.appendChild(lab);
+  var z = el('input'); z.type = 'range'; z.min = 50; z.max = 200; z.step = 10; z.value = S.zoom;
+  z.addEventListener('input', function () { lab.textContent = z.value + '%'; });
+  z.addEventListener('change', function () { send({ cmd: 'set', key: 'zoom', value: +z.value }); });
+  c3.appendChild(z);
+
+  r.appendChild(el('div', 'sub', 'Clear browsing data'));
+  var c4 = el('div', 'card pad'); r.appendChild(c4);
+  var checks = {};
+  [['h', 'Browsing history', true], ['c', 'Cookies, cache and site data', true], ['d', 'Download list', false]].forEach(function (x) {
+    var l = el('label'); l.style.cssText = 'display:flex;align-items:center;gap:12px;min-height:44px';
+    var cb = el('input'); cb.type = 'checkbox'; cb.checked = x[2]; cb.style.cssText = 'width:20px;height:20px;margin:0;accent-color:var(--accent)'; checks[x[0]] = cb;
+    l.appendChild(cb); l.appendChild(el('span', '', x[1])); c4.appendChild(l);
+  });
+  var cl = el('button', 'btn danger', 'Clear data'); cl.style.marginTop = '8px';
+  cl.addEventListener('click', function () { var w = ''; for (var k in checks) if (checks[k].checked) w += k; if (w) send({ cmd: 'clear_data', what: w }); });
+  c4.appendChild(cl);
+
+  r.appendChild(el('div', 'sub', 'More'));
+  var c5 = el('div', 'card'); r.appendChild(c5);
+  [['Passwords', 'orbit://passwords'], ['Autofill (addresses and cards)', 'orbit://autofill'], ['Site permissions', 'orbit://permissions'], ['About Orbit', 'orbit://version']].forEach(function (x) {
+    var rw = row(x[0], '', null); rw.classList.add('tap'); rw.addEventListener('click', function () { send({ cmd: 'open', url: x[1] }); }); c5.appendChild(rw);
+  });
+};
+
+</script>
+</body></html>

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Can't reach this page</title>
+<link rel="stylesheet" href="common.css">
+<style>
+.err { max-width: 520px; margin: 7vh auto 0; padding: 0 20px; } .err + .err { margin-top: 26px; padding-bottom: 50px; }
+.err svg { width: 76px; height: 76px; color: var(--accent); margin-bottom: 14px; } .err h1 { font-size: 24px; margin: 0 0 10px; }
+.err ul { color: var(--soft); line-height: 1.7; padding-left: 20px; } .code { font: 12px ui-monospace, monospace; color: var(--faint); margin-top: 22px; }
+.tiles2 { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; }
+.tile { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 64px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--paper); color: var(--ink); font: inherit; font-weight: 600; text-align: left; }
+.tile small { color: var(--faint); font-weight: 400; font-size: 12px; } .tile.all { color: var(--accent); } .tile:active { background: var(--accent-soft); }
+</style>
+</head><body>
+<div class="err">
+  <svg viewBox="0 0 96 96" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="48" cy="48" r="30" opacity=".35"/><path d="M26 40a30 30 0 0 1 44 0"/><path d="M34 49a18 18 0 0 1 28 0"/><circle cx="48" cy="60" r="2.5" fill="currentColor"/><path d="M20 20l56 56"/></svg>
+  <h1 id="h"></h1><p id="p"></p><ul id="tips"></ul>
+  <div class="bar"><button class="btn pri" id="retry">Try again</button><button class="btn" id="home">New tab</button></div>
+  <div class="code" id="code"></div>
+</div>
+<div class="err" id="off"><h2>Play while you wait</h2><p class="st">These games are built into Orbit and work without internet.</p><div class="tiles2" id="games"></div></div>
+<script src="common.js"></script>
+<script>
+
+var TEXT = {
+  offline: ['You are offline', 'Orbit could not reach the internet. Your phone may not be connected to Wi-Fi or mobile data.', ['Check Wi-Fi or mobile data', 'Turn airplane mode off'], 'ORBIT_OFFLINE'],
+  dns: ['This site can’t be found', 'Orbit could not find the server for this address. Check it for typing mistakes.', ['Check the address for typing mistakes', 'Try again in a moment', 'If a VPN or private DNS is on, try turning it off'], 'ORBIT_NAME_NOT_RESOLVED'],
+  conn: ['This site can’t be reached', 'The server did not answer. It may be down, or something between you and it is blocking the connection.', ['Try again in a moment', 'Check your network or proxy settings'], 'ORBIT_CONNECTION_FAILED'],
+  ssl: ['Your connection is not private', 'The site’s security certificate could not be verified, so Orbit did not open it. Someone could be trying to intercept your information.', ['Check that your phone’s date and time are right', 'Try again on a different network'], 'ORBIT_CERT_INVALID']
+};
+window.render = function (d) {
+  var t = TEXT[d.kind] || TEXT.conn;
+  $('h').textContent = t[0]; var p = $('p'); p.textContent = t[1] + ' '; p.appendChild(el('b', '', d.host));
+  var ul = $('tips'); ul.textContent = ''; t[2].forEach(function (x) { ul.appendChild(el('li', '', x)); });
+  $('code').textContent = t[3];
+  var g = $('games'); g.textContent = '';
+  if (!d.games) { $('off').style.display = 'none'; return; }
+  [['All games', 'orbit://games', 'Built-in library', 1], ['Block Blast', 'orbit://games/Blockblast.html', 'Puzzle'], ['Space Glider 2', 'orbit://games/SpaceGlider2.html', 'Arcade'], ['360 Drift', 'orbit://games/360Drift.html', 'Racing'], ['Apex Runner', 'orbit://games/ApexRunner.html', 'Runner'], ['Unblock Me', 'orbit://games/UnBlockMe.html', 'Puzzle']].forEach(function (x) {
+    var b = el('button', 'tile' + (x[3] ? ' all' : '')); b.type = 'button'; b.appendChild(document.createTextNode(x[0])); b.appendChild(el('small', '', x[2]));
+    b.addEventListener('click', function () { send({ cmd: 'open', url: x[1] }); }); g.appendChild(b);
+  });
+};
+$('retry').addEventListener('click', function () { send({ cmd: 'retry' }); });
+$('home').addEventListener('click', function () { send({ cmd: 'open', url: 'orbit://newtab' }); });
+
+</script>
+</body></html>

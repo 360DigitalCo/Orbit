@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PDF</title>
+<link rel="stylesheet" href="common.css">
+<style>
+html, body { background: #1b2030 !important; color: #e8edf7 !important; color-scheme: dark; }
+.tb { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; gap: 8px; padding: 6px 10px; background: #121722; border-bottom: 1px solid #2c3649; }
+#name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; font-size: 14px; }
+.tb button { min-width: 38px; height: 34px; border: 1px solid #2c3649; border-radius: 17px; background: #1b2230; color: #e8edf7; font: inherit; font-weight: 600; padding: 0 12px; }
+#zl { min-width: 42px; text-align: center; font-size: 13px; color: #aab4c8; }
+#view { padding: 10px 0 40px; overflow-x: auto; }
+.pg { margin: 0 auto 10px; background: #fff; box-shadow: 0 3px 14px rgba(0,0,0,.5); }
+#msg { display: flex; position: fixed; inset: 48px 0 0 0; align-items: center; justify-content: center; text-align: center; padding: 30px; color: #aab4c8; line-height: 1.6; }
+#msg b { display: block; color: #e8edf7; font-size: 16px; margin-bottom: 6px; }
+</style>
+</head><body>
+<div class="tb"><span id="name">PDF</span><button id="zo">&minus;</button><span id="zl">100%</span><button id="zi">+</button><button id="sv">Save</button></div>
+<div id="view"></div>
+<div id="msg"><div><b id="mh">Opening…</b><span id="mp"></span></div></div>
+<script src="common.js"></script>
+<script>
+
+var pagesBuilt = false, zoom = 1, info = null;
+function say(h, p) { var m = $('msg'); m.style.display = 'flex'; $('mh').textContent = h; $('mp').textContent = p || ''; }
+window.render = function (d) {
+  $('name').textContent = d.name || 'PDF';
+  if (d.error) { say('This PDF could not be opened.', d.error); return; }
+  if (!d.pages) { say('Opening…', d.name); return; }
+  $('msg').style.display = 'none'; info = d; build();
+};
+function build() {
+  var v = $('view'); v.textContent = ''; var w = Math.max(200, (window.innerWidth - 16) * zoom);
+  info.pages.forEach(function (s, n) {
+    var box = el('div', 'pg'); box.style.width = w + 'px'; box.style.height = Math.round(w * s[1] / s[0]) + 'px'; box.dataset.n = n; v.appendChild(box); io.observe(box);
+  });
+  $('zl').textContent = Math.round(zoom * 100) + '%';
+}
+var io = new IntersectionObserver(function (es) {
+  es.forEach(function (e) {
+    var b = e.target;
+    if (e.isIntersecting) { if (!b.firstChild && !b.dataset.busy) { b.dataset.busy = 1; setTimeout(function () {
+      try { var src = orbit.pdfPage(+b.dataset.n, Math.round(b.clientWidth * (window.devicePixelRatio || 1))); if (src) { var im = new Image(); im.src = src; im.style.cssText = 'display:block;width:100%;height:100%'; b.appendChild(im); } } catch (x) {}
+      b.dataset.busy = '';
+    }, 30); } }
+    else if (b.firstChild) { b.textContent = ''; }
+  });
+}, { rootMargin: '500px 0px' });
+$('zi').addEventListener('click', function () { zoom = Math.min(4, zoom * 1.25); if (info) build(); });
+$('zo').addEventListener('click', function () { zoom = Math.max(.5, zoom / 1.25); if (info) build(); });
+$('sv').addEventListener('click', function () { send({ cmd: 'pdf_save' }); });
+
+</script>
+</body></html>
