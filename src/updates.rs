@@ -114,6 +114,6 @@ pub fn install(zip_path: &str) -> Result<(), String> {
 /// Starts the (now updated) program in a new process.
 pub fn launch() {
     if let Some(exe) = exe_path() {
-        let _ = std::process::Command::new(exe).spawn();
+        let _ = std::process::Command::new(exe).arg("--new-instance").spawn();
     }
 }

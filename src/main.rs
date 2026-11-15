@@ -23,6 +23,7 @@ mod addr;
 mod gamesrv;
 mod hooks;
 mod import;
+mod single;
 mod sites;
 mod store;
 mod ublock;
@@ -1236,7 +1237,7 @@ fn spawn_orbit(args: &[&str]) {
 
 fn open_new_window() {
     if let Ok(exe) = std::env::current_exe() {
-        let _ = std::process::Command::new(exe).spawn();
+        let _ = std::process::Command::new(exe).arg("--new-instance").spawn();
     }
 }
 
@@ -1266,6 +1267,8 @@ enum UserEvent {
     /// Page load progress: tab id, url, whether the load just started.
     Loaded(u32, String, bool),
     NewTab(String),
+    /// A later launch of Orbit handed its link here ('' means just bring the window forward).
+    Remote(String),
     /// A message from one of Orbit's own pages, tagged with its tab id.
     Page(u32, String),
     DownloadStarted(String, String),
@@ -4032,6 +4035,15 @@ impl ApplicationHandler<UserEvent> for App {
                     self.push_state();
                 }
             }
+            UserEvent::Remote(url) => {
+                if let Some(w) = &self.window {
+                    w.set_minimized(false);
+                    w.focus_window();
+                }
+                if !url.is_empty() && allow_navigation(&url, self.settings.block_trackers) {
+                    self.open_tab(&url, false);
+                }
+            }
             UserEvent::NewTab(url) => {
                 if allow_navigation(&url, self.settings.block_trackers) {
                     self.open_tab(&url, false);
@@ -4075,6 +4087,23 @@ impl ApplicationHandler<UserEvent> for App {
             self.last_sweep + Duration::from_secs(30),
         ));
     }
+}
+
+/// The page a launch asks for: a web address, or a local .htm/.html file (the installer makes
+/// Orbit a handler for those, and Windows passes the file's path).
+fn link_arg(args: &[String]) -> Option<String> {
+    args.iter().skip(1).find_map(|a| {
+        if a.starts_with("http://") || a.starts_with("https://") {
+            return Some(a.clone());
+        }
+        let lower = a.to_lowercase();
+        let p = std::path::Path::new(a);
+        if (lower.ends_with(".html") || lower.ends_with(".htm")) && p.is_file() {
+            let abs = std::fs::canonicalize(p).ok()?;
+            return Url::from_file_path(abs).ok().map(|u| u.to_string());
+        }
+        None
+    })
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -4122,6 +4151,18 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         gtk::init()?;
     }
 
+    // A plain launch (no profile, private, guest or app window) joins the Orbit already running.
+    let plain = !private
+        && profile_arg.is_none()
+        && !args.iter().any(|a| a == "--app" || a == "--setup");
+    let fresh = args.iter().any(|a| a == "--new-instance");
+    if plain && !fresh {
+        let link = link_arg(&args).unwrap_or_default();
+        if single::forward(&link) {
+            return Ok(());
+        }
+    }
+
     gamesrv::start();
     let settings = load_settings();
     let mut app_url = args
@@ -4147,15 +4188,17 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
     let event_loop = builder.build()?;
     let proxy = event_loop.create_proxy();
+    if plain {
+        let p = proxy.clone();
+        single::listen(move |u| {
+            let _ = p.send_event(UserEvent::Remote(u));
+        });
+    }
 
     let mut app = App::new(proxy, settings, store, private);
     app.app_url = app_url;
     app.setup = args.iter().any(|a| a == "--setup");
-    app.launch_url = args
-        .iter()
-        .skip(1)
-        .find(|a| a.starts_with("http://") || a.starts_with("https://"))
-        .cloned();
+    app.launch_url = link_arg(&args);
     event_loop.run_app(&mut app)?;
     Ok(())
 }
