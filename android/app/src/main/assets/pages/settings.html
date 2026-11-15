@@ -17,6 +17,26 @@ function row(label, desc, ctl) {
 window.render = function (d) {
   S = d.s; var r = $('root'); r.textContent = '';
   r.appendChild(head('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>', 'Settings'));
+  r.appendChild(el('div', 'sub', '360 account'));
+  var ca = el('div', 'card pad'); r.appendChild(ca);
+  if (d.acct) {
+    ca.appendChild(el('b', '', d.acct.email));
+    ca.appendChild(el('p', 'st', 'Signed in. Bookmarks sync with your account' + (d.acct.hist ? ' and so does recent history.' : '.') + (d.acct.synced ? ' Last synced ' + new Date(d.acct.synced * 1000).toLocaleString() + '.' : '')));
+    var ab = el('div', 'bar'), sy = el('button', 'btn pri', 'Sync now'), so = el('button', 'btn', 'Sign out');
+    sy.addEventListener('click', function () { send({ cmd: 'acct_sync' }); }); so.addEventListener('click', function () { send({ cmd: 'acct_out' }); });
+    ab.appendChild(sy); ab.appendChild(so); ca.appendChild(ab);
+    ca.appendChild(row('Also sync browsing history', 'Off by default. Uses more of the shared 360 storage.', sw(d.acct.hist, function (v) { send({ cmd: 'acct_hist', value: v }); })));
+  } else {
+    var em = el('input'); em.type = 'email'; em.placeholder = '360 email'; em.autocapitalize = 'off'; em.autocomplete = 'username';
+    var pw = el('input'); pw.type = 'password'; pw.placeholder = 'Password'; pw.autocomplete = 'current-password';
+    ca.appendChild(em); ca.appendChild(pw);
+    var sb = el('div', 'bar'), si = el('button', 'btn pri', 'Sign in');
+    si.addEventListener('click', function () { send({ cmd: 'acct_signin', email: em.value, pw: pw.value }); });
+    sb.appendChild(si); ca.appendChild(sb);
+    ca.appendChild(el('p', 'st', 'Accounts with two-step verification are not supported yet. Your sign-in stays on this phone.'));
+  }
+  if (d.acctMsg) ca.appendChild(el('p', 'st', d.acctMsg));
+
   r.appendChild(el('div', 'sub', 'Search'));
   var c = el('div', 'card pad'); r.appendChild(c);
   c.appendChild(el('b', '', 'Search engine address'));

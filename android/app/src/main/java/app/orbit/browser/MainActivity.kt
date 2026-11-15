@@ -73,6 +73,7 @@ class MainActivity : Activity() {
     private val tabs = ArrayList<Tab>()
     private var cur = -1
     private val main = Handler(Looper.getMainLooper())
+    private var acctMsg = ""
     private lateinit var store: Store
     private lateinit var p: Pal
     private lateinit var root: FrameLayout
@@ -1158,7 +1159,10 @@ class MainActivity : Activity() {
             "bookmarks" -> o.put("items", store.bookmarks())
             "history" -> o.put("items", store.history())
             "downloads" -> o.put("items", store.downloads())
-            "settings" -> { o.put("s", store.settingsJson()); o.put("version", BuildInfo.version()); o.put("default", store.defaultSearch) }
+            "settings" -> { o.put("s", store.settingsJson()); o.put("version", BuildInfo.version()); o.put("default", store.defaultSearch)
+                val ac = store.account()
+                o.put("acct", if (ac == null) JSONObject.NULL else JSONObject().put("email", ac.optString("email")).put("synced", ac.optLong("synced")).put("hist", ac.optBoolean("hist")))
+                o.put("acctMsg", acctMsg) }
             "version" -> o.put("version", BuildInfo.version())
             "passwords" -> {
                 o.put("status", Vault.status()); o.put("logins", Vault.logins()); o.put("msg", vaultMsg)
@@ -1220,6 +1224,19 @@ class MainActivity : Activity() {
             "dl_clear" -> { store.downloadsClear(); pushData(t) }
             "set" -> applySetting(o.optString("key"), o.opt("value"), t)
             "clear_data" -> clearData(o.optString("what"), t)
+            "acct_signin" -> {
+                val em = o.optString("email").trim(); val pw = o.optString("pw")
+                if (em.isEmpty() || pw.isEmpty()) return
+                acctMsg = "Signing in\u2026"; refreshInternalPages("settings")
+                Sync.signIn(store, em, pw) { m -> acctMsg = m; refreshInternalPages("settings") }
+            }
+            "acct_sync" -> {
+                if (store.account() == null) return
+                acctMsg = "Syncing\u2026"; refreshInternalPages("settings")
+                Sync.sync(store) { m -> acctMsg = m; refreshInternalPages("settings"); refreshInternalPages("newtab") }
+            }
+            "acct_out" -> { store.accountClear(); acctMsg = ""; refreshInternalPages("settings") }
+            "acct_hist" -> { store.account()?.let { store.accountSave(it.put("hist", o.optBoolean("value"))) }; refreshInternalPages("settings") }
             "retry" -> openUrl(t, t.url)
             "toast" -> toast(o.optString("text"))
             "copy" -> {

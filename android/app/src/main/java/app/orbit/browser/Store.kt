@@ -51,6 +51,11 @@ class Store(ctx: Context) {
         return t.replace("%s", java.net.URLEncoder.encode(q, "UTF-8"))
     }
 
+    // ---- 360 account (sign-in tokens, kept only on this phone) ----
+    fun account(): JSONObject? = try { JSONObject(sp.getString("acct", "") ?: "") } catch (e: Exception) { null }
+    fun accountSave(o: JSONObject) { put("acct", o) }
+    fun accountClear() { sp.edit().remove("acct").apply() }
+
     // ---- bookmarks ----
     fun bookmarks(): JSONArray = arr("bm")
     fun isBookmarked(url: String): Boolean {
