@@ -480,7 +480,8 @@ class MainActivity : Activity() {
     @SuppressLint("SetJavaScriptEnabled", "JavascriptInterface")
     private fun makeWeb(t: Tab, internal: Boolean): WebView {
         val w = WebView(this)
-        w.setBackgroundColor(p.paper)
+        // Orbit pages sit on the page colour, so nothing flashes white or paper-coloured while they load.
+        w.setBackgroundColor(if (internal) (if (p.dark) 0xFF171D2A.toInt() else 0xFFF3F6FC.toInt()) else p.paper)
         val s = w.settings
         s.javaScriptEnabled = true
         s.domStorageEnabled = !internal
@@ -1199,7 +1200,8 @@ class MainActivity : Activity() {
     private fun pushData(t: Tab) {
         if (!t.hasWeb || !t.internal) return
         val d = dataFor(t).toString()
-        t.web.evaluateJavascript("window.render&&window.render($d)", null)
+        // The theme is set explicitly so an Orbit page always matches the native bars around it.
+        t.web.evaluateJavascript("document.documentElement.setAttribute('data-theme','${if (p.dark) "dark" else "light"}');window.render&&window.render($d)", null)
     }
 
     private fun refreshInternalPages(kind: String) {

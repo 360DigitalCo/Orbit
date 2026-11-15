@@ -5,12 +5,18 @@
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme]) {
     --strip: #121722; --paper: #1f2735; --field: #141a26; --ink: #e8edf7; --soft: #aab4c8; --faint: #7a859b;
     --line: #2c3649; --accent: #6fa3ff; --accent-soft: rgba(111, 163, 255, .16); --hover: rgba(255, 255, 255, .09);
     --danger: #ff7a7a; --ok: #55c98b; --page: #171d2a; color-scheme: dark;
   }
 }
+:root[data-theme="dark"] {
+    --strip: #121722; --paper: #1f2735; --field: #141a26; --ink: #e8edf7; --soft: #aab4c8; --faint: #7a859b;
+    --line: #2c3649; --accent: #6fa3ff; --accent-soft: rgba(111, 163, 255, .16); --hover: rgba(255, 255, 255, .09);
+    --danger: #ff7a7a; --ok: #55c98b; --page: #171d2a; color-scheme: dark;
+}
+:root:not([data-theme]) { }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; min-height: 100%; background: var(--page); color: var(--ink); overscroll-behavior: none; }
 body { font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow-x: hidden; }

@@ -61,7 +61,10 @@
     font: 13px system-ui, -apple-system, "Segoe UI", sans-serif;
     -webkit-user-select: none; user-select: none; cursor: default;
   }
-  body { position: fixed; inset: 0; width: 100%; }
+  /* The viewport cannot scroll at all: html is hidden and the body clips, so neither the wheel, focus,
+     selection auto-scroll nor scrollIntoView can ever shift the toolbar. */
+  html { overflow: hidden; }
+  body { position: fixed; inset: 0; width: 100%; overflow: clip; }
   #chrome { position: relative; height: 78px; }
   #tabs { height: 36px; display: flex; align-items: flex-end; gap: 0; padding: 0 8px 0 8px; }
   #mark { width: 30px; height: 30px; margin: 0 4px 3px 0; display: flex; align-items: center; justify-content: center; flex: none; color: var(--accent); }
