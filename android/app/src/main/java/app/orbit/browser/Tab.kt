@@ -22,6 +22,11 @@ class Tab {
     var pinned = false
     /** A private tab: Orbit keeps no history, saved passwords or session entry for it. */
     var priv = false
+    /** Set while a saved offline copy is shown: the address of the original page. */
+    var offlineOf = ""
+    /** The http:// address a page was upgraded from, and a site the person chose to open without HTTPS. */
+    var httpFallback = ""
+    var httpOk = ""
     /** Tab group name, empty when the tab is in none. */
     var group = ""
     /** Technologies TraceGlyph found on this page. */

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="private_tab"
+        android:enabled="true"
+        android:shortcutShortLabel="@string/shortcut_private_short"
+        android:shortcutLongLabel="@string/shortcut_private_long">
+        <intent
+            android:action="app.orbit.browser.PRIVATE"
+            android:targetPackage="app.orbit.browser"
+            android:targetClass="app.orbit.browser.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="new_tab"
+        android:enabled="true"
+        android:shortcutShortLabel="@string/shortcut_tab_short"
+        android:shortcutLongLabel="@string/shortcut_tab_long">
+        <intent
+            android:action="app.orbit.browser.NEWTAB"
+            android:targetPackage="app.orbit.browser"
+            android:targetClass="app.orbit.browser.MainActivity" />
+    </shortcut>
+</shortcuts>

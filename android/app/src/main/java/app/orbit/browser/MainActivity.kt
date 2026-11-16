@@ -70,7 +70,7 @@ import java.security.SecureRandom
 class MainActivity : Activity() {
 
     private val GAMES_HOST = "orbit-games.local"
-    private val home = "orbit://newtab"
+    private val home: String get() = store.settingStr("homepage").ifEmpty { "orbit://newtab" }
 
     private val tabs = ArrayList<Tab>()
     private var cur = -1
@@ -84,12 +84,16 @@ class MainActivity : Activity() {
     private lateinit var lockIcon: IconView
     private lateinit var tabIcon: IconView
     private lateinit var progress: ProgressBar
+    private lateinit var topBar: LinearLayout
+    private lateinit var sugScroll: android.widget.ScrollView
+    private lateinit var sugList: LinearLayout
     private lateinit var findBar: LinearLayout
     private lateinit var findInput: EditText
     private lateinit var findCount: TextView
     private var blocked: Set<String> = emptySet()
     private var token = ""
     private var injectJs = ""
+    private var qrJs = ""
 
     private var fileCb: ValueCallback<Array<Uri>>? = null
     private var customView: View? = null
@@ -111,17 +115,30 @@ class MainActivity : Activity() {
         token = Base64.encodeToString(tb, Base64.NO_WRAP or Base64.URL_SAFE)
         blocked = readLines("blocklist.txt").map { it.trim().lowercase() }.filter { it.isNotEmpty() && !it.startsWith("#") }.toSet()
         injectJs = try { assets.open("inject.js").bufferedReader().readText().replace("%TOKEN%", token) } catch (e: Exception) { "" }
+        qrJs = try { assets.open("qr.js").bufferedReader().readText() } catch (e: Exception) { "" }
         window.statusBarColor = p.paper
         window.navigationBarColor = p.paper
         if (!p.dark) window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
         buildUi()
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(updDone, android.content.IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE), Context.RECEIVER_EXPORTED)
         else registerReceiver(updDone, android.content.IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE))
-        val launch = intent?.dataString
+        val launch = incoming(intent)
         if (store.settingBool("restore")) restore()
-        if (launch != null) newTab(launch)
+        if (intent?.action == "app.orbit.browser.PRIVATE") newTab(home, true)
+        else if (launch != null) newTab(launch)
         if (tabs.isEmpty()) newTab(home)
         if (store.settingBool("autoupdate") && BuildInfo.version().isNotEmpty() && !BuildInfo.version().endsWith("-dev") && System.currentTimeMillis() - store.updChecked() > 86400000L) { store.updMark(); main.postDelayed({ checkUpdate(false) }, 4000) }
+    }
+
+    /** A link Orbit was asked to open: opened directly, or shared as text (a link or words to search for). */
+    private fun incoming(i: Intent?): String? {
+        if (i == null) return null
+        if (i.action == Intent.ACTION_SEND) {
+            val t = i.getStringExtra(Intent.EXTRA_TEXT)?.trim() ?: return null
+            val m = Regex("https?://\\S+").find(t)
+            return m?.value ?: store.searchUrl(t)
+        }
+        return i.dataString
     }
 
     private fun readLines(name: String): List<String> =
@@ -129,7 +146,9 @@ class MainActivity : Activity() {
 
     override fun onNewIntent(i: Intent?) {
         super.onNewIntent(i)
-        i?.dataString?.let { newTab(it) }
+        if (i?.action == "app.orbit.browser.PRIVATE") { newTab(home, true); return }
+        if (i?.action == "app.orbit.browser.NEWTAB") { newTab(home); return }
+        incoming(i)?.let { newTab(it) }
     }
 
     override fun onPause() {
@@ -148,6 +167,7 @@ class MainActivity : Activity() {
         col.setBackgroundColor(p.paper)
 
         val bar = LinearLayout(this)
+        topBar = bar
         bar.orientation = LinearLayout.HORIZONTAL
         bar.gravity = Gravity.CENTER_VERTICAL
         bar.setBackgroundColor(p.paper)
@@ -177,6 +197,33 @@ class MainActivity : Activity() {
                 load(address.text.toString()); hideKeys(); true
             } else false
         }
+        // Swipe sideways across the address to move between tabs, as in Chrome.
+        var sx = 0f; var sy = 0f; var swiping = false
+        address.setOnTouchListener { _, e ->
+            when (e.actionMasked) {
+                android.view.MotionEvent.ACTION_DOWN -> { sx = e.rawX; sy = e.rawY; swiping = false; false }
+                android.view.MotionEvent.ACTION_MOVE -> {
+                    val dx = e.rawX - sx; val dy = e.rawY - sy
+                    if (!address.hasFocus() && Math.abs(dx) > dp(this, 28) && Math.abs(dx) > Math.abs(dy) * 2) swiping = true
+                    swiping
+                }
+                android.view.MotionEvent.ACTION_UP -> {
+                    if (swiping) {
+                        val dx = e.rawX - sx
+                        if (tabs.size > 1) select(if (dx < 0) (cur + 1) % tabs.size else (cur + tabs.size - 1) % tabs.size)
+                        swiping = false; true
+                    } else false
+                }
+                android.view.MotionEvent.ACTION_CANCEL -> { val was = swiping; swiping = false; was }
+                else -> false
+            }
+        }
+        address.addTextChangedListener(object : android.text.TextWatcher {
+            override fun afterTextChanged(e: android.text.Editable?) { if (address.hasFocus()) suggestFor(e?.toString() ?: "") }
+            override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+        })
+        address.setOnFocusChangeListener { _, f -> if (!f) hideSuggest() }
         pill.addView(address, LinearLayout.LayoutParams(0, dp(this, 48), 1f))
         bar.addView(pill, LinearLayout.LayoutParams(0, dp(this, 48), 1f))
 
@@ -237,6 +284,19 @@ class MainActivity : Activity() {
         holder.setBackgroundColor(p.paper)
         col.addView(holder, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         root.addView(col, FrameLayout.LayoutParams(-1, -1))
+        sugList = LinearLayout(this)
+        sugList.orientation = LinearLayout.VERTICAL
+        sugScroll = object : android.widget.ScrollView(this) {
+            override fun onMeasure(w: Int, h: Int) {
+                super.onMeasure(w, View.MeasureSpec.makeMeasureSpec(maxOf(dp(this@MainActivity, 160), (holder.height * 0.92f).toInt()), View.MeasureSpec.AT_MOST))
+            }
+        }
+        sugScroll.addView(sugList, FrameLayout.LayoutParams(-1, -2))
+        sugScroll.setBackgroundColor(p.paper)
+        sugScroll.elevation = dp(this, 8).toFloat()
+        sugScroll.visibility = View.GONE
+        root.addView(sugScroll, FrameLayout.LayoutParams(-1, -2))
+        if (store.settingBool("bottombar")) { col.removeView(bar); col.addView(bar) }
         setContentView(root)
     }
 
@@ -356,6 +416,227 @@ class MainActivity : Activity() {
         placeWebs()
     }
 
+    // ------------------------------------------------------------------ address bar suggestions
+
+    private class Sug(val icon: String, val main: String, val sub: String, val run: () -> Unit)
+
+    private fun hideSuggest() { if (::sugScroll.isInitialized) sugScroll.visibility = View.GONE }
+
+    private val quickActions: List<Pair<String, () -> Unit>> by lazy {
+        listOf<Pair<String, () -> Unit>>(
+            "Settings" to { openInternalTab("orbit://settings") }, "Bookmarks" to { openInternalTab("orbit://bookmarks") },
+            "History" to { openInternalTab("orbit://history") }, "Downloads" to { openInternalTab("orbit://downloads") },
+            "Passwords" to { openInternalTab("orbit://passwords") }, "Autofill" to { openInternalTab("orbit://autofill") },
+            "Reading list" to { openInternalTab("orbit://reading") }, "Notes" to { openInternalTab("orbit://notes") },
+            "Music" to { openInternalTab("orbit://music") }, "New private tab" to { newTab(home, true) },
+            "Reader mode" to { readerMode() }, "Find in page" to { openFind() }, "Print page" to { printPage() }, "QR code for this page" to { curTab()?.let { if (it.hasWeb && !it.internal) showQr(it.url) } },
+            "Developer tools" to { devTools() }, "Split view" to { if (split == null) openSplit(home) else closeSplit() },
+            "Reload page" to { curTab()?.let { if (it.hasWeb) it.web.reload() } }, "Clear browsing data" to { openInternalTab("orbit://settings") }
+        )
+    }
+
+    private fun suggestFor(raw: String) {
+        val q = raw.trim()
+        if (!store.settingBool("suggest") || q.isEmpty() || q.startsWith("orbit://")) { hideSuggest(); return }
+        val lq = q.lowercase()
+        val out = ArrayList<Sug>()
+        val ans = Suggest.convert(q) ?: Suggest.calc(q)?.let { Suggest.fmt(it) }
+        if (ans != null) out.add(Sug("=", ans, if (Suggest.convert(q) != null) "Conversion" else "$q  ·  Calculator") { address.setText(ans.substringAfter(" = ")); address.setSelection(address.text.length) })
+        if (!q.contains(' ') && q.contains('.')) out.add(Sug("→", q, "Go to this address") { load(q); hideKeys() })
+        out.add(Sug("⌕", q, "Search") { load(q); hideKeys() })
+        if (q.length >= 3) { var n = 0; for ((l, f) in quickActions) if (n < 2 && l.lowercase().contains(lq)) { n++; out.add(Sug("⚙", l, "Action") { hideKeys(); f() }) } }
+        val seen = HashSet<String>()
+        var tn = 0
+        for ((i, x) in tabs.withIndex()) {
+            if (tn >= 2 || i == cur || x.priv || x.internal || x.url.isEmpty()) continue
+            if (x.title.lowercase().contains(lq) || x.url.lowercase().contains(lq)) { tn++; seen.add(x.url); out.add(Sug("▭", x.title.ifEmpty { x.url }, "Switch to this tab") { hideKeys(); select(i) }) }
+        }
+        val bm = store.bookmarks(); var bn = 0
+        for (i in 0 until bm.length()) {
+            val b = bm.getJSONObject(i); val u = b.optString("url")
+            if (bn >= 3 || u in seen) continue
+            if (b.optString("title").lowercase().contains(lq) || u.lowercase().contains(lq)) { bn++; seen.add(u); out.add(Sug("★", b.optString("title").ifEmpty { u }, u) { load(u); hideKeys() }) }
+        }
+        val hs = store.history(); var hn = 0
+        for (i in 0 until hs.length()) {
+            if (hn >= 4) break
+            val h = hs.getJSONObject(i); val u = h.optString("url")
+            if (u in seen) continue
+            if (u.lowercase().contains(lq) || h.optString("title").lowercase().contains(lq)) { hn++; seen.add(u); out.add(Sug("◷", h.optString("title").ifEmpty { u }, u) { load(u); hideKeys() }) }
+        }
+        paintSuggest(out.take(9))
+    }
+
+    private fun paintSuggest(items: List<Sug>) {
+        sugList.removeAllViews()
+        for (it in items) {
+            val row = LinearLayout(this)
+            row.orientation = LinearLayout.HORIZONTAL
+            row.gravity = Gravity.CENTER_VERTICAL
+            row.setPadding(dp(this, 18), dp(this, 8), dp(this, 14), dp(this, 8))
+            row.minimumHeight = dp(this, 56)
+            row.background = android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(p.field), null, android.graphics.drawable.ColorDrawable(0xFFFFFFFF.toInt()))
+            val ic = TextView(this)
+            ic.text = it.icon
+            ic.textSize = 17f
+            ic.gravity = Gravity.CENTER
+            ic.setTextColor(p.faint)
+            row.addView(ic, LinearLayout.LayoutParams(dp(this, 30), -2))
+            val col = LinearLayout(this)
+            col.orientation = LinearLayout.VERTICAL
+            val m = TextView(this)
+            m.text = it.main
+            m.textSize = 16f
+            m.setTextColor(p.ink)
+            m.maxLines = 1
+            m.ellipsize = android.text.TextUtils.TruncateAt.END
+            col.addView(m)
+            if (it.sub.isNotEmpty()) {
+                val sb = TextView(this)
+                sb.text = it.sub
+                sb.textSize = 12.5f
+                sb.setTextColor(p.faint)
+                sb.maxLines = 1
+                sb.ellipsize = android.text.TextUtils.TruncateAt.END
+                col.addView(sb)
+            }
+            row.addView(col, LinearLayout.LayoutParams(0, -2, 1f).also { lp -> lp.leftMargin = dp(this, 14) })
+            val run = it.run
+            row.setOnClickListener { hideSuggest(); run() }
+            sugList.addView(row)
+        }
+        val lp = sugScroll.layoutParams as FrameLayout.LayoutParams
+        if (store.settingBool("bottombar")) { lp.gravity = Gravity.BOTTOM; lp.bottomMargin = topBar.height; lp.topMargin = 0 }
+        else { lp.gravity = Gravity.TOP; lp.topMargin = topBar.bottom + dp(this, 3); lp.bottomMargin = 0 }
+        sugScroll.layoutParams = lp
+        sugScroll.visibility = if (items.isEmpty()) View.GONE else View.VISIBLE
+    }
+
+    // ------------------------------------------------------------------ touch niceties
+
+    private fun groupColor(name: String): Int {
+        val cols = intArrayOf(0xFF1A73E8.toInt(), 0xFFD93025.toInt(), 0xFF188038.toInt(), 0xFFE37400.toInt(), 0xFF9334E6.toInt(), 0xFF12A4AF.toInt(), 0xFFE52592.toInt())
+        return cols[Math.abs(name.lowercase().hashCode()) % cols.size]
+    }
+
+    private fun addToHome(t: Tab) {
+        try {
+            val sm = getSystemService(android.content.pm.ShortcutManager::class.java)
+            if (sm == null || !sm.isRequestPinShortcutSupported) { toast("Your launcher cannot add shortcuts"); return }
+            val i = Intent(Intent.ACTION_VIEW, Uri.parse(t.url), this, MainActivity::class.java)
+            val info = android.content.pm.ShortcutInfo.Builder(this, "site" + Math.abs(t.url.hashCode()))
+                .setShortLabel(t.title.ifEmpty { hostOf(t.url) }.take(24))
+                .setIcon(android.graphics.drawable.Icon.createWithResource(this, applicationInfo.icon))
+                .setIntent(i).build()
+            sm.requestPinShortcut(info, null)
+        } catch (e: Exception) { toast("Could not add the shortcut") }
+    }
+
+    private fun showBar(on: Boolean) {
+        if ((topBar.visibility == View.VISIBLE) == on) return
+        topBar.visibility = if (on) View.VISIBLE else View.GONE
+    }
+
+    /** Long-press on a link or an image: Orbit's own sheet with the usual choices. */
+    private fun pressMenu(t: Tab, w: WebView): Boolean {
+        if (t.internal) return false
+        val h = w.hitTestResult
+        val extra = h.extra ?: return false
+        return when (h.type) {
+            WebView.HitTestResult.SRC_ANCHOR_TYPE -> { showPress(w, extra, null); true }
+            WebView.HitTestResult.IMAGE_TYPE -> { showPress(w, null, extra); true }
+            WebView.HitTestResult.SRC_IMAGE_ANCHOR_TYPE -> {
+                // For a linked picture the extra is the picture; the page is asked for the link itself.
+                val hd = Handler(Looper.getMainLooper()) { m -> showPress(w, m.data?.getString("url")?.ifEmpty { null }, extra); true }
+                w.requestFocusNodeHref(hd.obtainMessage())
+                true
+            }
+            else -> false
+        }
+    }
+
+    private fun showPress(w: WebView, link: String?, image: String?) {
+        val rows = ArrayList<Row>()
+        if (link != null) {
+            rows.add(Row("Open in new tab", icon = "tab") { newTab(link) })
+            rows.add(Row("Open in private tab", icon = "incog") { newTab(link, true) })
+            rows.add(Row("Open in split view", icon = "tab") { openSplit(link) })
+            rows.add(Row("Save link to reading list", icon = "book") { store.readingAdd(link, link, ""); toast("Saved to your reading list"); refreshInternalPages("reading") })
+            rows.add(Row("Copy link address", icon = "share") { copyText(link); toast("Link copied") })
+            rows.add(Row("Share link", icon = "share") { shareUrl(link) })
+        }
+        if (image != null) {
+            rows.add(Row("Open image in new tab", icon = "tab") { newTab(image) })
+            rows.add(Row("Download image", icon = "dl") { startDownload(image, w.settings.userAgentString, null, null) })
+            rows.add(Row("Copy image address", icon = "share") { copyText(image); toast("Address copied") })
+        }
+        if (rows.isEmpty()) return
+        Dlg.sheet(this, shortUrl(link ?: image ?: ""), rows, null)
+    }
+
+    private fun shortUrl(u: String): String = if (u.length > 60) u.take(57) + "\u2026" else u
+
+    private fun copyText(s: String) {
+        (getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(android.content.ClipData.newPlainText("Orbit", if (store.settingBool("strip")) Tracking.clean(s) else s))
+    }
+
+    /** Pull down at the top of a page to reload it. */
+    private fun pullToRefresh(t: Tab, w: WebView) {
+        var y0 = 0f
+        var armed = false
+        w.setOnTouchListener { v, e ->
+            when (e.actionMasked) {
+                android.view.MotionEvent.ACTION_DOWN -> { y0 = e.rawY; armed = w.scrollY == 0 && !t.internal }
+                android.view.MotionEvent.ACTION_MOVE -> {
+                    if (armed && w.scrollY != 0) armed = false
+                    if (armed) {
+                        val d = e.rawY - y0
+                        if (d > 0) { progress.visibility = View.VISIBLE; progress.isIndeterminate = false; progress.progress = (d / dp(this, 180) * 100).toInt().coerceIn(0, 100) }
+                    }
+                }
+                android.view.MotionEvent.ACTION_UP -> {
+                    if (armed && e.rawY - y0 > dp(this, 180) && w.scrollY == 0) { w.reload(); toast("Refreshing") }
+                    else if (armed) progress.visibility = View.GONE
+                    armed = false
+                }
+                android.view.MotionEvent.ACTION_CANCEL -> { armed = false }
+            }
+            false
+        }
+    }
+
+    // ------------------------------------------------------------------ listen to the page
+
+    private var speech: android.speech.tts.TextToSpeech? = null
+    private var speaking = false
+
+    private fun listenToggle() {
+        if (speaking) { speech?.stop(); speaking = false; toast("Stopped"); return }
+        val t = curTab() ?: return
+        if (!t.hasWeb || t.internal) return
+        t.web.evaluateJavascript("(function(){var e=document.querySelector('article,main')||document.body;return (e.innerText||'').replace(/\\s+/g,' ').slice(0,60000);})()") { r ->
+            val text = try { JSONArray("[" + r + "]").getString(0) } catch (e: Exception) { "" }
+            if (text.length < 20) { toast("Nothing to read on this page"); return@evaluateJavascript }
+            val go = { tts: android.speech.tts.TextToSpeech ->
+                var i = 0
+                while (i < text.length) {
+                    var j = minOf(text.length, i + 3500)
+                    if (j < text.length) { val k = text.lastIndexOf(". ", j); if (k > i + 500) j = k + 1 }
+                    tts.speak(text.substring(i, j), android.speech.tts.TextToSpeech.QUEUE_ADD, null, "orbit$i")
+                    i = j
+                }
+                speaking = true
+                toast("Listening. Open the menu to stop.")
+            }
+            val ready = speech
+            if (ready != null) go(ready)
+            else speech = android.speech.tts.TextToSpeech(this) { st ->
+                val s2 = speech
+                if (st == android.speech.tts.TextToSpeech.SUCCESS && s2 != null) go(s2) else toast("Text to speech is not available")
+            }
+        }
+    }
+
     private fun capture(t: Tab?) {
         try {
             if (t == null || !t.hasWeb || t.web.width < 10 || t.web.parent == null) return
@@ -369,6 +650,7 @@ class MainActivity : Activity() {
     private fun select(i: Int) {
         if (i !in tabs.indices) return
         capture(curTab())
+        showBar(true)
         cur = i
         val t = tabs[i]
         val pend = t.pending
@@ -431,6 +713,7 @@ class MainActivity : Activity() {
     // ------------------------------------------------------------------ address and navigation
 
     private fun load(input: String) {
+        hideSuggest()
         val t = curTab() ?: return
         val s = input.trim()
         if (s.isEmpty()) return
@@ -441,6 +724,18 @@ class MainActivity : Activity() {
             else -> store.searchUrl(s)
         }
         openUrl(t, url)
+    }
+
+    /** Removes tracking parameters and, when asked, moves an http:// address to https://. */
+    private fun fix(t: Tab, url: String): String {
+        var u = url
+        if (store.settingBool("strip")) u = Tracking.clean(u)
+        if (store.settingBool("httpsonly") && u.startsWith("http://")) {
+            val h = hostOf(u)
+            val local = h.isEmpty() || h == "localhost" || h.endsWith(".local") || h.endsWith(".lan") || !h.contains('.') || Regex("^[0-9.]+$").matches(h)
+            if (!local && h != t.httpOk) { t.httpFallback = u; u = "https://" + u.removePrefix("http://") }
+        }
+        return u
     }
 
     private fun realUrl(u: String): String {
@@ -461,24 +756,25 @@ class MainActivity : Activity() {
         swapWeb(t, false)
         t.errKind = ""
         t.kind = ""
+        t.offlineOf = ""
         t.url = displayUrl(url)
         t.title = t.url
         t.progress = 5
         applyWebSettings(t)
-        t.web.loadUrl(realUrl(url))
+        t.web.loadUrl(fix(t, realUrl(url)))
         if (t === curTab()) refreshBar()
     }
 
     private val internalNames = setOf(
         "newtab", "bookmarks", "history", "downloads", "settings", "passwords", "autofill",
-        "permissions", "version", "viewsource", "pdf", "error", "notes", "music", "traceglyph"
+        "permissions", "version", "viewsource", "pdf", "error", "notes", "music", "traceglyph", "reading"
     )
 
     private fun titleOf(kind: String): String = when (kind) {
         "newtab" -> "New tab"; "bookmarks" -> "Bookmarks"; "history" -> "History"; "downloads" -> "Downloads"
         "settings" -> "Settings"; "passwords" -> "Passwords"; "autofill" -> "Autofill"
         "permissions" -> "Site permissions"; "version" -> "About Orbit"; "viewsource" -> "Page source"
-        "notes" -> "Notes"; "music" -> "Music"; "traceglyph" -> "TraceGlyph"; "pdf" -> "PDF"; "error" -> "Can't reach this page"; else -> "Orbit"
+        "notes" -> "Notes"; "reading" -> "Reading list"; "music" -> "Music"; "traceglyph" -> "TraceGlyph"; "pdf" -> "PDF"; "error" -> "Can't reach this page"; else -> "Orbit"
     }
 
     /** Shows one of Orbit's own pages in this tab. `shownUrl` keeps a failed address for Retry. */
@@ -593,7 +889,10 @@ class MainActivity : Activity() {
     private fun applyWebSettings(t: Tab) {
         if (!t.hasWeb || t.internal) return
         val s = t.web.settings
+        // A site the person opened as a desktop page before stays that way.
+        if (!t.desktop && t.url.startsWith("http") && store.desktopSite(hostOf(t.url))) t.desktop = true
         s.textZoom = store.settingInt("zoom")
+        s.allowFileAccess = false
         val want = t.desktop
         val base = WebSettings.getDefaultUserAgent(this)
         s.userAgentString = if (want) base.replace(UA_DESKTOP_CUT, "(X11; Linux x86_64)").replace(" Mobile", "") else base
@@ -630,6 +929,12 @@ class MainActivity : Activity() {
         w.setDownloadListener { url, ua, cd, mimeType, _ -> startDownload(url, ua, cd, mimeType) }
         w.webViewClient = webClient(t)
         w.webChromeClient = chromeClient(t)
+        w.setOnLongClickListener { v -> pressMenu(t, v as WebView) }
+        pullToRefresh(t, w)
+        w.setOnScrollChangeListener { _, _, y, _, oy ->
+            if (!store.settingBool("hidebar") || t !== curTab() || split != null) return@setOnScrollChangeListener
+            if (y <= 4 || y < oy - 6) showBar(true) else if (y > oy + 10 && y > dp(this, 120)) showBar(false)
+        }
         w.setFindListener { active, total, done ->
             if (done) findCount.text = if (total == 0) "0/0" else "${active + 1}/$total"
         }
@@ -643,6 +948,8 @@ class MainActivity : Activity() {
             if (u.scheme == "data" || u.scheme == "blob") return null
             // Only the Music page streams from the network (Audius and the radio directory); every other Orbit page stays offline.
             if (t.kind == "music" && u.scheme == "https") return null
+            // Password checkup asks one service for hash prefixes only (see passwords.html).
+            if (t.kind == "passwords" && u.scheme == "https" && u.host == "api.pwnedpasswords.com") return null
             return empty("text/plain") // Orbit's own pages never touch the network
         }
 
@@ -673,6 +980,15 @@ class MainActivity : Activity() {
                     main.post { openPdf(t, u.toString()) }
                     return true
                 }
+                if (r.isForMainFrame && u.host != GAMES_HOST) {
+                    val hostNow = u.host ?: ""
+                    main.post {
+                        val want = store.desktopSite(hostNow)
+                        if (want && !t.desktop) { t.desktop = true; applyWebSettings(t); v.reload() }
+                    }
+                    val fixed = fix(t, u.toString())
+                    if (fixed != u.toString()) { main.post { v.loadUrl(fixed) }; return true }
+                }
                 return false
             }
             if (s == "orbit") { main.post { openUrl(t, u.toString()) }; return true }
@@ -682,7 +998,7 @@ class MainActivity : Activity() {
         }
 
         override fun onPageStarted(v: WebView, url: String, f: Bitmap?) {
-            t.url = displayUrl(url)
+            t.url = if (url.startsWith("file://") && t.offlineOf.isNotEmpty()) t.offlineOf else displayUrl(url)
             t.progress = 5
             if (t === curTab()) refreshBar()
         }
@@ -691,7 +1007,7 @@ class MainActivity : Activity() {
             t.url = displayUrl(url)
             t.title = v.title ?: t.url
             t.progress = 100
-            if (!t.priv && url.startsWith("http") && !url.contains(GAMES_HOST)) store.historyAdd(t.title, url)
+            if (!t.priv && store.settingBool("savehist") && url.startsWith("http") && !url.contains(GAMES_HOST)) store.historyAdd(t.title, url)
             if (injectJs.isNotEmpty()) v.evaluateJavascript(injectJs, null)
             addOns(v, url)
             if (t === curTab()) refreshBar()
@@ -701,6 +1017,16 @@ class MainActivity : Activity() {
         override fun onReceivedError(v: WebView, r: WebResourceRequest, e: WebResourceError) {
             if (!r.isForMainFrame) return
             val failed = r.url.toString()
+            if (t.httpFallback.isNotEmpty() && failed.startsWith("https://") && hostOf(failed) == hostOf(t.httpFallback)) {
+                val plain = t.httpFallback
+                t.httpFallback = ""
+                main.post {
+                    Dlg.confirm(this@MainActivity, "No secure version of this site", hostOf(plain) + " does not offer HTTPS. Open it without encryption? Anything you type there could be read by others on the network.", "Open anyway", "Go back") { ok ->
+                        if (ok) { t.httpOk = hostOf(plain); t.web.loadUrl(plain) } else if (t.web.canGoBack()) t.web.goBack() else openUrl(t, home)
+                    }
+                }
+                return
+            }
             val kind = when (e.errorCode) {
                 ERROR_HOST_LOOKUP -> "dns"
                 ERROR_CONNECT, ERROR_TIMEOUT, ERROR_IO -> "conn"
@@ -823,6 +1149,12 @@ class MainActivity : Activity() {
 
     override fun onDestroy() {
         try { unregisterReceiver(updDone) } catch (e: Exception) {}
+        try { speech?.shutdown() } catch (e: Exception) {}
+        if (isFinishing && store.settingBool("clearexit")) {
+            store.historyClear()
+            try { CookieManager.getInstance().removeAllCookies(null); CookieManager.getInstance().flush(); android.webkit.WebStorage.getInstance().deleteAllData() } catch (e: Exception) {}
+            for (x in tabs) if (x.hasWeb && !x.internal) { x.web.clearCache(true); x.web.clearHistory() }
+        }
         tabs.forEach { destroyWeb(it) }
         super.onDestroy()
     }
@@ -904,7 +1236,8 @@ class MainActivity : Activity() {
                 val card = LinearLayout(a)
                 card.orientation = LinearLayout.VERTICAL
                 card.setPadding(dp(a, 14), dp(a, 12), dp(a, 8), dp(a, 14))
-                card.background = rounded(p.paper, dp(a, 22).toFloat(), if (i == cur) p.accent else 0, if (i == cur) dp(a, 2) else 0)
+                val gc = if (t.group.isNotEmpty()) groupColor(t.group) else 0
+                card.background = rounded(p.paper, dp(a, 22).toFloat(), if (i == cur) p.accent else gc, if (i == cur || gc != 0) dp(a, 2) else 0)
                 val top = LinearLayout(a)
                 top.orientation = LinearLayout.HORIZONTAL
                 top.gravity = Gravity.CENTER_VERTICAL
@@ -1022,11 +1355,17 @@ class MainActivity : Activity() {
         rows.add(Row("Bookmarks", icon = "book") { openInternalTab("orbit://bookmarks") })
         rows.add(Row("History", icon = "clock") { openInternalTab("orbit://history") })
         rows.add(Row("Downloads", icon = "dl") { openInternalTab("orbit://downloads") })
+        rows.add(Row("Reading list", icon = "book") { openInternalTab("orbit://reading") })
         rows.add(Row("Notes", icon = "note") { openInternalTab("orbit://notes") })
         if (live) {
+            rows.add(Row("Save to reading list", icon = "book") { saveToReading(false) })
+            rows.add(Row("Save for offline reading", icon = "dl") { saveToReading(true) })
+            rows.add(Row("QR code for this page", sub = "Scan it with another phone", icon = "share") { showQr(t.url) })
             rows.add(Row("Find in page", icon = "find") { openFind() })
             rows.add(Row("Reader mode", icon = "reader") { readerMode() })
-            rows.add(Row("Desktop site", value = if (t.desktop) "On" else "Off", icon = "desk") { t.desktop = !t.desktop; applyWebSettings(t); t.web.reload() })
+            rows.add(Row(if (speaking) "Stop listening" else "Listen to page", icon = "reader") { listenToggle() })
+            rows.add(Row("Desktop site", sub = "Remembered for this site", value = if (t.desktop) "On" else "Off", icon = "desk") { t.desktop = !t.desktop; store.desktopSiteSet(hostOf(t.url), t.desktop); applyWebSettings(t); t.web.reload() })
+            rows.add(Row("Add to home screen", icon = "pin") { addToHome(t) })
             rows.add(Row("Print or save as PDF", icon = "print") { printPage() })
             rows.add(Row("View page source", icon = "code") { viewSource(t.url) })
             rows.add(Row("Developer tools", icon = "code") { devTools() })
@@ -1043,6 +1382,13 @@ class MainActivity : Activity() {
     }
 
     /** Opens an Orbit page, reusing the tab if it is already open. */
+    /** Draws a QR code for the address on top of the page (the encoder is assets/qr.js). */
+    private fun showQr(url: String) {
+        val t = curTab() ?: return
+        if (!t.hasWeb || t.internal || qrJs.isEmpty() || !url.startsWith("http")) { toast("Open a web page first"); return }
+        t.web.evaluateJavascript(qrJs + ";window.__orbitQr(" + org.json.JSONObject.quote(url) + ");", null)
+    }
+
     private fun openInternalTab(url: String) {
         val i = tabs.indexOfFirst { it.internal && it.url == url }
         if (i >= 0) { select(i); return }
@@ -1098,7 +1444,7 @@ class MainActivity : Activity() {
     }
 
     private fun shareUrl(u: String) {
-        startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, u) }, "Share link"))
+        startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, if (store.settingBool("strip")) Tracking.clean(u) else u) }, "Share link"))
     }
 
     // ------------------------------------------------------------------ site information
@@ -1203,6 +1549,32 @@ class MainActivity : Activity() {
         findBar.visibility = View.GONE
         findCount.text = ""
         (getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).hideSoftInputFromWindow(findInput.windowToken, 0)
+    }
+
+    private fun saveToReading(offline: Boolean) {
+        val t = curTab() ?: return
+        if (!t.hasWeb || t.internal || !t.url.startsWith("http")) return
+        val url = t.url; val title = t.title.ifEmpty { url }
+        if (!offline) { store.readingAdd(url, title, ""); toast("Saved to your reading list"); refreshInternalPages("reading"); return }
+        val dir = java.io.File(filesDir, "offline"); dir.mkdirs()
+        val f = java.io.File(dir, Math.abs(url.hashCode()).toString() + ".mht")
+        toast("Saving a copy\u2026")
+        t.web.saveWebArchive(f.absolutePath, false) { saved ->
+            if (saved != null) { store.readingAdd(url, title, saved); toast("Saved for offline reading") } else toast("Could not save this page")
+            refreshInternalPages("reading")
+        }
+    }
+
+    private fun openOffline(t: Tab, original: String, path: String) {
+        swapWeb(t, false)
+        t.errKind = ""; t.kind = ""
+        t.offlineOf = original
+        t.url = original; t.title = original; t.progress = 5
+        applyWebSettings(t)
+        t.web.settings.allowFileAccess = true
+        t.web.loadUrl("file://$path")
+        if (t === curTab()) refreshBar()
+        toast("Showing the saved copy")
     }
 
     private fun printPage() {
@@ -1386,6 +1758,7 @@ class MainActivity : Activity() {
             }
             "notes" -> o.put("notes", store.notes())
             "music" -> {}
+            "reading" -> o.put("items", store.readings())
             "traceglyph" -> {
                 o.put("on", store.settingBool("traceglyph"))
                 val rows = JSONArray()
@@ -1453,6 +1826,20 @@ class MainActivity : Activity() {
             "search" -> {
                 val q = o.optString("q").trim()
                 if (q.isNotEmpty()) load2(t, q)
+            }
+            "reading_open" -> {
+                val u = o.optString("url"); val f = store.readingFile(u)
+                if (f.isNotEmpty() && java.io.File(f).exists() && !online()) openOffline(t, u, f) else openUrl(t, u)
+            }
+            "reading_offline" -> {
+                val u = o.optString("url"); val f = store.readingFile(u)
+                if (f.isNotEmpty() && java.io.File(f).exists()) openOffline(t, u, f) else toast("No saved copy of this page")
+            }
+            "reading_toggle" -> { store.readingToggle(o.optString("url")); pushData(t) }
+            "reading_del" -> {
+                val u = o.optString("url"); val f = store.readingFile(u)
+                if (f.isNotEmpty()) try { java.io.File(f).delete() } catch (e: Exception) {}
+                store.readingRemove(u); pushData(t)
             }
             "bm_del" -> { store.bookmarkRemove(o.optString("url")); pushData(t); refreshInternalPages("newtab") }
             "hist_del" -> { store.historyRemove(o.optString("url")); pushData(t) }
@@ -1539,7 +1926,12 @@ class MainActivity : Activity() {
                 if ((s.startsWith("https://") || s.startsWith("http://")) && s.contains("%s") && s.length < 500) store.setSetting("search", s)
                 else if (s.isEmpty()) store.setSetting("search", store.defaultSearch)
             }
-            "block", "restore", "desktop", "cosmetic", "darkpages", "writing", "traceglyph", "autoupdate" -> if (v is Boolean) store.setSetting(key, v)
+            "block", "restore", "desktop", "cosmetic", "darkpages", "writing", "traceglyph", "autoupdate", "hidebar", "strip", "httpsonly", "savehist", "clearexit", "suggest", "bottombar" -> if (v is Boolean) store.setSetting(key, v)
+            "homepage" -> {
+                val h = (v as? String)?.trim() ?: ""
+                if (h.isEmpty() || h == "orbit://newtab") store.setSetting("homepage", "")
+                else if ((h.startsWith("https://") || h.startsWith("http://")) && h.length < 500) store.setSetting("homepage", h)
+            }
             "zoom" -> {
                 val z = (v as? Number)?.toInt() ?: 100
                 store.setSetting("zoom", z.coerceIn(50, 200))

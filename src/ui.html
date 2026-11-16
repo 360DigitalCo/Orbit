@@ -98,6 +98,16 @@
   button.nb svg.i { width: 16px; height: 16px; }
   button.nb:disabled { opacity: 0.4; }
   #omni { position: relative; flex: 1; min-width: 0; margin: 0 6px; }
+  /* address bar suggestions */
+  #sug { display: none; position: fixed; z-index: 22; padding: 6px; border: 1px solid var(--tab-line); border-radius: 16px; background: var(--paper); box-shadow: var(--shadow); max-height: calc(100vh - 110px); overflow: auto; }
+  #sug.open { display: block; }
+  #sug .sg { display: flex; align-items: center; gap: 12px; min-height: 38px; padding: 6px 12px; border-radius: 10px; cursor: pointer; }
+  #sug .sg:hover, #sug .sg.on { background: var(--hover); }
+  #sug .sg.on { background: var(--accent-soft); }
+  #sug .sgi { width: 18px; flex: none; text-align: center; color: var(--ink-faint); font-size: 14px; }
+  #sug .sgm { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); }
+  #sug .sgs { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-faint); font-size: 12.5px; }
+  #sug .sgx { font-size: 17px; font-weight: 600; }
   #star { position: absolute; right: 4px; top: 2px; width: 28px; height: 28px; border: 0; border-radius: 50%; background: none; color: var(--ink-soft); display: flex; align-items: center; justify-content: center; }
   #star:hover { background: var(--hover); }
   #star svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; }
@@ -386,6 +396,7 @@
     <button class="nb" id="prof" title="You"></button>
     <button class="nb" id="menu" title="Menu" aria-haspopup="menu"><svg class="i" viewBox="0 0 16 16"><circle cx="8" cy="3.5" r="1.25" fill="currentColor" stroke="none"/><circle cx="8" cy="8" r="1.25" fill="currentColor" stroke="none"/><circle cx="8" cy="12.5" r="1.25" fill="currentColor" stroke="none"/></svg></button>
   </div>
+  <div id="sug" role="listbox" aria-label="Suggestions"></div>
   <div id="bmbar"></div>
   <div id="loadbar" aria-hidden="true"><div class="loading-progress"></div></div>
 </div>
@@ -407,6 +418,7 @@
       <button class="c-dropdown__item" role="menuitem" data-open="orbit://downloads">Downloads</button>
       <button class="c-dropdown__item" role="menuitem" data-open="orbit://extensions">Extensions</button>
       <button class="c-dropdown__item" role="menuitem" data-open="orbit://settings">Settings</button>
+      <button class="c-dropdown__item" role="menuitem" data-open="orbit://reading">Reading list</button>
       <button class="c-dropdown__item" role="menuitem" data-open="orbit://notes">Notes</button>
       <button class="c-dropdown__item" role="menuitem" data-open="orbit://music">Music</button>
       <button class="c-dropdown__item" role="menuitem" data-open="orbit://ublock">Ad blocker</button>
@@ -764,6 +776,7 @@
     ['Site permissions', '', { cmd: 'open', text: 'orbit://permissions' }],
     ['Autofill', '', { cmd: 'open', text: 'orbit://autofill' }],
     ['Privacy', '', { cmd: 'open', text: 'orbit://privacy' }],
+    ['Reading list', '', { cmd: 'open', text: 'orbit://reading' }],
     ['Notes', '', { cmd: 'open', text: 'orbit://notes' }],
     ['Apps', '', { cmd: 'open', text: 'orbit://apps' }],
     ['Performance', '', { cmd: 'open', text: 'orbit://performance' }],
@@ -1118,7 +1131,7 @@
   }
 
   var usedMirror = false, canMirror = false, mirrorBroken = false, mirrorObs = null, mirrorT = 0, cssSent = false, cssCache = '';
-  function popupRoots() { return [dropdown, ctx, pop, palEl, modal, rModal, dlgModal, pickModal].filter(function (e) { return e; }); }
+  function popupRoots() { return [dropdown, ctx, pop, palEl, modal, rModal, dlgModal, pickModal, sugEl].filter(function (e) { return e; }); }
   function openRoots() { return popupRoots().filter(function (e) { return e.dataset.open === 'true' || e.classList.contains('open'); }); }
   // The toolbar's own stylesheet, rewritten to work inside a shadow root.
   function shadowCss() {
@@ -1177,7 +1190,7 @@
   }
 
   function closeMenusOnly() {
-    dropdown.dataset.open = 'false'; ctx.classList.remove('open'); pop.classList.remove('open'); closePalette(); popKind = '';
+    dropdown.dataset.open = 'false'; ctx.classList.remove('open'); pop.classList.remove('open'); closePalette(); popKind = ''; sugEl.classList.remove('open');
     if (!dlgOpen() && !pickOpen()) setOverlay(false);
   }
   function dlgOpen() { var d = document.getElementById('dlgModal'); return !!(d && d.classList.contains('open')); }
@@ -1190,6 +1203,7 @@
     cancelDialogs();
     cancelPicker();
     pop.classList.remove('open');
+    sugEl.classList.remove('open');
     closePalette();
     popKind = '';
     setOverlay(false);
@@ -1370,7 +1384,8 @@
     set: function (s) { state = s; applyLook(s); if (drag && drag.moved) { pendingRender = true; return; } render(); },
     palette: function () { openPalette(); },
     blur: function () { closeMenusOnly(); },
-    focusAddr: function () { addr.focus(); addr.select(); }
+    focusAddr: function () { addr.focus(); addr.select(); },
+    suggest: function (q, list) { if (q === sugQ) { sugHist = list || []; sugPaint(); } }
   };
 
   document.getElementById('newtab').addEventListener('click', function () { send({ cmd: 'newtab' }); });
@@ -1395,12 +1410,12 @@
   // Menus close the moment the mouse goes down outside them, not when it comes back up.
   function anyPopupOpen() {
     return dropdown.dataset.open === 'true' || ctx.classList.contains('open') || pop.classList.contains('open') ||
-      palEl.classList.contains('open') || modal.classList.contains('open') || dlgOpen() || pickOpen();
+      palEl.classList.contains('open') || modal.classList.contains('open') || dlgOpen() || pickOpen() || sugEl.classList.contains('open');
   }
   document.addEventListener('mousedown', function (e) {
     if (!overlay || dlgOpen() || pickOpen() || modal.classList.contains('open')) return;
     var t = e.target;
-    if (t.closest && t.closest('#menu, #ctx, #pop, #pal, .c-dropdown, #dropdown')) return;
+    if (t.closest && t.closest('#menu, #ctx, #pop, #pal, .c-dropdown, #dropdown, #sug, #omni')) return;
     if (dropdown.contains(t) || ctx.contains(t) || pop.contains(t) || palEl.contains(t)) return;
     closeMenusOnly();
   }, true);
@@ -1463,9 +1478,123 @@
     send({ cmd: 'clear_data' });
   });
 
+
+  // ----- address bar suggestions: answers, quick actions, open tabs, bookmarks and history -----
+  var sugEl = document.getElementById('sug'), sugItems = [], sugSel = -1, sugHist = [], sugQ = '', sugTimer = 0, sugTyped = false;
+  function mathEval(src) {
+    var s = src.replace(/×|x(?=\s*[\d(])/gi, '*').replace(/÷/g, '/').replace(/\*\*/g, '^').replace(/,/g, '').replace(/\s+/g, '');
+    if (!/^[\d.+\-*\/^%()]+$/.test(s) || !/[+\-*\/^%]/.test(s.replace(/^[-+]/, '')) || !/\d/.test(s)) return null;
+    var i = 0;
+    function peek() { return s.charAt(i); }
+    function num() {
+      if (peek() === '(') { i++; var v = add(); if (peek() !== ')') throw 0; i++; return v; }
+      var m = /^\d*\.?\d+(?:e[+-]?\d+)?|^\d+\./i.exec(s.slice(i)); if (!m) throw 0; i += m[0].length; return parseFloat(m[0]);
+    }
+    function un() { if (peek() === '-') { i++; return -un(); } if (peek() === '+') { i++; return un(); } return pow(); }
+    function pow() { var b = num(); if (peek() === '^') { i++; return Math.pow(b, un()); } if (peek() === '%') { i++; return b / 100; } return b; }
+    function mul() { var v = un(); for (;;) { var c = peek(); if (c === '*') { i++; v *= un(); } else if (c === '/') { i++; v /= un(); } else return v; } }
+    function add() { var v = mul(); for (;;) { var c = peek(); if (c === '+') { i++; v += mul(); } else if (c === '-') { i++; v -= mul(); } else return v; } }
+    try { var r = add(); if (i !== s.length || !isFinite(r)) return null; return r; } catch (e) { return null; }
+  }
+  var UNITS = {
+    length: { m: 1, km: 1000, cm: 0.01, mm: 0.001, mi: 1609.344, ft: 0.3048, 'in': 0.0254, yd: 0.9144 },
+    mass: { kg: 1, g: 0.001, mg: 0.000001, lb: 0.45359237, oz: 0.028349523125, st: 6.35029318 },
+    volume: { l: 1, ml: 0.001, gal: 3.785411784, qt: 0.946352946, pt: 0.473176473, cup: 0.2365882365, floz: 0.0295735295625, tbsp: 0.01478676478125, tsp: 0.00492892159375 },
+    data: { b: 1, kb: 1e3, mb: 1e6, gb: 1e9, tb: 1e12, kib: 1024, mib: 1048576, gib: 1073741824 },
+    time: { s: 1, min: 60, h: 3600, d: 86400, wk: 604800 },
+    speed: { 'm/s': 1, 'km/h': 0.2777777778, mph: 0.44704, kn: 0.5144444444 }
+  };
+  var UALIAS = { meter: 'm', meters: 'm', metre: 'm', metres: 'm', kilometer: 'km', kilometers: 'km', kilometre: 'km', kilometres: 'km', centimeter: 'cm', centimeters: 'cm', millimeter: 'mm', millimeters: 'mm', mile: 'mi', miles: 'mi', foot: 'ft', feet: 'ft', inch: 'in', inches: 'in', yard: 'yd', yards: 'yd', kilogram: 'kg', kilograms: 'kg', kgs: 'kg', gram: 'g', grams: 'g', pound: 'lb', pounds: 'lb', lbs: 'lb', ounce: 'oz', ounces: 'oz', stone: 'st', liter: 'l', liters: 'l', litre: 'l', litres: 'l', milliliter: 'ml', milliliters: 'ml', gallon: 'gal', gallons: 'gal', quart: 'qt', quarts: 'qt', pint: 'pt', pints: 'pt', cups: 'cup', tablespoon: 'tbsp', tablespoons: 'tbsp', teaspoon: 'tsp', teaspoons: 'tsp', second: 's', seconds: 's', sec: 's', secs: 's', minute: 'min', minutes: 'min', mins: 'min', hour: 'h', hours: 'h', hr: 'h', hrs: 'h', day: 'd', days: 'd', week: 'wk', weeks: 'wk', kph: 'km/h', kmh: 'km/h', knots: 'kn', celsius: 'c', fahrenheit: 'f', kelvin: 'k', '°c': 'c', '°f': 'f', byte: 'b', bytes: 'b', kilobytes: 'kb', megabytes: 'mb', gigabytes: 'gb', terabytes: 'tb' };
+  function unitKey(u) { u = u.toLowerCase(); return UALIAS[u] || u; }
+  function fmtNum(n) { var a = Math.abs(n); return String(parseFloat(a >= 1e9 || (a < 1e-4 && a > 0) ? n.toExponential(6) : n.toPrecision(10))); }
+  function convert(q) {
+    var m = /^(-?[\d.,]+)\s*([a-z°\/]+)\s*(?:to|in|into|as|=)\s*([a-z°\/]+)$/i.exec(q.trim()); if (!m) return null;
+    var v = parseFloat(m[1].replace(/,/g, '')), a = unitKey(m[2]), b = unitKey(m[3]); if (!isFinite(v)) return null;
+    var T = { c: 1, f: 1, k: 1 };
+    if (T[a] && T[b]) {
+      var c = a === 'c' ? v : a === 'f' ? (v - 32) * 5 / 9 : v - 273.15;
+      var r = b === 'c' ? c : b === 'f' ? c * 9 / 5 + 32 : c + 273.15;
+      return fmtNum(v) + ' °' + a.toUpperCase().replace('K', 'K') + ' = ' + fmtNum(r) + ' °' + b.toUpperCase();
+    }
+    for (var k in UNITS) if (UNITS[k][a] && UNITS[k][b]) return fmtNum(v) + ' ' + a + ' = ' + fmtNum(v * UNITS[k][a] / UNITS[k][b]) + ' ' + b;
+    return null;
+  }
+  function looksLikeUrl(q) { return /^[a-z][a-z0-9+.-]*:\/\//i.test(q) || (!/\s/.test(q) && /^[^\s.]+\.[a-z]{2,}(?:[\/:?#].*)?$/i.test(q)); }
+  function closeSug() {
+    sugQ = ''; sugItems = []; sugSel = -1; clearTimeout(sugTimer);
+    if (!sugEl.classList.contains('open')) return;
+    sugEl.classList.remove('open');
+    if (!anyPopupOpen()) setOverlay(false);
+  }
+  function sugAdd(list, icon, main, sub, run, cls) { list.push({ icon: icon, main: main, sub: sub || '', run: run, cls: cls || '' }); }
+  function sugBuild(q) {
+    var out = [], lq = q.toLowerCase(), seen = {};
+    var conv = convert(q), calc = conv ? null : mathEval(q);
+    if (conv) sugAdd(out, '=', conv, 'Conversion', function () { addr.value = conv.split(' = ')[1] || conv; addr.focus(); addr.select(); }, 'sgx');
+    else if (calc !== null) { var txt = fmtNum(calc); sugAdd(out, '=', txt, q + '  ·  Calculator', function () { addr.value = txt; addr.focus(); addr.select(); }, 'sgx'); }
+    if (looksLikeUrl(q)) sugAdd(out, '→', q, 'Go to this address', function () { send({ cmd: 'go', text: q }); });
+    sugAdd(out, '⌕', q, 'Search 360', function () { send({ cmd: 'go', text: q }); });
+    if (q.length >= 3 && !looksLikeUrl(q)) {
+      var n = 0;
+      COMMANDS.forEach(function (c) { if (n < 2 && c[0].toLowerCase().indexOf(lq) >= 0) { n++; sugAdd(out, '⚙', c[0], 'Action' + (c[1] ? '  ·  ' + c[1] : ''), function () { send(c[2]); }); } });
+    }
+    var tn = 0;
+    (state.tabs || []).forEach(function (t) {
+      if (tn >= 2 || t.active || !t.url || t.url.indexOf('orbit://') === 0) return;
+      if ((t.title || '').toLowerCase().indexOf(lq) >= 0 || t.url.toLowerCase().indexOf(lq) >= 0) { tn++; seen[t.url] = 1; sugAdd(out, '▭', t.title || t.url, 'Switch to this tab', function () { send({ cmd: 'switch', id: t.id }); }); }
+    });
+    var bn = 0;
+    (state.bookmarks || []).forEach(function (b) {
+      if (bn >= 3 || seen[b.url]) return;
+      if ((b.title || '').toLowerCase().indexOf(lq) >= 0 || b.url.toLowerCase().indexOf(lq) >= 0) { bn++; seen[b.url] = 1; sugAdd(out, '★', b.title || b.url, b.url, function () { send({ cmd: 'go', text: b.url }); }); }
+    });
+    sugHist.forEach(function (h) { if (!seen[h.u]) { seen[h.u] = 1; sugAdd(out, '◷', h.t || h.u, h.u, function () { send({ cmd: 'go', text: h.u }); }); } });
+    return out.slice(0, 9);
+  }
+  function sugPaint() {
+    var q = sugQ; if (!q) return;
+    sugItems = sugBuild(q); sugSel = Math.min(sugSel, sugItems.length - 1);
+    sugEl.textContent = '';
+    sugItems.forEach(function (it, i) {
+      var r = document.createElement('div'); r.className = 'sg' + (i === sugSel ? ' on' : ''); r.setAttribute('role', 'option');
+      var ic = document.createElement('span'); ic.className = 'sgi'; ic.textContent = it.icon; r.appendChild(ic);
+      var m = document.createElement('span'); m.className = 'sgm ' + it.cls; m.textContent = it.main; r.appendChild(m);
+      var sb = document.createElement('span'); sb.className = 'sgs'; sb.textContent = it.sub; r.appendChild(sb);
+      r.addEventListener('mousedown', function (e) { e.preventDefault(); });
+      r.addEventListener('click', function () { var run = it.run; closeSug(); addr.blur(); run(); });
+      sugEl.appendChild(r);
+    });
+    var o = document.getElementById('omni').getBoundingClientRect();
+    sugEl.style.left = Math.max(6, o.left) + 'px'; sugEl.style.top = (o.bottom + 6) + 'px'; sugEl.style.width = Math.min(window.innerWidth - 12, Math.max(360, o.width)) + 'px';
+    if (!sugEl.classList.contains('open')) {
+      dropdown.dataset.open = 'false'; ctx.classList.remove('open'); pop.classList.remove('open'); closePalette();
+      sugEl.classList.add('open');
+      var a = addr.selectionStart, b = addr.selectionEnd;
+      setOverlay(true);
+      addr.focus(); try { addr.setSelectionRange(a, b); } catch (e) {}
+    }
+  }
+  addr.addEventListener('input', function () {
+    var q = addr.value.trim();
+    if (!q) { closeSug(); return; }
+    sugQ = q; sugSel = -1; sugHist = []; sugPaint();
+    clearTimeout(sugTimer); sugTimer = setTimeout(function () { send({ cmd: 'suggest', text: q }); }, 90);
+  });
+  addr.addEventListener('blur', function () { setTimeout(function () { if (document.activeElement !== addr) closeSug(); }, 220); });
+
   addr.addEventListener('keydown', function (e) {
-    if (e.key === 'Enter') { send({ cmd: 'go', text: addr.value }); addr.blur(); }
-    else if (e.key === 'Escape') { addr.blur(); render(); }
+    var open = sugEl.classList.contains('open') && sugItems.length;
+    if (open && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+      e.preventDefault();
+      sugSel = e.key === 'ArrowDown' ? (sugSel + 1) % sugItems.length : (sugSel <= 0 ? sugItems.length - 1 : sugSel - 1);
+      sugPaint(); return;
+    }
+    if (e.key === 'Enter') {
+      var it = open && sugSel >= 0 ? sugItems[sugSel] : null;
+      if (it) { var run = it.run; closeSug(); addr.blur(); run(); return; }
+      closeSug(); send({ cmd: 'go', text: addr.value }); addr.blur();
+    }
+    else if (e.key === 'Escape') { if (open) { closeSug(); return; } addr.blur(); render(); }
   });
   addr.addEventListener('focus', function () { addr.select(); });
   addr.addEventListener('blur', render);

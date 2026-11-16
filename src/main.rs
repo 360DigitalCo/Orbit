@@ -95,6 +95,7 @@ const DOWNLOADS_HTML: &str = include_str!("pages/downloads.html");
 const EXTENSIONS_HTML: &str = include_str!("pages/extensions.html");
 const SETTINGS_HTML: &str = include_str!("pages/settings.html");
 const NOTES_HTML: &str = include_str!("pages/notes.html");
+const READING_HTML: &str = include_str!("pages/reading.html");
 const VERSION_HTML: &str = include_str!("pages/version.html");
 const PERF_HTML: &str = include_str!("pages/performance.html");
 const APPS_HTML: &str = include_str!("pages/apps.html");
@@ -131,6 +132,7 @@ const EXTENSIONS_URL: &str = "orbit://extensions";
 const TRACEGLYPH_URL: &str = "orbit://traceglyph";
 const SETTINGS_URL: &str = "orbit://settings";
 const NOTES_URL: &str = "orbit://notes";
+const READING_URL: &str = "orbit://reading";
 const VERSION_URL: &str = "orbit://version";
 const PERF_URL: &str = "orbit://performance";
 const APPS_URL: &str = "orbit://apps";
@@ -236,6 +238,7 @@ struct Settings {
     block_trackers: bool,
     hide_cookie_banners: bool,
     strip_tracking_params: bool,
+    https_only: bool,
     clear_data_on_exit: bool,
     save_history: bool,
     fingerprint_protection: bool,
@@ -253,6 +256,7 @@ impl Default for Settings {
             block_trackers: true,
             hide_cookie_banners: true,
             strip_tracking_params: true,
+            https_only: false,
             clear_data_on_exit: false,
             save_history: true,
             fingerprint_protection: true,
@@ -310,6 +314,9 @@ fn apply_overrides(s: &mut Settings, o: &HashMap<String, bool>) {
     }
     if let Some(v) = o.get("strip_tracking_params") {
         s.strip_tracking_params = *v;
+    }
+    if let Some(v) = o.get("https_only") {
+        s.https_only = *v;
     }
     if let Some(v) = o.get("save_history") {
         s.save_history = *v;
@@ -495,6 +502,7 @@ fn build_inject(s: &Settings) -> String {
         .replace("/*__KEYS__*/", KEYS_JS)
         .replace("__BLOCK__", flag(s.block_trackers))
         .replace("__STRIP__", flag(s.strip_tracking_params))
+        .replace("__HTTPSONLY__", flag(s.https_only))
         .replace(
             "__COSMETIC__",
             flag(s.block_trackers || s.hide_cookie_banners),
@@ -585,6 +593,7 @@ fn internal_title(url: &str) -> &'static str {
         TRACEGLYPH_URL => "TraceGlyph",
         SETTINGS_URL => "Settings",
         NOTES_URL => "Notes",
+        READING_URL => "Reading list",
         VERSION_URL => "About Orbit",
         PERF_URL => "Performance",
         APPS_URL => "Apps",
@@ -630,6 +639,7 @@ fn normalize_internal(t: &str) -> Option<&'static str> {
         "orbit://traceglyph" => Some(TRACEGLYPH_URL),
         "orbit://settings" => Some(SETTINGS_URL),
         "orbit://notes" => Some(NOTES_URL),
+        "orbit://reading" => Some(READING_URL),
         "orbit://version" | "orbit://about" => Some(VERSION_URL),
         "orbit://performance" | "orbit://memory" => Some(PERF_URL),
         "orbit://apps" => Some(APPS_URL),
@@ -657,6 +667,7 @@ fn page_html(url: &str) -> String {
         TRACEGLYPH_URL => TRACEGLYPH_HTML,
         SETTINGS_URL => SETTINGS_HTML,
         NOTES_URL => NOTES_HTML,
+        READING_URL => READING_HTML,
         VERSION_URL => VERSION_HTML,
         PERF_URL => PERF_HTML,
         APPS_URL => APPS_HTML,
@@ -1300,6 +1311,8 @@ enum UserEvent {
     DownloadDone(String, Option<String>, bool),
     /// TraceGlyph's report for a tab (JSON from tech-detect.js).
     Trace(u32, String),
+    /// A page or link to keep in the reading list, as JSON with url and title.
+    Later(String),
     /// A web page ran Orbit's script, so it loaded.
     Alive(u32),
     /// What a tab reports about its audio or video (JSON).
@@ -1602,6 +1615,8 @@ impl App {
                     let _ = p_key.send_event(UserEvent::Pick(id, json.to_string()));
                 } else if let Some(u) = body.strip_prefix("open:") {
                     let _ = p_key.send_event(UserEvent::NewTab(u.to_string()));
+                } else if let Some(json) = body.strip_prefix("later:") {
+                    let _ = p_key.send_event(UserEvent::Later(json.to_string()));
                 } else if let Some(json) = body.strip_prefix("tg:") {
                     let _ = p_key.send_event(UserEvent::Trace(id, json.to_string()));
                 } else {
@@ -2208,6 +2223,7 @@ impl App {
                     "block_trackers": s.block_trackers,
                     "hide_cookie_banners": s.hide_cookie_banners,
                     "strip_tracking_params": s.strip_tracking_params,
+                    "https_only": s.https_only,
                     "save_history": s.save_history,
                     "clear_data_on_exit": s.clear_data_on_exit,
                     "fingerprint_protection": s.fingerprint_protection,
@@ -2393,6 +2409,7 @@ impl App {
             "block_trackers"
                 | "hide_cookie_banners"
                 | "strip_tracking_params"
+                | "https_only"
                 | "save_history"
                 | "clear_data_on_exit"
                 | "fingerprint_protection"
@@ -2966,6 +2983,7 @@ impl App {
             }
             "welcome" => self.open_internal(WELCOME_URL),
             "notes" => self.open_internal(NOTES_URL),
+            "reading" => self.open_internal(READING_URL),
             "apps" => self.open_internal(APPS_URL),
             "performance" => self.open_internal(PERF_URL),
             "install_app" => self.install_app(),
@@ -3346,6 +3364,47 @@ impl App {
             "group_ungroup" => self.group_ungroup(m.gid),
             "group_close" => self.group_close(m.gid),
             "dialog_answer" => hooks::resolve(u64::from(m.id), m.open, &m.text),
+            "suggest" => {
+                // History matches for the address bar, newest first, best matches first.
+                let q = m.text.trim().to_lowercase();
+                let mut hits: Vec<(u8, &crate::store::HistoryEntry)> = Vec::new();
+                if !q.is_empty() && q.len() <= 200 {
+                    let mut seen = std::collections::HashSet::new();
+                    for h in self.store.data.history.iter().rev().take(4000) {
+                        if !(h.url.starts_with("http://") || h.url.starts_with("https://")) {
+                            continue;
+                        }
+                        let u = h.url.to_lowercase();
+                        let host = u.split("//").nth(1).unwrap_or("").trim_start_matches("www.");
+                        let score = if host.starts_with(&q) {
+                            3
+                        } else if u.contains(&q) {
+                            2
+                        } else if h.title.to_lowercase().contains(&q) {
+                            1
+                        } else {
+                            0
+                        };
+                        if score > 0 && seen.insert(h.url.clone()) {
+                            hits.push((score, h));
+                        }
+                        if hits.len() >= 40 {
+                            break;
+                        }
+                    }
+                    hits.sort_by(|a, b| b.0.cmp(&a.0));
+                }
+                let list: Vec<serde_json::Value> = hits
+                    .iter()
+                    .take(5)
+                    .map(|(_, h)| serde_json::json!({ "t": h.title, "u": h.url }))
+                    .collect();
+                let qj = serde_json::Value::String(m.text.trim().to_string());
+                self.ui_script(&format!(
+                    "window.orbit&&window.orbit.suggest({qj},{});",
+                    serde_json::Value::Array(list)
+                ));
+            }
             "fs_list" => {
                 let v = fs_list(&m.text);
                 self.ui_script(&format!("window.orbit&&window.orbit.fsList({v});"));
@@ -4072,6 +4131,35 @@ impl ApplicationHandler<UserEvent> for App {
                 } else {
                     self.open_tab(&vs, false);
                 }
+            }
+            UserEvent::Later(json) => {
+                if json.len() > 4000 {
+                    return;
+                }
+                let Ok(m) = serde_json::from_str::<serde_json::Value>(&json) else {
+                    return;
+                };
+                let url = m["url"].as_str().unwrap_or("");
+                if !(url.starts_with("http://") || url.starts_with("https://")) || url.len() > 2000 {
+                    return;
+                }
+                let title: String = m["title"].as_str().unwrap_or("").chars().take(160).collect();
+                let mut list: Vec<serde_json::Value> = self
+                    .store
+                    .data
+                    .kv
+                    .get("reading")
+                    .and_then(|v| serde_json::from_str(v).ok())
+                    .unwrap_or_default();
+                list.retain(|x| x["url"].as_str() != Some(url));
+                let t = std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .map(|d| d.as_secs())
+                    .unwrap_or(0);
+                list.insert(0, serde_json::json!({ "url": url, "title": title, "t": t, "read": false }));
+                list.truncate(300);
+                self.store.kv_set("reading", &serde_json::Value::Array(list).to_string());
+                self.push_pages();
             }
             UserEvent::Trace(id, json) => {
                 if !self.traceglyph_on() || json.len() > 200_000 {

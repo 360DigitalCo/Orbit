@@ -47,6 +47,12 @@ window.render = function (d) {
   rs.addEventListener('click', function () { send({ cmd: 'set', key: 'search', value: '' }); });
   b.appendChild(sv); b.appendChild(rs); c.appendChild(b);
 
+  r.appendChild(el('div', 'sub', 'Home page'));
+  var ch = el('div', 'card pad'); r.appendChild(ch);
+  var hi = el('input'); hi.type = 'url'; hi.placeholder = 'orbit://newtab'; hi.value = S.homepage || ''; hi.autocapitalize = 'off'; hi.spellcheck = false; ch.appendChild(hi);
+  ch.appendChild(el('p', 'st', 'What a new tab opens. Leave it empty for the Orbit new tab page.'));
+  var hb = el('div', 'bar'), hs = el('button', 'btn pri', 'Save'); hs.addEventListener('click', function () { send({ cmd: 'set', key: 'homepage', value: hi.value }); }); hb.appendChild(hs); ch.appendChild(hb);
+
   r.appendChild(el('div', 'sub', 'Privacy and browsing'));
   var c2 = el('div', 'card'); r.appendChild(c2);
   c2.appendChild(row('Block ads and trackers', 'Stops requests to known ad and tracking servers, and third-party cookies.', sw(S.block, function (v) { send({ cmd: 'set', key: 'block', value: v }); })));
@@ -56,6 +62,13 @@ window.render = function (d) {
   r.appendChild(el('div', 'sub', 'Pages'));
   var c6 = el('div', 'card'); r.appendChild(c6);
   c6.appendChild(row('Hide ads and cookie banners', 'Removes page elements that known filter lists mark as ads or consent pop-ups.', sw(S.cosmetic, function (v) { send({ cmd: 'set', key: 'cosmetic', value: v }); })));
+  c6.appendChild(row('Address bar suggestions', 'Shows answers, actions, open tabs, bookmarks and history as you type. Matching runs on this phone.', sw(S.suggest, function (v) { send({ cmd: 'set', key: 'suggest', value: v }); })));
+  c6.appendChild(row('Address bar at the bottom', 'Easier to reach with one hand. Takes effect the next time Orbit starts.', sw(S.bottombar, function (v) { send({ cmd: 'set', key: 'bottombar', value: v }); })));
+  c6.appendChild(row('Always use HTTPS', 'Opens the secure version of a site when it has one. If it does not, Orbit asks before opening the plain version.', sw(S.httpsonly, function (v) { send({ cmd: 'set', key: 'httpsonly', value: v }); })));
+  c6.appendChild(row('Remove tracking from links', 'Strips campaign tags and ad-click IDs such as utm_ and fbclid from addresses you open, copy or share.', sw(S.strip, function (v) { send({ cmd: 'set', key: 'strip', value: v }); })));
+  c6.appendChild(row('Save browsing history', 'Pages you visit are listed on the History page. Private tabs never save.', sw(S.savehist, function (v) { send({ cmd: 'set', key: 'savehist', value: v }); })));
+  c6.appendChild(row('Clear data when Orbit closes', 'Removes history, cookies and site data when the app is closed. Swiping it away from recents may skip this.', sw(S.clearexit, function (v) { send({ cmd: 'set', key: 'clearexit', value: v }); })));
+  c6.appendChild(row('Hide toolbar while scrolling', 'Gives pages the whole screen. Scroll up a little to bring it back.', sw(S.hidebar, function (v) { send({ cmd: 'set', key: 'hidebar', value: v }); })));
   c6.appendChild(row('Dark web pages', 'Darkens light pages. It can look odd on some sites.', sw(S.darkpages, function (v) { send({ cmd: 'set', key: 'darkpages', value: v }); })));
   r.appendChild(el('div', 'sub', 'Experimental'));
   var c7 = el('div', 'card'); r.appendChild(c7);
@@ -87,7 +100,7 @@ window.render = function (d) {
 
   r.appendChild(el('div', 'sub', 'More'));
   var c5 = el('div', 'card'); r.appendChild(c5);
-  [['Notes', 'orbit://notes'], ['Music', 'orbit://music'], ['TraceGlyph', 'orbit://traceglyph'], ['Passwords', 'orbit://passwords'], ['Autofill (addresses and cards)', 'orbit://autofill'], ['Site permissions', 'orbit://permissions'], ['About Orbit', 'orbit://version']].forEach(function (x) {
+  [['Reading list', 'orbit://reading'], ['Notes', 'orbit://notes'], ['Music', 'orbit://music'], ['TraceGlyph', 'orbit://traceglyph'], ['Passwords', 'orbit://passwords'], ['Autofill (addresses and cards)', 'orbit://autofill'], ['Site permissions', 'orbit://permissions'], ['About Orbit', 'orbit://version']].forEach(function (x) {
     var rw = row(x[0], '', null); rw.classList.add('tap'); rw.addEventListener('click', function () { send({ cmd: 'open', url: x[1] }); }); c5.appendChild(rw);
   });
 };

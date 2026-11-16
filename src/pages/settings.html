@@ -148,6 +148,7 @@ window.render = function (d) {
     row('Block ads and trackers', 'Blocks known ad and tracker hosts and hides ad elements.', toggle(s.block_trackers, feature('block_trackers'))),
     row('Hide cookie banners', 'Hides cookie and consent banners.', toggle(s.hide_cookie_banners, feature('hide_cookie_banners'))),
     row('Remove tracking from links', 'Removes tracking parameters from links and addresses.', toggle(s.strip_tracking_params, feature('strip_tracking_params'))),
+    row('Always use HTTPS', 'Tries the secure version of every site first. If a site has none, it opens as before.', toggle(s.https_only, feature('https_only'))),
     row('Save browsing history', d.private ? 'Private windows never save history.' : 'Pages you visit are listed on the History page.', toggle(s.save_history, feature('save_history'))),
     row('Fingerprint protection', 'Makes canvas, audio, font and hardware details less unique so sites cannot recognise you by them. A few sites may look slightly different.', toggle(s.fingerprint_protection, feature('fingerprint_protection'))),
     row('Dark pages', 'Darkens websites that only have a light design. Pages that are already dark are left alone. Ctrl+Alt+D switches it quickly.', toggle(!!s.force_dark, feature('force_dark'))),

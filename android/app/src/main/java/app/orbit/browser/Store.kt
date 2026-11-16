@@ -26,6 +26,12 @@ class Store(ctx: Context) {
             "desktop" -> false
             "zoom" -> 100
             "cosmetic" -> true
+            "suggest" -> true
+            "bottombar" -> false
+            "strip", "savehist" -> true
+            "httpsonly", "clearexit" -> false
+            "homepage" -> ""
+            "hidebar" -> true
             "autoupdate" -> true
             "darkpages", "writing", "traceglyph" -> false
             else -> null
@@ -44,7 +50,7 @@ class Store(ctx: Context) {
 
     fun settingsJson(): JSONObject {
         val o = JSONObject()
-        for (k in listOf("search", "block", "restore", "desktop", "zoom", "cosmetic", "darkpages", "writing", "traceglyph", "autoupdate")) o.put(k, setting(k))
+        for (k in listOf("search", "block", "restore", "desktop", "zoom", "cosmetic", "darkpages", "writing", "traceglyph", "autoupdate", "hidebar", "strip", "httpsonly", "savehist", "clearexit", "homepage", "suggest", "bottombar")) o.put(k, setting(k))
         return o
     }
 
@@ -61,6 +67,44 @@ class Store(ctx: Context) {
 
     fun updChecked(): Long = sp.getLong("upd_t", 0L)
     fun updMark() { sp.edit().putLong("upd_t", System.currentTimeMillis()).apply() }
+
+    // ---- reading list (a saved copy is kept when the page was saved for offline) ----
+    fun readings(): JSONArray = arr("reading")
+    fun readingAdd(url: String, title: String, file: String) {
+        val a = arr("reading"); val n = JSONArray()
+        n.put(JSONObject().put("url", url).put("title", title.take(160)).put("t", System.currentTimeMillis()).put("read", false).put("file", file))
+        for (i in 0 until a.length()) if (a.getJSONObject(i).optString("url") != url) n.put(a.get(i))
+        val cut = JSONArray(); for (i in 0 until minOf(n.length(), 200)) cut.put(n.get(i))
+        put("reading", cut)
+    }
+    fun readingFile(url: String): String {
+        val a = arr("reading")
+        for (i in 0 until a.length()) if (a.getJSONObject(i).optString("url") == url) return a.getJSONObject(i).optString("file")
+        return ""
+    }
+    fun readingToggle(url: String) {
+        val a = arr("reading")
+        for (i in 0 until a.length()) { val o = a.getJSONObject(i); if (o.optString("url") == url) o.put("read", !o.optBoolean("read")) }
+        put("reading", a)
+    }
+    fun readingRemove(url: String) {
+        val a = arr("reading"); val n = JSONArray()
+        for (i in 0 until a.length()) if (a.getJSONObject(i).optString("url") != url) n.put(a.get(i))
+        put("reading", n)
+    }
+
+    // ---- sites opened as the desktop version ----
+    fun desktopSite(host: String): Boolean {
+        val a = arr("dsites")
+        for (i in 0 until a.length()) if (a.optString(i) == host) return true
+        return false
+    }
+    fun desktopSiteSet(host: String, on: Boolean) {
+        val a = arr("dsites"); val n = JSONArray()
+        for (i in 0 until a.length()) if (a.optString(i) != host) n.put(a.optString(i))
+        if (on && host.isNotEmpty()) n.put(host)
+        put("dsites", n)
+    }
 
     // ---- notes ----
     fun notes(): JSONArray = arr("notes")

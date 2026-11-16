@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reading list</title>
+<link rel="stylesheet" href="common.css">
+
+<style>#ed{min-height:55vh;margin-top:12px;resize:none;border-radius:20px;padding:16px;line-height:1.5}
+.fab{position:fixed;right:20px;bottom:24px;width:60px;height:60px;border:0;border-radius:20px;background:var(--accent);color:#fff;font-size:32px;line-height:1;box-shadow:0 4px 14px rgba(0,0,0,.28)}.fab:active{filter:brightness(.9)}</style>
+</head><body>
+<div class="wrap" id="root"></div>
+<script src="common.js"></script>
+<script>
+
+var showRead = false, D = null, armed = '';
+window.render = function (d) {
+  D = d; var r = $('root'); r.textContent = '';
+  r.appendChild(head('<path d="M6.5 3.5h11v17l-5.5-4.2-5.5 4.2z"/>', 'Reading list'));
+  var tb = el('div', 'bar'); tb.style.marginTop = '0';
+  var a = el('button', 'btn' + (showRead ? '' : ' pri'), 'Unread'), b = el('button', 'btn' + (showRead ? ' pri' : ''), 'Read');
+  a.addEventListener('click', function () { showRead = false; window.render(D); }); b.addEventListener('click', function () { showRead = true; window.render(D); });
+  tb.appendChild(a); tb.appendChild(b); r.appendChild(tb);
+  var c = el('div', 'card'); c.style.marginTop = '12px'; r.appendChild(c);
+  var list = (d.items || []).filter(function (x) { return !!x.read === showRead; });
+  if (!list.length) c.appendChild(el('div', 'empty', showRead ? 'Nothing marked as read.' : 'Nothing saved yet. Use the menu on a page and choose Save to reading list, or Save for offline reading.'));
+  list.forEach(function (x) {
+    var row = el('div', 'row tap'); var rt = el('div', 'rt');
+    var bt = el('b', '', x.title || host(x.url)); if (x.read) bt.style.textDecoration = 'line-through';
+    rt.appendChild(bt); rt.appendChild(el('span', '', host(x.url) + (x.file ? '  ·  Saved offline' : '') + '  ·  ' + when(x.t)));
+    row.appendChild(rt);
+    row.addEventListener('click', function () { send({ cmd: 'reading_open', url: x.url }); });
+    var m = el('button', 'btn', x.read ? 'Unread' : 'Done'); m.style.minHeight = '34px'; m.addEventListener('click', function (e) { e.stopPropagation(); send({ cmd: 'reading_toggle', url: x.url }); }); row.appendChild(m);
+    row.appendChild(xBtn('Remove', function () { if (armed === x.url) { armed = ''; send({ cmd: 'reading_del', url: x.url }); } else { armed = x.url; send({ cmd: 'toast', text: 'Tap the X again to remove' }); setTimeout(function () { armed = ''; }, 3000); } }));
+    c.appendChild(row);
+  });
+};
+
+</script>
+</body></html>

@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reading list</title>
+<style>/*__COMMON_CSS__*/
+/*__SKIN_PAGE_CSS__*/
+.row.done b{text-decoration:line-through;color:var(--ink-faint)}
+.row .rt{min-width:0;flex:1}.row .rt b,.row .rt span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .rt span{font-size:12px;color:var(--ink-faint)}
+.row .acts{display:flex;gap:6px;flex:none}
+.row .acts button{height:28px;padding:0 12px;border:1px solid var(--tab-line);border-radius:14px;background:none;color:var(--ink-soft);font-size:12px;cursor:pointer}
+.row .acts button:hover{border-color:var(--accent);color:var(--accent)}
+.tabs{display:flex;gap:6px;margin:0 0 10px}
+.tabs button{padding:7px 18px;border:1px solid var(--tab-line);border-radius:18px;background:var(--paper);color:var(--ink-soft);font-weight:600;cursor:pointer}
+.tabs button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h12v17l-6-4.5-6 4.5z"/></svg>
+    <h1>Reading list</h1>
+  </div>
+  <div class="tabs"><button id="tUnread" class="on">Unread</button><button id="tRead">Read</button></div>
+  <div class="card list" id="items"></div>
+  <p class="note">Right-click a page or a link and choose Save to reading list. The list stays on this computer.</p>
+</div>
+<script>/*__COMMON_JS__*/</script>
+<script>
+var items = [], showRead = false;
+function save() { send({ cmd: 'kv_set', text: 'reading', value: JSON.stringify(items.slice(0, 300)) }); }
+function host(u) { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return u; } }
+function ago(t) { var s = Math.max(0, Math.round(Date.now() / 1000 - t)); if (s < 3600) return Math.max(1, Math.round(s / 60)) + ' min ago'; if (s < 86400) return Math.round(s / 3600) + ' h ago'; return Math.round(s / 86400) + ' d ago'; }
+function draw() {
+  var box = $('items'); box.textContent = '';
+  var shown = items.filter(function (x) { return !!x.read === showRead; });
+  if (!shown.length) box.appendChild(el('div', 'empty', showRead ? 'Nothing marked as read.' : 'Your reading list is empty.'));
+  shown.forEach(function (x) {
+    var r = el('div', 'row' + (x.read ? ' done' : '')), rt = el('div', 'rt');
+    rt.appendChild(el('b', '', x.title || host(x.url))); rt.appendChild(el('span', '', host(x.url) + '  \u00b7  ' + ago(x.t)));
+    r.appendChild(rt);
+    var a = el('div', 'acts');
+    var m = el('button', '', x.read ? 'Unread' : 'Done'); m.addEventListener('click', function (e) { e.stopPropagation(); x.read = !x.read; save(); draw(); });
+    var d = el('button', '', 'Remove'); d.addEventListener('click', function (e) { e.stopPropagation(); items = items.filter(function (y) { return y !== x; }); save(); draw(); });
+    a.appendChild(m); a.appendChild(d); r.appendChild(a);
+    r.addEventListener('click', function () { send({ cmd: 'go', text: x.url }); });
+    box.appendChild(r);
+  });
+}
+window.render = function (d) {
+  try { items = JSON.parse((d.kv && d.kv.reading) || '[]'); } catch (e) { items = []; }
+  if (!Array.isArray(items)) items = [];
+  draw();
+};
+$('tUnread').addEventListener('click', function () { showRead = false; $('tUnread').classList.add('on'); $('tRead').classList.remove('on'); draw(); });
+$('tRead').addEventListener('click', function () { showRead = true; $('tRead').classList.add('on'); $('tUnread').classList.remove('on'); draw(); });
+</script>
+</body>
+</html>

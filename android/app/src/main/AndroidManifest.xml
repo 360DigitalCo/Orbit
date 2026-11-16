@@ -29,6 +29,8 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- Long-press the app icon for New tab and New private tab. -->
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
             <!-- Lets Orbit be chosen as the browser that opens links. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
@@ -45,6 +47,12 @@
                 <data android:scheme="https" />
                 <data android:mimeType="text/html" />
                 <data android:mimeType="application/xhtml+xml" />
+            </intent-filter>
+            <!-- Share a link or some text to Orbit from any app. -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
             </intent-filter>
         </activity>
     </application>
