@@ -63,6 +63,17 @@ class Store(ctx: Context) {
     // ---- 360 account (sign-in tokens, kept only on this phone) ----
     fun account(): JSONObject? = try { JSONObject(sp.getString("acct", "") ?: "") } catch (e: Exception) { null }
     fun accountSave(o: JSONObject) { put("acct", o) }
+    /** A random id for this install, so a page sent from here is not offered back to it. */
+    fun deviceId(): String {
+        var d = sp.getString("devid", "") ?: ""
+        if (d.isEmpty()) {
+            d = "a" + java.util.UUID.randomUUID().toString().replace("-", "").take(16)
+            sp.edit().putString("devid", d).putLong("devseen", System.currentTimeMillis() / 1000).apply()
+        }
+        return d
+    }
+    fun devSeen(): Long = sp.getLong("devseen", 0)
+    fun devSeenSet(v: Long) { sp.edit().putLong("devseen", v).apply() }
     fun accountClear() { sp.edit().remove("acct").apply() }
 
     fun updChecked(): Long = sp.getLong("upd_t", 0L)

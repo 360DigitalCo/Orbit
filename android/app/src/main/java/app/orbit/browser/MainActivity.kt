@@ -94,6 +94,8 @@ class MainActivity : Activity() {
     private var token = ""
     private var injectJs = ""
     private var qrJs = ""
+    private var trJs = ""
+    private val translated = HashSet<Tab>()
 
     private var fileCb: ValueCallback<Array<Uri>>? = null
     private var customView: View? = null
@@ -116,6 +118,7 @@ class MainActivity : Activity() {
         blocked = readLines("blocklist.txt").map { it.trim().lowercase() }.filter { it.isNotEmpty() && !it.startsWith("#") }.toSet()
         injectJs = try { assets.open("inject.js").bufferedReader().readText().replace("%TOKEN%", token) } catch (e: Exception) { "" }
         qrJs = try { assets.open("qr.js").bufferedReader().readText() } catch (e: Exception) { "" }
+        trJs = try { assets.open("translate.js").bufferedReader().readText() } catch (e: Exception) { "" }
         window.statusBarColor = p.paper
         window.navigationBarColor = p.paper
         if (!p.dark) window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
@@ -151,8 +154,19 @@ class MainActivity : Activity() {
         incoming(i)?.let { newTab(it) }
     }
 
+    private val devPoll = object : Runnable {
+        override fun run() { checkDevices(); main.postDelayed(this, 40000) }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        main.removeCallbacks(devPoll)
+        main.postDelayed(devPoll, 3000)
+    }
+
     override fun onPause() {
         super.onPause()
+        main.removeCallbacks(devPoll)
         saveSession()
         CookieManager.getInstance().flush()
     }
@@ -429,7 +443,7 @@ class MainActivity : Activity() {
             "Passwords" to { openInternalTab("orbit://passwords") }, "Autofill" to { openInternalTab("orbit://autofill") },
             "Reading list" to { openInternalTab("orbit://reading") }, "Notes" to { openInternalTab("orbit://notes") },
             "Music" to { openInternalTab("orbit://music") }, "New private tab" to { newTab(home, true) },
-            "Reader mode" to { readerMode() }, "Find in page" to { openFind() }, "Print page" to { printPage() }, "QR code for this page" to { curTab()?.let { if (it.hasWeb && !it.internal) showQr(it.url) } },
+            "Reader mode" to { readerMode() }, "Translate page" to { pickLanguage { translatePage(it) } }, "Send to your devices" to { sendToDevices() }, "Find in page" to { openFind() }, "Print page" to { printPage() }, "QR code for this page" to { curTab()?.let { if (it.hasWeb && !it.internal) showQr(it.url) } },
             "Developer tools" to { devTools() }, "Split view" to { if (split == null) openSplit(home) else closeSplit() },
             "Reload page" to { curTab()?.let { if (it.hasWeb) it.web.reload() } }, "Clear browsing data" to { openInternalTab("orbit://settings") }
         )
@@ -1361,6 +1375,9 @@ class MainActivity : Activity() {
             rows.add(Row("Save to reading list", icon = "book") { saveToReading(false) })
             rows.add(Row("Save for offline reading", icon = "dl") { saveToReading(true) })
             rows.add(Row("QR code for this page", sub = "Scan it with another phone", icon = "share") { showQr(t.url) })
+            rows.add(Row(if (translated.contains(t)) "Translate again" else "Translate page", sub = "With 360's AI Translator", icon = "reader") { pickLanguage { translatePage(it) } })
+            if (translated.contains(t)) rows.add(Row("Show original", icon = "reader") { t.web.reload(); translated.remove(t) })
+            rows.add(Row("Send to your devices", sub = "Opens on your other Orbit apps", icon = "share") { sendToDevices() })
             rows.add(Row("Find in page", icon = "find") { openFind() })
             rows.add(Row("Reader mode", icon = "reader") { readerMode() })
             rows.add(Row(if (speaking) "Stop listening" else "Listen to page", icon = "reader") { listenToggle() })
@@ -1387,6 +1404,79 @@ class MainActivity : Activity() {
         val t = curTab() ?: return
         if (!t.hasWeb || t.internal || qrJs.isEmpty() || !url.startsWith("http")) { toast("Open a web page first"); return }
         t.web.evaluateJavascript(qrJs + ";window.__orbitQr(" + org.json.JSONObject.quote(url) + ");", null)
+    }
+
+    // ------------------------------------------------------------------ translate and send to devices
+
+    private val languages = listOf("English", "Spanish", "French", "German", "Italian", "Portuguese", "Dutch", "Russian", "Polish", "Ukrainian", "Turkish", "Greek",
+        "Arabic", "Hebrew", "Hindi", "Chinese (Simplified)", "Chinese (Traditional)", "Japanese", "Korean", "Vietnamese", "Thai", "Indonesian", "Swedish")
+
+    private fun myLanguage(): String {
+        val saved = store.settingStr("translateTo")
+        if (saved in languages) return saved
+        val n = java.util.Locale.getDefault().getDisplayLanguage(java.util.Locale.ENGLISH)
+        return if (n in languages) n else "English"
+    }
+
+    private fun pickLanguage(then: (String) -> Unit) {
+        val cur = myLanguage()
+        val rows = languages.map { l -> Row(l, value = if (l == cur) "Current" else "", icon = "reader") { store.setSetting("translateTo", l); then(l) } }
+        Dlg.sheet(this, "Translate to", rows)
+    }
+
+    private fun translatePage(lang: String) {
+        val t = curTab() ?: return
+        if (!t.hasWeb || t.internal || trJs.isEmpty()) { toast("Open a web page first"); return }
+        val web = t.web
+        toast("Translating to $lang…")
+        web.evaluateJavascript("$trJs;window.__orbitTr.begin();") { r ->
+            val chunks = try { org.json.JSONArray(org.json.JSONTokener(r).nextValue() as String) } catch (e: Exception) { null }
+            if (chunks == null || chunks.length() == 0) { toast("There is no text to translate"); return@evaluateJavascript }
+            translated.add(t)
+            val next = java.util.concurrent.atomic.AtomicInteger(0)
+            val placed = java.util.concurrent.atomic.AtomicInteger(0)
+            val failed = java.util.concurrent.atomic.AtomicReference<String?>(null)
+            val workers = 3
+            val left = java.util.concurrent.atomic.AtomicInteger(workers)
+            repeat(workers) {
+                Thread {
+                    while (true) {
+                        val i = next.getAndIncrement()
+                        if (i >= chunks.length()) break
+                        val c = chunks.getJSONObject(i)
+                        try {
+                            val out = Sync.translateNow(c.getString("t"), lang)
+                            placed.incrementAndGet()
+                            main.post { web.evaluateJavascript("window.__orbitTr&&window.__orbitTr.done(${c.getInt("s")},${c.getInt("n")},${org.json.JSONObject.quote(out)});", null) }
+                        } catch (e: Exception) { failed.compareAndSet(null, e.message) }
+                    }
+                    if (left.decrementAndGet() == 0) main.post {
+                        toast(if (placed.get() > 0) "Translated to $lang" else "Could not translate: ${failed.get() ?: "nothing came back"}")
+                    }
+                }.start()
+            }
+        }
+    }
+
+    private fun sendToDevices() {
+        val t = curTab() ?: return
+        if (!t.hasWeb || t.internal || !t.url.startsWith("http")) { toast("Open a web page first"); return }
+        if (store.account() == null) { toast("Sign in to your 360 account in Settings first"); return }
+        Sync.sendTab(store, t.url, t.title.ifEmpty { t.url }) { toast(it) }
+    }
+
+    private fun checkDevices() {
+        if (store.account() == null || isFinishing) return
+        Sync.newTabs(store) { list -> offerSent(list, 0) }
+    }
+
+    private fun offerSent(list: List<Array<String>>, i: Int) {
+        if (i >= list.size || i >= 3 || isFinishing) return
+        val (u, title, from) = list[i]
+        Dlg.confirm(this, "Page from ${from.ifEmpty { "another device" }}", title.ifEmpty { u }, "Open", "Not now") { ok ->
+            if (ok) newTab(u)
+            offerSent(list, i + 1)
+        }
     }
 
     private fun openInternalTab(url: String) {

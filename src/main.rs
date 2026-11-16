@@ -24,6 +24,7 @@ mod cards;
 mod gamesrv;
 mod hooks;
 mod import;
+mod net;
 mod single;
 mod sites;
 mod store;
@@ -1313,6 +1314,14 @@ enum UserEvent {
     Trace(u32, String),
     /// A page or link to keep in the reading list, as JSON with url and title.
     Later(String),
+    /// A page asking for a translation: tab id, JSON with the call id, text, from and to.
+    Tr(u32, String),
+    /// Script to run in a tab (a translation result or a notice): tab id, script.
+    TrDone(u32, String),
+    /// Send a page to the person's other devices: tab id (0 for the current tab), JSON with url and title.
+    SendTab(u32, String),
+    /// Pages other devices sent: url, title, device name.
+    DeviceTabs(Vec<(String, String, String)>),
     /// A web page ran Orbit's script, so it loaded.
     Alive(u32),
     /// What a tab reports about its audio or video (JSON).
@@ -1619,6 +1628,10 @@ impl App {
                     let _ = p_key.send_event(UserEvent::Later(json.to_string()));
                 } else if let Some(json) = body.strip_prefix("tg:") {
                     let _ = p_key.send_event(UserEvent::Trace(id, json.to_string()));
+                } else if let Some(json) = body.strip_prefix("tr:") {
+                    let _ = p_key.send_event(UserEvent::Tr(id, json.to_string()));
+                } else if let Some(json) = body.strip_prefix("sendtab:") {
+                    let _ = p_key.send_event(UserEvent::SendTab(id, json.to_string()));
                 } else {
                     let _ = p_key.send_event(UserEvent::TabKey(id, body.clone()));
                 }
@@ -3405,6 +3418,14 @@ impl App {
                     serde_json::Value::Array(list)
                 ));
             }
+            "translate_bar" => {
+                if let Some(v) = self.tabs.get(self.active).and_then(|t| t.view.as_ref()) {
+                    let _ = v.evaluate_script("window.__orbitTrBar&&window.__orbitTrBar();");
+                }
+            }
+            "send_tab" => {
+                let _ = self.proxy.send_event(UserEvent::SendTab(0, "{}".to_string()));
+            }
             "fs_list" => {
                 let v = fs_list(&m.text);
                 self.ui_script(&format!("window.orbit&&window.orbit.fsList({v});"));
@@ -4161,6 +4182,69 @@ impl ApplicationHandler<UserEvent> for App {
                 self.store.kv_set("reading", &serde_json::Value::Array(list).to_string());
                 self.push_pages();
             }
+            UserEvent::Tr(id, json) => {
+                if json.len() > 20_000 {
+                    return;
+                }
+                let Ok(m) = serde_json::from_str::<serde_json::Value>(&json) else {
+                    return;
+                };
+                let call = m["id"].as_u64().unwrap_or(0);
+                let text = m["text"].as_str().unwrap_or("").to_string();
+                let from = m["from"].as_str().unwrap_or("").to_string();
+                let to = m["to"].as_str().unwrap_or("").to_string();
+                if text.is_empty() || to.is_empty() || text.len() > 12_000 {
+                    return;
+                }
+                let p = self.proxy.clone();
+                std::thread::spawn(move || {
+                    let r = match net::translate(&text, &from, &to) {
+                        Ok(t) => serde_json::json!({ "translated": t }),
+                        Err(e) => serde_json::json!({ "error": e }),
+                    };
+                    let _ = p.send_event(UserEvent::TrDone(
+                        id,
+                        format!("window.__orbitTrDone&&window.__orbitTrDone({call},{r});"),
+                    ));
+                });
+            }
+            UserEvent::TrDone(id, js) => {
+                if let Some(idx) = self.tab_index(id) {
+                    if let Some(v) = &self.tabs[idx].view {
+                        let _ = v.evaluate_script(&js);
+                    }
+                }
+            }
+            UserEvent::SendTab(id, json) => {
+                let id = if id == 0 { self.tabs.get(self.active).map(|t| t.id).unwrap_or(0) } else { id };
+                let (mut url, mut title) = (String::new(), String::new());
+                if let Ok(m) = serde_json::from_str::<serde_json::Value>(&json) {
+                    url = m["url"].as_str().unwrap_or("").to_string();
+                    title = m["title"].as_str().unwrap_or("").to_string();
+                }
+                if url.is_empty() {
+                    if let Some(idx) = self.tab_index(id) {
+                        url = self.tabs[idx].url.clone();
+                        title = self.tabs[idx].title.clone();
+                    }
+                }
+                let p = self.proxy.clone();
+                std::thread::spawn(move || {
+                    let msg = match net::send_tab(&url, &title) {
+                        Ok(()) => "Sent to your other devices".to_string(),
+                        Err(e) => format!("Could not send: {e}"),
+                    };
+                    let _ = p.send_event(UserEvent::TrDone(
+                        id,
+                        format!("window.__orbitTr&&window.__orbitTr.toast({});", serde_json::json!(msg)),
+                    ));
+                });
+            }
+            UserEvent::DeviceTabs(list) => {
+                for (url, _title, _from) in list.into_iter().take(5) {
+                    self.open_tab(&url, false);
+                }
+            }
             UserEvent::Trace(id, json) => {
                 if !self.traceglyph_on() || json.len() > 200_000 {
                     return;
@@ -4374,6 +4458,22 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let p = proxy.clone();
         single::listen(move |u| {
             let _ = p.send_event(UserEvent::Remote(u));
+        });
+    }
+
+    // Pages other devices sent arrive here: check the 360 account's inbox every 40 seconds.
+    if !private && !store::is_guest() {
+        let p = proxy.clone();
+        std::thread::spawn(move || loop {
+            std::thread::sleep(std::time::Duration::from_secs(40));
+            if store::account_load().is_empty() {
+                continue;
+            }
+            if let Ok(list) = net::new_tabs() {
+                if !list.is_empty() {
+                    let _ = p.send_event(UserEvent::DeviceTabs(list));
+                }
+            }
         });
     }
 

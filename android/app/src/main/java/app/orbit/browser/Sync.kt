@@ -39,7 +39,7 @@ object Sync {
             if (code !in 200..299) {
                 val o = j as? JSONObject
                 if (o?.optString("code") == "PGRST106") throw Fail("The 360 database does not expose its tables to apps yet. Try again once that is switched on.")
-                val m = o?.optString("msg").orEmpty().ifEmpty { o?.optString("error_description").orEmpty() }.ifEmpty { o?.optString("message").orEmpty() }.ifEmpty { "Error $code" }
+                val m = o?.optString("msg").orEmpty().ifEmpty { o?.optString("error_description").orEmpty() }.ifEmpty { o?.optString("message").orEmpty() }.ifEmpty { o?.optString("error").orEmpty() }.ifEmpty { "Error $code" }
                 throw Fail(m)
             }
             return j
@@ -79,6 +79,70 @@ object Sync {
     }, done)
 
     fun sync(store: Store, done: (String) -> Unit) = run({ pushPull(store) }, done)
+
+    /** Translates with 360's AI Translator. Blocks, so call it off the main thread. */
+    fun translateNow(text: String, to: String): String {
+        val j = call("POST", "/functions/v1/dynamic-endpoint", JSONObject().put("text", text).put("from", "").put("to", to).toString(), null) as? JSONObject
+        val t = j?.optString("translated").orEmpty()
+        if (t.isEmpty()) throw Fail(j?.optString("error").orEmpty().ifEmpty { "No translation came back" })
+        return t
+    }
+
+    private fun iso(sec: Long): String =
+        java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", java.util.Locale.US).apply { timeZone = java.util.TimeZone.getTimeZone("UTC") }.format(java.util.Date(sec * 1000))
+
+    private fun inboxOf(tk: String, uid: String): Pair<Boolean, JSONObject> {
+        val rows = (call("GET", "/rest/v1/user_settings?select=settings&user_id=eq.$uid", null, tk) as? JSONArray) ?: JSONArray()
+        val had = rows.length() > 0
+        return Pair(had, if (had) rows.getJSONObject(0).optJSONObject("settings") ?: JSONObject() else JSONObject())
+    }
+
+    /** Puts a page in the inbox every other signed-in Orbit device checks (one day, ten items). */
+    fun sendTab(store: Store, url: String, title: String, done: (String) -> Unit) = run({
+        if (!(url.startsWith("http://") || url.startsWith("https://")) || url.length > 1500) throw Fail("Only web pages can be sent.")
+        val a = fresh(store)
+        val uid = a.getString("uid")
+        val tk = a.getString("access")
+        val (had, settings) = inboxOf(tk, uid)
+        val old = settings.optJSONArray("orbit_inbox") ?: JSONArray()
+        val now = System.currentTimeMillis() / 1000
+        val all = ArrayList<JSONObject>()
+        for (i in 0 until old.length()) { val x = old.optJSONObject(i) ?: continue; if (x.optLong("a") + 86400 > now && x.optString("u") != url) all.add(x) }
+        all.add(JSONObject().put("u", url).put("t", title.take(100)).put("f", store.deviceId()).put("n", android.os.Build.MODEL.take(40)).put("a", now))
+        val keep = JSONArray()
+        for (x in all.takeLast(10)) keep.put(x)
+        settings.put("orbit_inbox", keep)
+        val extra = mapOf("Prefer" to "return=minimal")
+        if (had) call("PATCH", "/rest/v1/user_settings?user_id=eq.$uid", JSONObject().put("settings", settings).put("updated_at", iso(now)).toString(), tk, extra)
+        else call("POST", "/rest/v1/user_settings", JSONObject().put("user_id", uid).put("settings", settings).toString(), tk, extra)
+        "Sent to your other devices"
+    }, done)
+
+    /** Pages other devices sent since this phone last looked: arrays of address, title, device name. */
+    fun newTabs(store: Store, done: (List<Array<String>>) -> Unit) {
+        Thread {
+            val out = ArrayList<Array<String>>()
+            try {
+                val id = store.deviceId()
+                val seen = store.devSeen()
+                val a = fresh(store)
+                val (_, settings) = inboxOf(a.getString("access"), a.getString("uid"))
+                val box = settings.optJSONArray("orbit_inbox") ?: JSONArray()
+                var newest = seen
+                for (i in 0 until box.length()) {
+                    val x = box.optJSONObject(i) ?: continue
+                    val t = x.optLong("a")
+                    if (t <= seen) continue
+                    newest = maxOf(newest, t)
+                    val u = x.optString("u")
+                    if (x.optString("f") == id || !(u.startsWith("http://") || u.startsWith("https://"))) continue
+                    out.add(arrayOf(u, x.optString("t").take(100), x.optString("n").take(40)))
+                }
+                if (newest != seen) store.devSeenSet(newest)
+            } catch (e: Exception) { }
+            main.post { done(out) }
+        }.start()
+    }
 
     private fun pushPull(store: Store): String {
         val a = fresh(store)

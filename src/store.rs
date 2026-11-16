@@ -168,6 +168,14 @@ fn account_path() -> Option<PathBuf> {
     profile_dir().map(|d| d.join("account.json"))
 }
 
+/// A small file kept next to the profile's other data (none for guests).
+pub fn data_file(name: &str) -> Option<PathBuf> {
+    if is_guest() {
+        return None;
+    }
+    profile_dir().map(|d| d.join(name))
+}
+
 /// The saved 360 sign-in (a small JSON text), or empty when signed out.
 pub fn account_load() -> String {
     account_path()
