@@ -1,0 +1,7 @@
+# Link the Microsoft C runtime into orbit.exe, so it starts on a clean Windows install
+# without the "VCRUNTIME140.dll was not found" error (the Visual C++ redistributable).
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]
+
+[target.aarch64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]
