@@ -9,8 +9,8 @@
 html{overflow:hidden}body{overflow:hidden;overflow:clip}
 .shell{display:grid;grid-template-columns:240px 1fr;height:100vh}
 .side{padding:24px 12px;border-right:1px solid var(--tab-line);background:var(--strip);overflow:auto}
-.side h1{margin:0 12px 16px;font-size:20px}
-.side a{display:block;padding:9px 14px;margin-bottom:2px;border-radius:0 20px 20px 0;color:var(--ink);text-decoration:none;cursor:pointer}
+.side h1{margin:0 16px 16px;font-size:22px}
+.side a{display:block;padding:10px 16px;margin-bottom:2px;border-radius:20px;color:var(--ink);text-decoration:none;cursor:pointer}
 .side a:hover{background:var(--hover)}
 .side a.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
 .main{overflow:auto;padding:30px 36px 80px;scroll-behavior:smooth}
@@ -64,9 +64,11 @@ SECTIONS.forEach(function (s) {
 function mark() {
   var cur = SECTIONS[0][0];
   SECTIONS.forEach(function (s) { if ($(s[0]).getBoundingClientRect().top < 120) cur = s[0]; });
+  if (mainEl.scrollTop + mainEl.clientHeight >= mainEl.scrollHeight - 4) cur = SECTIONS[SECTIONS.length - 1][0];
   Array.prototype.forEach.call(navEl.querySelectorAll('a'), function (a) { a.classList.toggle('on', a.dataset.id === cur); });
 }
 mainEl.addEventListener('scroll', mark);
+mark();
 
 function toggle(on, fn) {
   var b = el('button', 'sw'); b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', on ? 'true' : 'false');

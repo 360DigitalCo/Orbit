@@ -2606,8 +2606,11 @@ impl App {
         d["internal"] = serde_json::json!(is_internal(&a.url) || a.error.is_some());
         let aid = a.id;
         let Some(v) = a.view.as_ref() else { return };
+        let keep = d.get("nofocus").and_then(|x| x.as_bool()).unwrap_or(false);
         let _ = v.evaluate_script(&format!("({})({d});", MIRROR_JS.replace("__MK__", &js_string(hooks::msg_key()))));
-        let _ = v.focus();
+        if !keep {
+            let _ = v.focus();
+        }
         self.mirror_tab = Some(aid);
     }
 

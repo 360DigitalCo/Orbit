@@ -101,6 +101,8 @@
   /* address bar suggestions */
   #sug { display: none; position: fixed; z-index: 22; padding: 6px; border: 1px solid var(--tab-line); border-radius: 16px; background: var(--paper); box-shadow: var(--shadow); max-height: calc(100vh - 110px); overflow: auto; }
   #sug.open { display: block; }
+  /* While a popup is drawn inside the page, the toolbar's own copy stays laid out but invisible, so a clipped ghost never shows. */
+  body.mp #dropdown, body.mp #ctx, body.mp #pop, body.mp #pal, body.mp #confirmModal, body.mp #renameModal, body.mp #dlgModal, body.mp #pickModal, body.mp #sug { opacity: 0 !important; pointer-events: none !important; }
   #sug .sg { display: flex; align-items: center; gap: 12px; min-height: 38px; padding: 6px 12px; border-radius: 10px; cursor: pointer; }
   #sug .sg:hover, #sug .sg.on { background: var(--hover); }
   #sug .sg.on { background: var(--accent-soft); }
@@ -1127,7 +1129,9 @@
     // Popups are drawn inside the page being viewed when they can be, so the page stays visible.
     // A page waiting on alert()/confirm()/prompt() is frozen and cannot draw anything, so those
     // dialogs still take over the window.
+    if (!on) document.body.classList.remove('mp');
     if (on) usedMirror = canMirror && !mirrorBroken && !dlgModal.classList.contains('open');
+    if (on) document.body.classList.toggle('mp', !!usedMirror);
     if (usedMirror) { if (on) mirrorStart(); else mirrorStop(); if (!on) usedMirror = false; return; }
     send({ cmd: 'overlay', open: on });
   }
@@ -1164,7 +1168,7 @@
     });
     var ds = document.documentElement.dataset, attrs = {};
     Object.keys(ds).forEach(function (n) { attrs[n.replace(/[A-Z]/g, function (m) { return '-' + m.toLowerCase(); })] = ds[n]; });
-    var payload = { parts: parts, attrs: attrs, bodyClass: document.body.className };
+    var payload = { parts: parts, attrs: attrs, bodyClass: document.body.className.replace(/(^|\s)mp(?=\s|$)/g, ''), nofocus: document.activeElement === addr };
     if (!cssSent) { payload.css = shadowCss(); cssSent = true; }
     send({ cmd: 'mirror_show', text: JSON.stringify(payload) });
   }
