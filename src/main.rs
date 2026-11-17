@@ -1741,7 +1741,7 @@ impl App {
             .with_background_color(page_bg(window))
             .with_html(error_html(url, kind))
             .with_navigation_handler(|u| {
-                u.starts_with("about:") || u.starts_with("data:") || is_wry_url(u)
+                u.starts_with("about:") || u.starts_with("data:") || is_wry_url(&u)
             })
             .with_new_window_req_handler(move |u, _| {
                 let _ = p_window.send_event(UserEvent::NewTab(u));
@@ -1766,7 +1766,7 @@ impl App {
             .with_html(page_html(url))
             .with_initialization_script(PICKERS_JS)
             .with_navigation_handler(|u| {
-                u.starts_with("about:") || u.starts_with("data:") || is_wry_url(u)
+                u.starts_with("about:") || u.starts_with("data:") || is_wry_url(&u)
             })
             .with_new_window_req_handler(move |u, _| {
                 let _ = p_window.send_event(UserEvent::NewTab(u));
