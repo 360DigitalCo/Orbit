@@ -34,9 +34,17 @@ pub fn asset_name() -> String {
 /// A download address Orbit accepts for an update: this repository's release files only.
 pub fn allowed(url: &str) -> bool {
     let r = repo();
+    let lower = url.to_ascii_lowercase();
     !r.is_empty()
         && url.starts_with(&format!("https://github.com/{r}/releases/download/"))
         && url.ends_with(&asset_name())
+        // No dot segments, encoded tricks, query, fragment or whitespace that could walk out of the
+        // release path to somebody else's repository.
+        && !lower.contains("..")
+        && !lower.contains("%2e")
+        && !lower.contains("%2f")
+        && !lower.contains('\\')
+        && !url.contains(['?', '#', '@', ' '])
 }
 
 /// The program file's path, taken before any swap (after one, the running copy is renamed).
@@ -87,6 +95,17 @@ pub fn install(zip_path: &str) -> Result<(), String> {
     // A real program file is far larger than this; refuse anything that is obviously wrong.
     if bytes.len() < 1_000_000 {
         return Err("The program file in the download looks incomplete.".into());
+    }
+    // It must at least be a program for this system, not some other kind of file.
+    let magic_ok = if cfg!(windows) {
+        bytes.starts_with(b"MZ")
+    } else if cfg!(target_os = "macos") {
+        bytes.starts_with(&[0xcf, 0xfa, 0xed, 0xfe]) || bytes.starts_with(&[0xca, 0xfe, 0xba, 0xbe])
+    } else {
+        bytes.starts_with(&[0x7f, b'E', b'L', b'F'])
+    };
+    if !magic_ok {
+        return Err("The program file in the download is not a program for this computer.".into());
     }
     let mut new_name = exe.as_os_str().to_owned();
     new_name.push(".new");

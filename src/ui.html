@@ -1363,7 +1363,7 @@
       var m; try { m = JSON.parse(raw); } catch (e) { return; }
       if (m.t === 'outside') { closeMenusOnly(); return; }
       if (m.t === 'fail') { mirrorBroken = true; if (overlay) { mirrorObs && mirrorObs.disconnect(); send({ cmd: 'mirror_hide' }); send({ cmd: 'overlay', open: true }); } return; }
-      var el = m.mid ? document.querySelector('[data-mid="' + m.mid + '"]') : null;
+      var el = (typeof m.mid === 'string' && /^[A-Za-z0-9_-]{1,24}$/.test(m.mid)) ? document.querySelector('[data-mid="' + m.mid + '"]') : null;
       if (m.t === 'click' && el) el.click();
       else if (m.t === 'input' && el) { el.value = m.v; el.dispatchEvent(new Event('input', { bubbles: true })); }
       else if (m.t === 'key') {

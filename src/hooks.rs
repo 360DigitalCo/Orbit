@@ -43,6 +43,7 @@ pub struct Dialog {
 
 static NEXT: AtomicU64 = AtomicU64::new(1);
 static TOKEN: OnceLock<String> = OnceLock::new();
+static MSGKEY: OnceLock<String> = OnceLock::new();
 static FILES: OnceLock<Mutex<HashMap<u64, PathBuf>>> = OnceLock::new();
 
 thread_local! {
@@ -53,6 +54,23 @@ thread_local! {
     static ADDR_GRANT: RefCell<Option<(String, std::time::Instant)>> = const { RefCell::new(None) };
     /// The same, for a saved payment card.
     static CARD_GRANT: RefCell<Option<(String, std::time::Instant)>> = const { RefCell::new(None) };
+}
+
+/// A second secret that never appears in any web address (unlike `token`, which does, so a page
+/// can read it from its own network log). Messages from a page that cause an action carry this.
+pub fn msg_key() -> &'static str {
+    MSGKEY.get_or_init(|| {
+        let a = RandomState::new().build_hasher().finish();
+        let mut h = RandomState::new().build_hasher();
+        h.write_u64(a);
+        h.write_u128(
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_nanos())
+                .unwrap_or(0),
+        );
+        format!("{:016x}{:016x}", a, h.finish())
+    })
 }
 
 /// A secret only Orbit's own injected script knows, so a page cannot ask for picked files.

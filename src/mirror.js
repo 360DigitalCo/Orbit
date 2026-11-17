@@ -4,6 +4,7 @@ function (d) {
   // lives in a closed shadow root; clicks and keys in it are sent back to Orbit's toolbar,
   // which runs the real popup.
   try {
+    var MK = __MK__;
     var G = (window.__om = window.__om || {});
     var oldHost = document.getElementById('__orbit_mirror');
     if (!d) {
@@ -15,7 +16,7 @@ function (d) {
     var post = function (o) {
       try {
         var s = JSON.stringify(o);
-        window.ipc.postMessage(d.internal ? JSON.stringify({ cmd: 'mirror_ev', text: s }) : 'mirror:' + s);
+        window.ipc.postMessage(d.internal ? JSON.stringify({ cmd: 'mirror_ev', text: s }) : 'mirror:' + MK + '\n' + s);
       } catch (e) {}
     };
     var first = !oldHost;
@@ -80,6 +81,6 @@ function (d) {
       if (inp) inp.focus();
     }
   } catch (e) {
-    try { window.ipc.postMessage(d && d.internal ? JSON.stringify({ cmd: 'mirror_ev', text: '{"t":"fail"}' }) : 'mirror:{"t":"fail"}'); } catch (x) {}
+    try { window.ipc.postMessage(d && d.internal ? JSON.stringify({ cmd: 'mirror_ev', text: '{"t":"fail"}' }) : 'mirror:' + MK + '\n{"t":"fail"}'); } catch (x) {}
   }
 }

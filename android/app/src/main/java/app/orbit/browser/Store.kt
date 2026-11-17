@@ -27,6 +27,9 @@ class Store(ctx: Context) {
             "zoom" -> 100
             "cosmetic" -> true
             "suggest" -> true
+            "translateprompt" -> true
+            "toolbtn" -> "voice"
+            "lockprivate" -> false
             "bottombar" -> false
             "strip", "savehist" -> true
             "httpsonly", "clearexit" -> false
@@ -50,7 +53,7 @@ class Store(ctx: Context) {
 
     fun settingsJson(): JSONObject {
         val o = JSONObject()
-        for (k in listOf("search", "block", "restore", "desktop", "zoom", "cosmetic", "darkpages", "writing", "traceglyph", "autoupdate", "hidebar", "strip", "httpsonly", "savehist", "clearexit", "homepage", "suggest", "bottombar")) o.put(k, setting(k))
+        for (k in listOf("search", "block", "restore", "desktop", "zoom", "cosmetic", "darkpages", "writing", "traceglyph", "autoupdate", "hidebar", "strip", "httpsonly", "savehist", "clearexit", "homepage", "suggest", "bottombar", "translateprompt", "toolbtn", "lockprivate")) o.put(k, setting(k))
         return o
     }
 

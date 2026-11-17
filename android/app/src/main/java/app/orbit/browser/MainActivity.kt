@@ -96,6 +96,12 @@ class MainActivity : Activity() {
     private var qrJs = ""
     private var trJs = ""
     private val translated = HashSet<Tab>()
+    private val offeredLang = HashSet<String>()
+    private var offerView: View? = null
+    private var lockView: View? = null
+    private var awayAt = 0L
+    private var recog: android.speech.SpeechRecognizer? = null
+    private lateinit var shortcut: IconView
 
     private var fileCb: ValueCallback<Array<Uri>>? = null
     private var customView: View? = null
@@ -162,11 +168,21 @@ class MainActivity : Activity() {
         super.onResume()
         main.removeCallbacks(devPoll)
         main.postDelayed(devPoll, 3000)
+        maybeLock()
+    }
+
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        // A video playing full screen keeps playing in a small window when the person leaves.
+        if (customView != null && Build.VERSION.SDK_INT >= 26) {
+            try { enterPictureInPictureMode(android.app.PictureInPictureParams.Builder().setAspectRatio(android.util.Rational(16, 9)).build()) } catch (e: Exception) { }
+        }
     }
 
     override fun onPause() {
         super.onPause()
         main.removeCallbacks(devPoll)
+        awayAt = android.os.SystemClock.elapsedRealtime()
         saveSession()
         CookieManager.getInstance().flush()
     }
@@ -241,6 +257,9 @@ class MainActivity : Activity() {
         pill.addView(address, LinearLayout.LayoutParams(0, dp(this, 48), 1f))
         bar.addView(pill, LinearLayout.LayoutParams(0, dp(this, 48), 1f))
 
+        shortcut = IconView(this, "mic", p.ink)
+        shortcut.setOnClickListener { runShortcut() }
+        bar.addView(shortcut, LinearLayout.LayoutParams(dp(this, 40), dp(this, 44)))
         tabIcon = IconView(this, "tabs", p.ink)
         tabIcon.label = "1"
         tabIcon.setOnClickListener { showTabs() }
@@ -573,6 +592,18 @@ class MainActivity : Activity() {
         val rows = ArrayList<Row>()
         if (link != null) {
             rows.add(Row("Open in new tab", icon = "tab") { newTab(link) })
+            rows.add(Row("Open in new tab in group", icon = "tab") {
+                val cur = curTab()
+                if (cur != null) {
+                    if (cur.group.isEmpty()) cur.group = "Group " + (tabs.map { it.group }.filter { it.isNotEmpty() }.distinct().size + 1)
+                    val g = cur.group
+                    newTab(link, cur.priv)
+                    curTab()?.group = g
+                    saveSession()
+                    toast("Opened in $g")
+                }
+            })
+            rows.add(Row("Download link", icon = "dl") { startDownload(link, w.settings.userAgentString, null, null) })
             rows.add(Row("Open in private tab", icon = "incog") { newTab(link, true) })
             rows.add(Row("Open in split view", icon = "tab") { openSplit(link) })
             rows.add(Row("Save link to reading list", icon = "book") { store.readingAdd(link, link, ""); toast("Saved to your reading list"); refreshInternalPages("reading") })
@@ -708,6 +739,9 @@ class MainActivity : Activity() {
         val t = curTab() ?: return
         tabIcon.label = tabs.size.toString()
         tabIcon.invalidate()
+        applyShortcut()
+        // Like Chrome's incognito: no screenshots or recents thumbnails while a private tab is showing.
+        if (t.priv) window.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE) else window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
         address.setText(if (t.kind == "newtab" && t.internal) "" else t.url)
         updateLock(t)
         progress.visibility = if (t.progress in 1..99) View.VISIBLE else View.GONE
@@ -834,6 +868,7 @@ class MainActivity : Activity() {
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
+        if (lockView != null) return
         if (customView != null) { hideCustom(); return }
         if (findBar.visibility == View.VISIBLE) { closeFind(); return }
         goBack()
@@ -1007,11 +1042,16 @@ class MainActivity : Activity() {
             }
             if (s == "orbit") { main.post { openUrl(t, u.toString()) }; return true }
             if (s == "about" || s == "blob" || s == "data" || s == "javascript") return false
+            // Other apps open only when the person tapped (a page cannot launch apps on its own), and
+            // never for local files.
+            if (s == "file" || s == "content") return true
+            if (!r.hasGesture()) return true
             try { startActivity(Intent(Intent.ACTION_VIEW, u)) } catch (e: Exception) {}
             return true
         }
 
         override fun onPageStarted(v: WebView, url: String, f: Bitmap?) {
+            if (!url.startsWith("file://")) v.settings.allowFileAccess = false
             t.url = if (url.startsWith("file://") && t.offlineOf.isNotEmpty()) t.offlineOf else displayUrl(url)
             t.progress = 5
             if (t === curTab()) refreshBar()
@@ -1025,6 +1065,7 @@ class MainActivity : Activity() {
             if (injectJs.isNotEmpty()) v.evaluateJavascript(injectJs, null)
             addOns(v, url)
             if (t === curTab()) refreshBar()
+            if (t === curTab() && !t.internal && url.startsWith("http") && store.settingBool("translateprompt") && !translated.contains(t)) offerTranslate(v, url)
             main.post { refreshInternalPages("history") }
         }
 
@@ -1158,6 +1199,8 @@ class MainActivity : Activity() {
         if (req == 77) {
             fileCb?.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(res, data))
             fileCb = null
+        } else if (req == 93) {
+            if (res == Activity.RESULT_OK) { lockView?.let { root.removeView(it) }; lockView = null }
         } else super.onActivityResult(req, res, data)
     }
 
@@ -1404,6 +1447,138 @@ class MainActivity : Activity() {
         val t = curTab() ?: return
         if (!t.hasWeb || t.internal || qrJs.isEmpty() || !url.startsWith("http")) { toast("Open a web page first"); return }
         t.web.evaluateJavascript(qrJs + ";window.__orbitQr(" + org.json.JSONObject.quote(url) + ");", null)
+    }
+
+    // ------------------------------------------------------------------ Chrome-style extras
+
+    /** A small bar at the bottom with one action, like Chrome's "Translate this page?" prompt. */
+    private fun showOffer(msg: String, action: String, fn: () -> Unit) {
+        hideOffer()
+        val box = LinearLayout(this)
+        box.orientation = LinearLayout.HORIZONTAL
+        box.gravity = Gravity.CENTER_VERTICAL
+        box.background = rounded(0xFF1B2433.toInt(), dp(this, 26).toFloat())
+        box.setPadding(dp(this, 18), dp(this, 6), dp(this, 6), dp(this, 6))
+        box.elevation = dp(this, 8).toFloat()
+        val tv = TextView(this)
+        tv.text = msg
+        tv.textSize = 14f
+        tv.setTextColor(0xFFFFFFFF.toInt())
+        tv.maxLines = 2
+        box.addView(tv, LinearLayout.LayoutParams(0, -2, 1f))
+        val ab = TextView(this)
+        ab.text = action
+        ab.textSize = 14f
+        ab.setTextColor(0xFF8FB4FF.toInt())
+        ab.setTypeface(null, android.graphics.Typeface.BOLD)
+        ab.setPadding(dp(this, 14), dp(this, 10), dp(this, 14), dp(this, 10))
+        ab.setOnClickListener { hideOffer(); fn() }
+        box.addView(ab)
+        val x = IconView(this, "close", 0xFFFFFFFF.toInt())
+        x.setOnClickListener { hideOffer() }
+        box.addView(x, LinearLayout.LayoutParams(dp(this, 36), dp(this, 36)))
+        val lp = FrameLayout.LayoutParams(-1, -2)
+        lp.gravity = Gravity.BOTTOM
+        lp.setMargins(dp(this, 12), 0, dp(this, 12), dp(this, 22))
+        root.addView(box, lp)
+        offerView = box
+        main.postDelayed({ if (offerView === box) hideOffer() }, 9000)
+    }
+
+    private fun hideOffer() { offerView?.let { root.removeView(it) }; offerView = null }
+
+    /** Offers to translate when the page says it is written in another language than the phone's. */
+    private fun offerTranslate(v: WebView, url: String) {
+        v.evaluateJavascript("(document.documentElement.lang||'').toLowerCase()") { r ->
+            val lang = (r ?: "").trim('"').substringBefore('-').substringBefore('_')
+            val mine = java.util.Locale.getDefault().language
+            if (lang.length in 2..3 && lang != mine && lang != "und" && offeredLang.add(hostOf(url) + "|" + lang)) {
+                showOffer("Translate this page to ${myLanguage()}?", "Translate") { translatePage(myLanguage()) }
+            }
+        }
+    }
+
+    /** The button next to the address bar: voice search, share, new tab or translate. */
+    private fun applyShortcut() {
+        if (!::shortcut.isInitialized) return
+        val k = store.settingStr("toolbtn").ifEmpty { "voice" }
+        shortcut.visibility = if (k == "none") View.GONE else View.VISIBLE
+        shortcut.set(when (k) { "share" -> "share"; "newtab" -> "plus"; "translate" -> "reader"; else -> "mic" }, p.ink)
+    }
+
+    private fun runShortcut() {
+        when (store.settingStr("toolbtn").ifEmpty { "voice" }) {
+            "share" -> curTab()?.let { if (it.url.startsWith("http")) shareUrl(it.url) else toast("Open a web page first") }
+            "newtab" -> newTab(home)
+            "translate" -> pickLanguage { translatePage(it) }
+            else -> startVoice()
+        }
+    }
+
+    private fun startVoice() {
+        if (!android.speech.SpeechRecognizer.isRecognitionAvailable(this)) { toast("Voice search is not available on this phone"); return }
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) { requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 92); return }
+        recog?.destroy()
+        val r = android.speech.SpeechRecognizer.createSpeechRecognizer(this)
+        recog = r
+        r.setRecognitionListener(object : android.speech.RecognitionListener {
+            override fun onReadyForSpeech(params: Bundle?) { toast("Listening…") }
+            override fun onBeginningOfSpeech() {}
+            override fun onRmsChanged(rmsdB: Float) {}
+            override fun onBufferReceived(buffer: ByteArray?) {}
+            override fun onEndOfSpeech() {}
+            override fun onError(error: Int) { toast(if (error == android.speech.SpeechRecognizer.ERROR_NO_MATCH || error == android.speech.SpeechRecognizer.ERROR_SPEECH_TIMEOUT) "Did not catch that" else "Voice search failed") }
+            override fun onResults(results: Bundle?) {
+                val q = results?.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
+                if (!q.isNullOrBlank()) { address.setText(q); load(q) }
+            }
+            override fun onPartialResults(partialResults: Bundle?) {
+                val q = partialResults?.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
+                if (!q.isNullOrBlank()) address.setText(q)
+            }
+            override fun onEvent(eventType: Int, params: Bundle?) {}
+        })
+        val i = Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+        i.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+        i.putExtra(android.speech.RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+        r.startListening(i)
+    }
+
+    /** With "Lock private tabs" on, coming back to Orbit asks for the phone's screen lock first. */
+    private fun maybeLock() {
+        if (lockView != null || !store.settingBool("lockprivate") || !tabs.any { it.priv }) return
+        if (awayAt == 0L || android.os.SystemClock.elapsedRealtime() - awayAt < 1500) return
+        if (Build.VERSION.SDK_INT >= 24 && isInPictureInPictureMode) return
+        val km = getSystemService(Context.KEYGUARD_SERVICE) as android.app.KeyguardManager
+        if (!km.isDeviceSecure) return
+        val v = LinearLayout(this)
+        v.orientation = LinearLayout.VERTICAL
+        v.gravity = Gravity.CENTER
+        v.setBackgroundColor(p.paper)
+        v.isClickable = true
+        v.addView(IconView(this, "incog", p.ink), LinearLayout.LayoutParams(dp(this, 56), dp(this, 56)))
+        val tt = TextView(this)
+        tt.text = "Your private tabs are locked"
+        tt.textSize = 18f
+        tt.setTextColor(p.ink)
+        tt.gravity = Gravity.CENTER
+        tt.setPadding(dp(this, 24), dp(this, 14), dp(this, 24), dp(this, 14))
+        v.addView(tt)
+        val b = TextView(this)
+        b.text = "Unlock"
+        b.textSize = 15f
+        b.setTextColor(0xFFFFFFFF.toInt())
+        b.gravity = Gravity.CENTER
+        b.background = rounded(p.accent, dp(this, 24).toFloat())
+        b.setPadding(dp(this, 34), dp(this, 12), dp(this, 34), dp(this, 12))
+        v.addView(b)
+        root.addView(v, FrameLayout.LayoutParams(-1, -1))
+        lockView = v
+        val ask = {
+            try { startActivityForResult(km.createConfirmDeviceCredentialIntent("Orbit", "Unlock your private tabs"), 93) } catch (e: Exception) { root.removeView(v); lockView = null }
+        }
+        b.setOnClickListener { ask() }
+        ask()
     }
 
     // ------------------------------------------------------------------ translate and send to devices
@@ -1939,6 +2114,15 @@ class MainActivity : Activity() {
             "set" -> applySetting(o.optString("key"), o.opt("value"), t)
             "clear_data" -> clearData(o.optString("what"), t)
             "update_check" -> checkUpdate(true)
+            "default_browser" -> {
+                try {
+                    if (Build.VERSION.SDK_INT >= 29) {
+                        val rm = getSystemService(android.app.role.RoleManager::class.java)
+                        if (rm.isRoleHeld(android.app.role.RoleManager.ROLE_BROWSER)) toast("Orbit is already your default browser")
+                        else startActivityForResult(rm.createRequestRoleIntent(android.app.role.RoleManager.ROLE_BROWSER), 94)
+                    } else startActivity(Intent(android.provider.Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS))
+                } catch (e: Exception) { toast("Open Android Settings, then Default apps, to choose a browser") }
+            }
             "note_save" -> { store.noteSave(o.optLong("id"), o.optString("text")); pushData(t) }
             "note_del" -> { store.noteRemove(o.optLong("id")); pushData(t) }
             "acct_signin" -> {
@@ -2016,7 +2200,8 @@ class MainActivity : Activity() {
                 if ((s.startsWith("https://") || s.startsWith("http://")) && s.contains("%s") && s.length < 500) store.setSetting("search", s)
                 else if (s.isEmpty()) store.setSetting("search", store.defaultSearch)
             }
-            "block", "restore", "desktop", "cosmetic", "darkpages", "writing", "traceglyph", "autoupdate", "hidebar", "strip", "httpsonly", "savehist", "clearexit", "suggest", "bottombar" -> if (v is Boolean) store.setSetting(key, v)
+            "block", "restore", "desktop", "cosmetic", "darkpages", "writing", "traceglyph", "autoupdate", "hidebar", "strip", "httpsonly", "savehist", "clearexit", "suggest", "bottombar", "translateprompt", "lockprivate" -> if (v is Boolean) store.setSetting(key, v)
+            "toolbtn" -> if (v is String && v in listOf("voice", "share", "newtab", "translate", "none")) { store.setSetting(key, v); applyShortcut() }
             "homepage" -> {
                 val h = (v as? String)?.trim() ?: ""
                 if (h.isEmpty() || h == "orbit://newtab") store.setSetting("homepage", "")
@@ -2165,6 +2350,7 @@ class MainActivity : Activity() {
 
     override fun onRequestPermissionsResult(code: Int, perms: Array<out String>, res: IntArray) {
         super.onRequestPermissionsResult(code, perms, res)
+        if (code == 92) { if (res.isNotEmpty() && res[0] == PackageManager.PERMISSION_GRANTED) startVoice() else toast("Voice search needs the microphone"); return }
         if (code == 91) {
             val cb = permCb
             permCb = null

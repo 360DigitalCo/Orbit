@@ -239,7 +239,7 @@
   // Orbit's own address (it never touches the network) waits while Orbit shows its dialog.
   // If that request cannot be made (a page's security policy forbids it), alert() falls back to a
   // small in-page box, confirm() answers "cancel" and prompt() answers "no value".
-  var HOOK = __HOOK__, TOKEN = __TOKEN__;
+  var HOOK = __HOOK__, TOKEN = __TOKEN__, MSGKEY = __MSGKEY__;
   var nativeFetch = window.fetch ? window.fetch.bind(window) : null;
 
   function ask(kind, msg, def) {
@@ -613,17 +613,17 @@
     function sep() { if (items.length && items[items.length - 1]) items.push(null); }
     if (link) {
       var lh = link.href;
-      add('Open link in new tab', function () { post('open:' + lh); });
+      add('Open link in new tab', function () { post('open:' + MSGKEY + '\n' + lh); });
       add('Save link as…', function () { saveAs(lh); });
       add('Copy link address', function () { copyText(lh); });
       add('QR code for this link', function () { window.__orbitQr && window.__orbitQr(lh); });
-      add('Save link to reading list', function () { post('later:' + JSON.stringify({ url: lh, title: (link.textContent || '').trim() })); });
+      add('Save link to reading list', function () { post('later:' + MSGKEY + '\n' + JSON.stringify({ url: lh, title: (link.textContent || '').trim() })); });
       if ((link.textContent || '').trim()) add('Copy link text', function () { copyText(link.textContent.trim()); });
       sep();
     }
     if (img && (img.currentSrc || img.src)) {
       var is = img.currentSrc || img.src;
-      add('Open image in new tab', function () { post('open:' + is); });
+      add('Open image in new tab', function () { post('open:' + MSGKEY + '\n' + is); });
       add('Save image as…', function () { saveAs(is); });
       add('Copy image', function () { copyImage(img); });
       add('Copy image address', function () { copyText(is); });
@@ -637,7 +637,7 @@
       add(media.controls ? 'Hide controls' : 'Show controls', function () { media.controls = !media.controls; });
       if (vid && document.pictureInPictureEnabled && !media.disablePictureInPicture) add('Picture in picture', function () { try { document.pictureInPictureElement ? document.exitPictureInPicture() : media.requestPictureInPicture(); } catch (x) {} });
       if (ms && /^https?:/.test(ms)) {
-        add('Open ' + (vid ? 'video' : 'audio') + ' in new tab', function () { post('open:' + ms); });
+        add('Open ' + (vid ? 'video' : 'audio') + ' in new tab', function () { post('open:' + MSGKEY + '\n' + ms); });
         add('Save ' + (vid ? 'video' : 'audio') + ' as…', function () { saveAs(ms); });
         add('Copy ' + (vid ? 'video' : 'audio') + ' address', function () { copyText(ms); });
       }
@@ -662,7 +662,7 @@
       add('Copy', function () { copyText(sel); }, KEY + '+C');
       if (TOP) add('Translate selection', function () { window.__orbitTrSel && window.__orbitTrSel(sel); });
       add('Search 360 for “' + (sel.length > 24 ? sel.slice(0, 24) + '…' : sel) + '”', function () { post('search:' + sel); });
-      if (/^https?:\/\/\S+$/.test(sel)) add('Open selected link in new tab', function () { post('open:' + sel); });
+      if (/^https?:\/\/\S+$/.test(sel)) add('Open selected link in new tab', function () { post('open:' + MSGKEY + '\n' + sel); });
       add('Select all', function () { document.execCommand('selectAll'); }, KEY + '+A');
     }
     if (!editable && 'speechSynthesis' in window) {
@@ -678,8 +678,8 @@
       sep();
       add('Bookmark this page…', function () { post('bookmark'); }, KEY + '+D');
       add('QR code for this page', function () { window.__orbitQr && window.__orbitQr(location.href); });
-      if (TOP) { add('Translate this page…', function () { window.__orbitTrBar && window.__orbitTrBar(); }); add('Send page to your devices', function () { post('sendtab:' + JSON.stringify({ url: location.href, title: document.title })); }); }
-      add('Save to reading list', function () { post('later:' + JSON.stringify({ url: location.href, title: document.title })); });
+      if (TOP) { add('Translate this page…', function () { window.__orbitTrBar && window.__orbitTrBar(); }); add('Send page to your devices', function () { post('sendtab:' + MSGKEY + '\n{}'); }); }
+      add('Save to reading list', function () { post('later:' + MSGKEY + '\n' + JSON.stringify({ url: location.href, title: document.title })); });
       add('Copy page address', function () { copyText(location.href); });
       add('Select all', function () { document.execCommand('selectAll'); }, KEY + '+A');
       sep();

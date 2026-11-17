@@ -118,6 +118,11 @@ class IconView(c: Context, var kind: String, var color: Int) : View(c) {
             "code" -> { val a = Path(); a.moveTo(9f * u, 7f * u); a.lineTo(4f * u, 12f * u); a.lineTo(9f * u, 17f * u); a.moveTo(15f * u, 7f * u); a.lineTo(20f * u, 12f * u); a.lineTo(15f * u, 17f * u); cv.drawPath(a, p) }
             "tab" -> { cv.drawRoundRect(RectF(4f * u, 5f * u, 20f * u, 19f * u), 3f * u, 3f * u, p); cv.drawLine(4f * u, 9.5f * u, 20f * u, 9.5f * u, p) }
             "book" -> { val a = Path(); a.moveTo(6.5f * u, 3.5f * u); a.lineTo(17.5f * u, 3.5f * u); a.lineTo(17.5f * u, 20.5f * u); a.lineTo(12f * u, 16f * u); a.lineTo(6.5f * u, 20.5f * u); a.close(); cv.drawPath(a, p) }
+            "mic" -> {
+                cv.drawRoundRect(RectF(9f * u, 3f * u, 15f * u, 14f * u), 3f * u, 3f * u, p)
+                val a = Path(); a.moveTo(6f * u, 11f * u); a.quadTo(6f * u, 17f * u, 12f * u, 17f * u); a.quadTo(18f * u, 17f * u, 18f * u, 11f * u); cv.drawPath(a, p)
+                cv.drawLine(12f * u, 17f * u, 12f * u, 21f * u, p)
+            }
             "plus" -> {
                 cv.drawLine(12f * u, 5f * u, 12f * u, 19f * u, p)
                 cv.drawLine(5f * u, 12f * u, 19f * u, 12f * u, p)

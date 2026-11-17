@@ -63,6 +63,12 @@ window.render = function (d) {
   var c6 = el('div', 'card'); r.appendChild(c6);
   c6.appendChild(row('Hide ads and cookie banners', 'Removes page elements that known filter lists mark as ads or consent pop-ups.', sw(S.cosmetic, function (v) { send({ cmd: 'set', key: 'cosmetic', value: v }); })));
   c6.appendChild(row('Address bar suggestions', 'Shows answers, actions, open tabs, bookmarks and history as you type. Matching runs on this phone.', sw(S.suggest, function (v) { send({ cmd: 'set', key: 'suggest', value: v }); })));
+  var tb = el('select'); [['voice', 'Voice search'], ['share', 'Share'], ['newtab', 'New tab'], ['translate', 'Translate'], ['none', 'None']].forEach(function (o) { var op = el('option', '', o[1]); op.value = o[0]; tb.appendChild(op); });
+  tb.value = S.toolbtn || 'voice'; tb.style.cssText = 'padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--field);color:var(--ink);font:inherit';
+  tb.addEventListener('change', function () { send({ cmd: 'set', key: 'toolbtn', value: tb.value }); });
+  c6.appendChild(row('Toolbar shortcut', 'The button next to the address bar.', tb));
+  c6.appendChild(row('Offer to translate pages', 'Shows a Translate bar when a page is in another language than your phone. Uses 360 AI Translator.', sw(S.translateprompt, function (v) { send({ cmd: 'set', key: 'translateprompt', value: v }); })));
+  c6.appendChild(row('Lock private tabs', 'Asks for your screen lock when you come back to Orbit. Needs a screen lock set on the phone. Screenshots are always blocked in private tabs.', sw(S.lockprivate, function (v) { send({ cmd: 'set', key: 'lockprivate', value: v }); })));
   c6.appendChild(row('Address bar at the bottom', 'Easier to reach with one hand. Takes effect the next time Orbit starts.', sw(S.bottombar, function (v) { send({ cmd: 'set', key: 'bottombar', value: v }); })));
   c6.appendChild(row('Always use HTTPS', 'Opens the secure version of a site when it has one. If it does not, Orbit asks before opening the plain version.', sw(S.httpsonly, function (v) { send({ cmd: 'set', key: 'httpsonly', value: v }); })));
   c6.appendChild(row('Remove tracking from links', 'Strips campaign tags and ad-click IDs such as utm_ and fbclid from addresses you open, copy or share.', sw(S.strip, function (v) { send({ cmd: 'set', key: 'strip', value: v }); })));
@@ -70,6 +76,16 @@ window.render = function (d) {
   c6.appendChild(row('Clear data when Orbit closes', 'Removes history, cookies and site data when the app is closed. Swiping it away from recents may skip this.', sw(S.clearexit, function (v) { send({ cmd: 'set', key: 'clearexit', value: v }); })));
   c6.appendChild(row('Hide toolbar while scrolling', 'Gives pages the whole screen. Scroll up a little to bring it back.', sw(S.hidebar, function (v) { send({ cmd: 'set', key: 'hidebar', value: v }); })));
   c6.appendChild(row('Dark web pages', 'Darkens light pages. It can look odd on some sites.', sw(S.darkpages, function (v) { send({ cmd: 'set', key: 'darkpages', value: v }); })));
+  r.appendChild(el('div', 'sub', 'Safety check'));
+  var cs = el('div', 'card'); r.appendChild(cs);
+  function stat(label, ok, okTxt, badTxt) { var t = el('span', '', ok ? okTxt : badTxt); t.style.cssText = 'font-weight:600;color:' + (ok ? 'var(--ok)' : 'var(--danger)'); return row(label, '', t); }
+  cs.appendChild(stat('Ad and tracker blocking', !!S.block, 'On', 'Off'));
+  cs.appendChild(stat('Secure connections (HTTPS)', !!S.httpsonly, 'Always', 'Not forced'));
+  cs.appendChild(stat('Link tracking removal', !!S.strip, 'On', 'Off'));
+  var pwb = el('button', 'btn', 'Check passwords'); pwb.addEventListener('click', function () { send({ cmd: 'open', url: 'orbit://passwords' }); });
+  cs.appendChild(row('Saved passwords', 'Checks them for known breaches, reuse and weak ones.', pwb));
+  var dbb = el('button', 'btn', 'Make default'); dbb.addEventListener('click', function () { send({ cmd: 'default_browser' }); });
+  cs.appendChild(row('Default browser', 'Open links from other apps in Orbit.', dbb));
   r.appendChild(el('div', 'sub', 'Experimental'));
   var c7 = el('div', 'card'); r.appendChild(c7);
   c7.appendChild(row('Writing assistant', 'Spelling and grammar hints in text boxes. Runs on the page; nothing you type is sent anywhere.', sw(S.writing, function (v) { send({ cmd: 'set', key: 'writing', value: v }); })));

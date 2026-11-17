@@ -115,6 +115,7 @@ const SRC_JS: &str = "(function(){var u=location.href;function send(t){try{windo
 const PROFILE_HTML: &str = include_str!("pages/profile.html");
 const TIP_JS: &str = include_str!("tip.js");
 const MIRROR_JS: &str = include_str!("mirror.js");
+static TR_BUSY: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
 const PICKERS_JS: &str = include_str!("pickers.js");
 const TRACEGLYPH_HTML: &str = include_str!("pages/traceglyph.html");
 const ERROR_HTML: &str = include_str!("pages/errorpage.html");
@@ -510,6 +511,7 @@ fn build_inject(s: &Settings) -> String {
         )
         .replace("__HOOK__", &js_string(hooks::ORIGIN))
         .replace("__TOKEN__", &js_string(hooks::token()))
+        .replace("__MSGKEY__", &js_string(hooks::msg_key()))
         .replace("__BLOCK_ALL__", &js_string(&all))
         .replace("__BLOCK_3P__", &js_string(&third))
         .replace("__ALLOW__", &js_string(&allow))
@@ -942,6 +944,40 @@ fn native_file_dialog(multiple: bool, accept: &str) -> Vec<String> {
         .into_iter()
         .map(|p| p.to_string_lossy().into_owned())
         .collect()
+}
+
+/// Messages from a web page that cause something to happen (open a tab, save a link, send a page
+/// to other devices, click in a popup copy) must carry this run's secret on their first line.
+/// Only Orbit's own injected scripts know it; a page that merely calls `window.ipc.postMessage`
+/// does not, so it cannot forge them.
+fn authed(body: &str) -> Option<&str> {
+    let (k, rest) = body.split_once('\n')?;
+    if k == hooks::msg_key() {
+        Some(rest)
+    } else {
+        None
+    }
+}
+
+/// Orbit's own pages are served from the web view's built-in address. The check is on the whole
+/// host: a web address that merely contains "wry.localhost" somewhere (in its path, say, or as the
+/// start of a longer host name) must not pass, or a page with Orbit's powers could load a stranger's site.
+fn is_wry_url(u: &str) -> bool {
+    for base in ["http://wry.localhost", "https://wry.localhost", "wry://localhost"] {
+        if let Some(rest) = u.strip_prefix(base) {
+            if rest.is_empty() || rest.starts_with(['/', '?', '#']) {
+                return true;
+            }
+        }
+    }
+    false
+}
+
+/// New tabs that a web page asks for (window.open, a link with a target, its right-click menu) may
+/// not open local files or Orbit's own pages: those are only for the person typing them.
+fn page_may_open(u: &str) -> bool {
+    let l = u.trim_start().to_ascii_lowercase();
+    !(l.starts_with("file:") || l.starts_with("orbit:") || l.starts_with("view-source:") || l.starts_with("javascript:"))
 }
 
 fn ui_html() -> String {
@@ -1440,6 +1476,8 @@ struct App {
     /// An address given on the command line (a link opened from another program).
     launch_url: Option<String>,
     source_pending: Vec<u32>,
+    /// Tabs Orbit itself asked for their source; a page cannot start a view-source tab on its own.
+    src_expect: Vec<u32>,
     /// The person this window belongs to.
     me: store::Profile,
     /// Opened for a new person: the first tab walks through setting up.
@@ -1496,6 +1534,7 @@ impl App {
             sources: HashMap::new(),
             launch_url: None,
             source_pending: Vec::new(),
+            src_expect: Vec::new(),
             me: store::current_profile(),
             setup: false,
             bg_cache: std::cell::RefCell::new(None),
@@ -1578,7 +1617,9 @@ impl App {
                 allow_navigation(&u, block)
             })
             .with_new_window_req_handler(move |u, _| {
-                let _ = p_window.send_event(UserEvent::NewTab(u));
+                if page_may_open(&u) {
+                    let _ = p_window.send_event(UserEvent::NewTab(u));
+                }
                 NewWindowResponse::Deny
             })
             .with_document_title_changed_handler(move |t| {
@@ -1617,21 +1658,30 @@ impl App {
                 } else if let Some(json) = body.strip_prefix("meta:") {
                     let _ = p_key.send_event(UserEvent::Meta(id, json.to_string()));
                 } else if let Some(json) = body.strip_prefix("mirror:") {
-                    let _ = p_key.send_event(UserEvent::Mirror(id, json.to_string()));
+                    if let Some(j) = authed(json) {
+                        let _ = p_key.send_event(UserEvent::Mirror(id, j.to_string()));
+                    }
                 } else if let Some(json) = body.strip_prefix("media:") {
                     let _ = p_key.send_event(UserEvent::Media(id, json.to_string()));
                 } else if let Some(json) = body.strip_prefix("pick:") {
                     let _ = p_key.send_event(UserEvent::Pick(id, json.to_string()));
                 } else if let Some(u) = body.strip_prefix("open:") {
-                    let _ = p_key.send_event(UserEvent::NewTab(u.to_string()));
+                    if let Some(u) = authed(u).filter(|u| page_may_open(u)) {
+                        let _ = p_key.send_event(UserEvent::NewTab(u.to_string()));
+                    }
                 } else if let Some(json) = body.strip_prefix("later:") {
-                    let _ = p_key.send_event(UserEvent::Later(json.to_string()));
+                    if let Some(j) = authed(json) {
+                        let _ = p_key.send_event(UserEvent::Later(j.to_string()));
+                    }
                 } else if let Some(json) = body.strip_prefix("tg:") {
                     let _ = p_key.send_event(UserEvent::Trace(id, json.to_string()));
                 } else if let Some(json) = body.strip_prefix("tr:") {
                     let _ = p_key.send_event(UserEvent::Tr(id, json.to_string()));
                 } else if let Some(json) = body.strip_prefix("sendtab:") {
-                    let _ = p_key.send_event(UserEvent::SendTab(id, json.to_string()));
+                    // The page's own address and title are used; nothing the page says is trusted.
+                    if authed(json).is_some() {
+                        let _ = p_key.send_event(UserEvent::SendTab(id, "{}".to_string()));
+                    }
                 } else {
                     let _ = p_key.send_event(UserEvent::TabKey(id, body.clone()));
                 }
@@ -1691,7 +1741,7 @@ impl App {
             .with_background_color(page_bg(window))
             .with_html(error_html(url, kind))
             .with_navigation_handler(|u| {
-                u.starts_with("about:") || u.starts_with("data:") || u.contains("wry.localhost")
+                u.starts_with("about:") || u.starts_with("data:") || is_wry_url(u)
             })
             .with_new_window_req_handler(move |u, _| {
                 let _ = p_window.send_event(UserEvent::NewTab(u));
@@ -1716,7 +1766,7 @@ impl App {
             .with_html(page_html(url))
             .with_initialization_script(PICKERS_JS)
             .with_navigation_handler(|u| {
-                u.starts_with("about:") || u.starts_with("data:") || u.contains("wry.localhost")
+                u.starts_with("about:") || u.starts_with("data:") || is_wry_url(u)
             })
             .with_new_window_req_handler(move |u, _| {
                 let _ = p_window.send_event(UserEvent::NewTab(u));
@@ -2556,7 +2606,7 @@ impl App {
         d["internal"] = serde_json::json!(is_internal(&a.url) || a.error.is_some());
         let aid = a.id;
         let Some(v) = a.view.as_ref() else { return };
-        let _ = v.evaluate_script(&format!("({MIRROR_JS})({d});"));
+        let _ = v.evaluate_script(&format!("({})({d});", MIRROR_JS.replace("__MK__", &js_string(hooks::msg_key()))));
         let _ = v.focus();
         self.mirror_tab = Some(aid);
     }
@@ -2569,7 +2619,7 @@ impl App {
                 .find(|t| t.id == id)
                 .and_then(|t| t.view.as_ref())
             {
-                let _ = v.evaluate_script(&format!("({MIRROR_JS})(null);"));
+                let _ = v.evaluate_script(&format!("({})(null);", MIRROR_JS.replace("__MK__", &js_string(hooks::msg_key()))));
             }
         }
     }
@@ -3145,6 +3195,7 @@ impl App {
                         || t.url.starts_with("https://")
                         || t.url.starts_with("file:");
                     if let (true, Some(v)) = (web, t.view.as_ref()) {
+                        self.src_expect.push(t.id);
                         let _ = v.evaluate_script(SRC_JS);
                     }
                 }
@@ -4121,6 +4172,10 @@ impl ApplicationHandler<UserEvent> for App {
                 }
             }
             UserEvent::Source(id, json) => {
+                if !(self.source_pending.contains(&id) || self.src_expect.contains(&id)) {
+                    return;
+                }
+                self.src_expect.retain(|&p| p != id);
                 let Ok(v) = serde_json::from_str::<serde_json::Value>(&json) else {
                     return;
                 };
@@ -4196,12 +4251,18 @@ impl ApplicationHandler<UserEvent> for App {
                 if text.is_empty() || to.is_empty() || text.len() > 12_000 {
                     return;
                 }
+                // A page can post this too, so only a few translations may run at once.
+                if TR_BUSY.fetch_add(1, std::sync::atomic::Ordering::SeqCst) >= 6 {
+                    TR_BUSY.fetch_sub(1, std::sync::atomic::Ordering::SeqCst);
+                    return;
+                }
                 let p = self.proxy.clone();
                 std::thread::spawn(move || {
                     let r = match net::translate(&text, &from, &to) {
                         Ok(t) => serde_json::json!({ "translated": t }),
                         Err(e) => serde_json::json!({ "error": e }),
                     };
+                    TR_BUSY.fetch_sub(1, std::sync::atomic::Ordering::SeqCst);
                     let _ = p.send_event(UserEvent::TrDone(
                         id,
                         format!("window.__orbitTrDone&&window.__orbitTrDone({call},{r});"),
