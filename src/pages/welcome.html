@@ -50,7 +50,18 @@ kbd{padding:2px 7px;border:1px solid var(--tab-line);border-bottom-width:2px;bor
 var THEMES = [['blue', 'Blue', '#1a62e6'], ['teal', 'Teal', '#049a8b'], ['violet', 'Violet', '#6e2fda'], ['rose', 'Rose', '#d11a57'], ['amber', 'Amber', '#c26c0a'], ['graphite', 'Graphite', '#4c5361']];
 var BGS = [['', 'None', 'var(--field)'], ['aurora', 'Aurora', 'linear-gradient(135deg,#e3f0ff,#efe3ff 55%,#ffe3f1)'], ['dusk', 'Dusk', 'linear-gradient(160deg,#ffe9d6,#ffd1e3 60%,#d9d3ff)'], ['forest', 'Forest', 'linear-gradient(150deg,#e4f5e3,#d2eee6)'], ['ocean', 'Ocean', 'linear-gradient(160deg,#dff3ff,#d3e4ff)'], ['midnight', 'Midnight', 'linear-gradient(160deg,#101830,#1b1245)']];
 var ENGINES = [['360 Search', 'https://360-search.com/search?q=%s', 'The default, made for Orbit.'], ['DuckDuckGo', 'https://duckduckgo.com/?q=%s', 'Private search.'], ['Brave Search', 'https://search.brave.com/search?q=%s', 'Independent index.'], ['Startpage', 'https://www.startpage.com/do/search?q=%s', 'Google results, anonymised.'], ['Ecosia', 'https://www.ecosia.org/search?q=%s', 'Plants trees.']];
-var STEPS = ['welcome', 'look', 'layout', 'privacy', 'search', 'done'];
+var STEPS = ['welcome', 'region', 'import', 'look', 'layout', 'privacy', 'search', 'startup', 'done'];
+var LANGS = ['English', 'Spanish', 'French', 'German', 'Italian', 'Portuguese', 'Dutch', 'Russian', 'Polish', 'Ukrainian', 'Turkish', 'Greek', 'Arabic', 'Hebrew', 'Hindi', 'Chinese (Simplified)', 'Chinese (Traditional)', 'Japanese', 'Korean', 'Vietnamese', 'Thai', 'Indonesian', 'Swedish'];
+var REGIONS = [['US', 'United States'], ['CA', 'Canada'], ['GB', 'United Kingdom'], ['IE', 'Ireland'], ['AU', 'Australia'], ['NZ', 'New Zealand'], ['DE', 'Germany'], ['FR', 'France'], ['ES', 'Spain'], ['IT', 'Italy'], ['PT', 'Portugal'], ['NL', 'Netherlands'], ['BE', 'Belgium'], ['CH', 'Switzerland'], ['AT', 'Austria'], ['SE', 'Sweden'], ['NO', 'Norway'], ['DK', 'Denmark'], ['FI', 'Finland'], ['PL', 'Poland'], ['UA', 'Ukraine'], ['TR', 'Turkey'], ['GR', 'Greece'], ['IL', 'Israel'], ['SA', 'Saudi Arabia'], ['AE', 'United Arab Emirates'], ['EG', 'Egypt'], ['ZA', 'South Africa'], ['NG', 'Nigeria'], ['KE', 'Kenya'], ['IN', 'India'], ['PK', 'Pakistan'], ['BD', 'Bangladesh'], ['ID', 'Indonesia'], ['PH', 'Philippines'], ['VN', 'Vietnam'], ['TH', 'Thailand'], ['MY', 'Malaysia'], ['SG', 'Singapore'], ['JP', 'Japan'], ['KR', 'South Korea'], ['CN', 'China'], ['TW', 'Taiwan'], ['HK', 'Hong Kong'], ['MX', 'Mexico'], ['BR', 'Brazil'], ['AR', 'Argentina'], ['CL', 'Chile'], ['CO', 'Colombia'], ['PE', 'Peru']];
+function pick(label, list, cur, fn, blank) {
+  var wrap = el('div'); wrap.style.margin = '0 0 16px';
+  var l = el('p', 'sub', label); l.style.margin = '0 0 8px'; wrap.appendChild(l);
+  var s = document.createElement('select'); s.style.cssText = 'width:100%;padding:12px 14px;border-radius:12px;border:2px solid var(--tab-line);background:var(--paper);color:var(--ink);font:inherit';
+  if (blank) { var o0 = document.createElement('option'); o0.value = ''; o0.textContent = blank; s.appendChild(o0); }
+  list.forEach(function (x) { var o = document.createElement('option'); o.value = x[0]; o.textContent = x[1]; if (x[0] === cur) o.selected = true; s.appendChild(o); });
+  s.addEventListener('change', function () { fn(s.value); });
+  wrap.appendChild(s); return wrap;
+}
 var step = 0, data = null, fresh = true;
 function feature(k) { return function (on) { send({ cmd: 'feature', text: k, open: on }); }; }
 function pref(k, v) { send({ cmd: 'pref', text: k, value: String(v) }); }
@@ -84,6 +95,35 @@ function paint() {
     h.appendChild(el('h1', '', 'Welcome to Orbit'));
     h.appendChild(el('p', 'sub', 'A fast, private browser from 360Digital, Co. Let’s make it yours. It takes about a minute, and you can change everything later in Settings.'));
     box.appendChild(h); box.appendChild(nav(false, 'Get started'));
+  } else if (id === 'region') {
+    head(box, 'Language and region', 'Your language is the default for translating pages. Your region is saved with your profile.');
+    box.appendChild(pick('Your language', LANGS.map(function (x) { return [x, x]; }), s.language || 'English', function (v) { pref('language', v); }));
+    box.appendChild(pick('Your region', REGIONS, s.region || '', function (v) { pref('region', v); }, 'Not set'));
+    box.appendChild(nav(true));
+  } else if (id === 'import') {
+    head(box, 'Bring your bookmarks', 'Import from another browser on this computer, or from a bookmarks file. Nothing leaves your device.');
+    var found = data.found || [];
+    var ic = el('div', 'card list');
+    if (!found.length) { var e0 = el('div', 'row'); var et = el('div', 'rt'); et.appendChild(el('b', '', 'No other browsers found')); et.appendChild(el('span', '', 'You can still choose an exported bookmarks file.')); e0.appendChild(et); ic.appendChild(e0); }
+    found.forEach(function (f) {
+      var r = el('div', 'row'); var rt = el('div', 'rt'); rt.appendChild(el('b', '', f.browser)); rt.appendChild(el('span', '', f.count + ' bookmarks')); r.appendChild(rt);
+      var b = el('button', 'btn', 'Import'); b.addEventListener('click', function () { send({ cmd: 'import_auto', text: f.browser }); }); r.appendChild(b); ic.appendChild(r);
+    });
+    box.appendChild(ic);
+    var pk = el('button', 'btn', 'Choose a file…'); pk.style.marginTop = '14px'; pk.addEventListener('click', function () { send({ cmd: 'import_pick' }); }); box.appendChild(pk);
+    if (data.note) { var nt = el('p', 'sub', data.note); nt.style.margin = '14px 0 0'; nt.style.color = 'var(--accent)'; box.appendChild(nt); }
+    box.appendChild(nav(true));
+  } else if (id === 'startup') {
+    head(box, 'When Orbit starts', 'Pick what you see first. You can change this in Settings.');
+    var sg = el('div', 'lay');
+    [['New tab page', 'newtab'], ['Where you left off', 'restore']].forEach(function (o) {
+      var card = el('div', 'opt' + ((lk.startup || 'newtab') === o[1] ? ' on' : '')); card.style.padding = '22px 12px'; card.appendChild(document.createTextNode(o[0]));
+      card.addEventListener('click', function () { pref('startup', o[1]); }); sg.appendChild(card);
+    });
+    box.appendChild(sg);
+    var sc = el('div', 'card list set'); sc.style.marginTop = '18px';
+    sc.appendChild(row('Show the bookmarks bar', 'Keeps your bookmarks one click away under the address bar.', toggle(lk.bookmarks_bar !== false, function (on) { pref('bookmarks_bar', on ? '1' : '0'); })));
+    box.appendChild(sc); box.appendChild(nav(true));
   } else if (id === 'look') {
     head(box, 'Pick a look', 'Colours follow your system’s light or dark setting.');
     var g = el('div', 'grid3');

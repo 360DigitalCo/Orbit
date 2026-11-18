@@ -240,6 +240,7 @@
   // If that request cannot be made (a page's security policy forbids it), alert() falls back to a
   // small in-page box, confirm() answers "cancel" and prompt() answers "no value".
   var HOOK = __HOOK__, TOKEN = __TOKEN__, MSGKEY = __MSGKEY__;
+  try { Object.defineProperty(window, '__orbitLang', { value: __LANG__ }); } catch (e) {}
   var nativeFetch = window.fetch ? window.fetch.bind(window) : null;
 
   function ask(kind, msg, def) {
@@ -591,6 +592,13 @@
     a.href = url; a.download = name || ''; a.rel = 'noopener';
     (document.body || document.documentElement).appendChild(a); a.click(); a.remove();
   }
+  Object.defineProperty(window, '__orbitSavePage', { value: function () {
+    try {
+      var name = (document.title || location.hostname || 'page').replace(/[\\/:*?"<>|]+/g, ' ').trim().slice(0, 80) || 'page';
+      var blob = new Blob(['<!doctype html>\n' + document.documentElement.outerHTML], { type: 'text/html' });
+      var u = URL.createObjectURL(blob); saveAs(u, name + '.html'); setTimeout(function () { URL.revokeObjectURL(u); }, 30000);
+    } catch (e) {}
+  } });
   function copyImage(img) {
     try {
       fetch(img.currentSrc || img.src).then(function (r) { return r.blob(); }).then(function (b) {
@@ -627,6 +635,7 @@
       add('Save image as…', function () { saveAs(is); });
       add('Copy image', function () { copyImage(img); });
       add('Copy image address', function () { copyText(is); });
+      if (/^https?:/.test(is)) add('Search image with Google Lens', function () { post('open:' + MSGKEY + '\n' + 'https://lens.google.com/uploadbyurl?url=' + encodeURIComponent(is)); });
       sep();
     }
     if (media) {
@@ -661,6 +670,7 @@
     } else if (sel) {
       add('Copy', function () { copyText(sel); }, KEY + '+C');
       if (TOP) add('Translate selection', function () { window.__orbitTrSel && window.__orbitTrSel(sel); });
+      if (TOP && /^https?:/.test(location.href) && sel.length < 400) add('Copy link to highlight', function () { var q = encodeURIComponent(sel.replace(/\s+/g, ' ').trim()).replace(/-/g, '%2D'); copyText(location.href.split('#')[0] + '#:~:text=' + q); });
       add('Search 360 for “' + (sel.length > 24 ? sel.slice(0, 24) + '…' : sel) + '”', function () { post('search:' + sel); });
       if (/^https?:\/\/\S+$/.test(sel)) add('Open selected link in new tab', function () { post('open:' + MSGKEY + '\n' + sel); });
       add('Select all', function () { document.execCommand('selectAll'); }, KEY + '+A');
@@ -681,6 +691,8 @@
       if (TOP) { add('Translate this page…', function () { window.__orbitTrBar && window.__orbitTrBar(); }); add('Send page to your devices', function () { post('sendtab:' + MSGKEY + '\n{}'); }); }
       add('Save to reading list', function () { post('later:' + MSGKEY + '\n' + JSON.stringify({ url: location.href, title: document.title })); });
       add('Copy page address', function () { copyText(location.href); });
+      add('Save page as…', function () { window.__orbitSavePage && window.__orbitSavePage(); });
+      add('Print…', function () { window.print(); }, KEY + '+P');
       add('Select all', function () { document.execCommand('selectAll'); }, KEY + '+A');
       sep();
       add('Reader mode', function () { post('reader'); }, KEY + '+Alt+R');
@@ -1081,6 +1093,7 @@
   }
   function myLang() {
     if (lastLang) return lastLang;
+    if (window.__orbitLang && LANGS.indexOf(window.__orbitLang) >= 0) return window.__orbitLang;
     try { var n = new Intl.DisplayNames(['en'], { type: 'language' }).of((navigator.language || 'en').split('-')[0]); if (LANGS.indexOf(n) >= 0) return n; } catch (e) {}
     return 'English';
   }

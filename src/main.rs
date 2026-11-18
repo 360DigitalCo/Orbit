@@ -247,6 +247,8 @@ struct Settings {
     devtools: bool,
     force_dark: bool,
     ublock: bool,
+    language: String,
+    region: String,
 }
 
 impl Default for Settings {
@@ -265,6 +267,8 @@ impl Default for Settings {
             devtools: true,
             force_dark: false,
             ublock: true,
+            language: String::new(),
+            region: String::new(),
         }
     }
 }
@@ -357,6 +361,12 @@ fn clean_homepage(v: &str) -> Option<String> {
 
 /// Values typed on the Settings page win over settings.json.
 fn apply_prefs(s: &mut Settings, p: &HashMap<String, String>) {
+    if let Some(v) = p.get("language").filter(|v| LANGUAGES.contains(&v.as_str())) {
+        s.language = v.clone();
+    }
+    if let Some(v) = p.get("region").filter(|v| valid_region(v)) {
+        s.region = v.clone();
+    }
     if let Some(v) = p.get("search_url").filter(|v| valid_search_url(v)) {
         s.search_url = v.clone();
     }
@@ -512,6 +522,7 @@ fn build_inject(s: &Settings) -> String {
         .replace("__HOOK__", &js_string(hooks::ORIGIN))
         .replace("__TOKEN__", &js_string(hooks::token()))
         .replace("__MSGKEY__", &js_string(hooks::msg_key()))
+        .replace("__LANG__", &js_string(&s.language))
         .replace("__BLOCK_ALL__", &js_string(&all))
         .replace("__BLOCK_3P__", &js_string(&third))
         .replace("__ALLOW__", &js_string(&allow))
@@ -1245,6 +1256,17 @@ fn open_folder(dir: &std::path::Path) {
 }
 
 /// A private window is a second Orbit process. It keeps nothing on disk.
+/// Names the page translator understands; the first-run setup and Settings offer exactly these.
+const LANGUAGES: &[&str] = &[
+    "English", "Spanish", "French", "German", "Italian", "Portuguese", "Dutch", "Russian", "Polish", "Ukrainian",
+    "Turkish", "Greek", "Arabic", "Hebrew", "Hindi", "Chinese (Simplified)", "Chinese (Traditional)", "Japanese",
+    "Korean", "Vietnamese", "Thai", "Indonesian", "Swedish",
+];
+
+fn valid_region(s: &str) -> bool {
+    s.is_empty() || (s.len() == 2 && s.bytes().all(|b| b.is_ascii_uppercase()))
+}
+
 fn valid_hex(s: &str) -> bool {
     s.len() == 7 && s.starts_with('#') && s[1..].chars().all(|c| c.is_ascii_hexdigit())
 }
@@ -1943,6 +1965,9 @@ impl App {
             "scheme": match get("scheme").as_str() { "light" => "light", "dark" => "dark", _ => "system" },
             "vertical_tabs": get("vertical_tabs") == "1",
             "bookmarks_bar": get("bookmarks_bar") != "0",
+            "startup": if get("startup") == "restore" { "restore" } else { "newtab" },
+            "language": get("language"),
+            "region": get("region"),
         })
     }
 
@@ -2294,7 +2319,16 @@ impl App {
                     "force_dark": s.force_dark,
                     "download_dir": download_dir().to_string_lossy(),
                     "version": env!("CARGO_PKG_VERSION"),
+                    "language": s.language,
+                    "region": s.region,
                 });
+                if url == WELCOME_URL {
+                    v["found"] = serde_json::json!(import::detect()
+                        .iter()
+                        .map(|f| serde_json::json!({ "browser": f.browser, "count": f.count }))
+                        .collect::<Vec<_>>());
+                    v["note"] = serde_json::json!(self.note);
+                }
             }
             APPS_URL => {
                 v["apps"] = serde_json::json!(d.apps);
@@ -2516,6 +2550,8 @@ impl App {
             "motion" => matches!(value.trim(), "on" | "off"),
             "scheme" => matches!(value.trim(), "system" | "light" | "dark"),
             "onboarded" => value.trim() == "1",
+            "language" => value.trim().is_empty() || LANGUAGES.contains(&value.trim()),
+            "region" => valid_region(value.trim()),
             "startup" => matches!(value.trim(), "restore" | "newtab"),
             "bookmarks_bar" => matches!(value.trim(), "0" | "1"),
             "accent" => valid_hex(value.trim()) || value.trim().is_empty(),
@@ -3207,6 +3243,9 @@ impl App {
             "print" => self.with_active(|v| {
                 let _ = v.print();
             }),
+            "save_page" => self.with_active(|v| {
+                let _ = v.evaluate_script("window.__orbitSavePage&&window.__orbitSavePage();");
+            }),
             "unsupported" => self.show_dialog(hooks::Dialog {
                 id: 0,
                 kind: "alert".into(),
@@ -3475,6 +3514,16 @@ impl App {
             "translate_bar" => {
                 if let Some(v) = self.tabs.get(self.active).and_then(|t| t.view.as_ref()) {
                     let _ = v.evaluate_script("window.__orbitTrBar&&window.__orbitTrBar();");
+                }
+            }
+            "pip" => {
+                if let Some(v) = self.tabs.get(self.active).and_then(|t| t.view.as_ref()) {
+                    let _ = v.evaluate_script("(function(){try{if(document.pictureInPictureElement){document.exitPictureInPicture();return}var best=null,a=0;document.querySelectorAll('video').forEach(function(x){var r=x.getBoundingClientRect(),s=r.width*r.height;if(s>a&&x.readyState>0){a=s;best=x}});if(best)best.requestPictureInPicture()}catch(e){}})();");
+                }
+            }
+            "save_page" => {
+                if let Some(v) = self.tabs.get(self.active).and_then(|t| t.view.as_ref()) {
+                    let _ = v.evaluate_script("window.__orbitSavePage&&window.__orbitSavePage();");
                 }
             }
             "send_tab" => {

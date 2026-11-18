@@ -18,7 +18,8 @@ function orbitKeyCmd(e) {
         case 'u': return 'view_source';
         case 'p': return 'print';
         case 'f': return 'find';
-        case 'o': case 's': return 'unsupported';
+        case 's': return 'save_page';
+        case 'o': return 'unsupported';
         case ',': return 'settings';
         case '0': return 'zoom_reset';
         case '+': case '=': return 'zoom_in';
