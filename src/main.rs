@@ -88,6 +88,8 @@ static APPMODE: AtomicBool = AtomicBool::new(false);
 static BMBAR: AtomicBool = AtomicBool::new(true);
 /// 0 follows the system, 1 is light, 2 is dark.
 static SCHEME: AtomicU8 = AtomicU8::new(0);
+/// Spelling of Orbit's own text: 0 British, 1 American, 2 by device language, 3 Canadian.
+static SPELL: AtomicU8 = AtomicU8::new(2);
 
 const NEWTAB_HTML: &str = include_str!("pages/newtab.html");
 const BOOKMARKS_HTML: &str = include_str!("pages/bookmarks.html");
@@ -497,6 +499,7 @@ fn page_js() -> String {
     PAGE_JS
         .replace("/*__KEYS__*/", KEYS_JS)
         .replace("/*__RIPPLE__*/", RIPPLE_JS)
+        .replace("/*__SPELL__*/", &SPELL.load(Ordering::Relaxed).to_string())
 }
 
 fn build_inject(s: &Settings) -> String {
@@ -916,6 +919,15 @@ fn chrome_bg(window: &Window) -> (u8, u8, u8, u8) {
     }
 }
 
+fn spell_from(prefs: &HashMap<String, String>) -> u8 {
+    match prefs.get("region").map(String::as_str).unwrap_or("") {
+        "" => 2,
+        "CA" => 3,
+        "GB" | "IE" | "AU" | "NZ" | "ZA" | "IN" | "SG" | "HK" | "MY" | "KE" | "NG" | "PK" | "BD" => 0,
+        _ => 1,
+    }
+}
+
 fn scheme_from(prefs: &HashMap<String, String>) -> u8 {
     match prefs.get("scheme").map(String::as_str) {
         Some("light") => 1,
@@ -998,6 +1010,7 @@ fn ui_html() -> String {
         .replace("/*__SKIN_JS__*/", &skin::ui_js())
         .replace("/*__RIPPLE__*/", RIPPLE_JS)
         .replace("/*__KEYS__*/", KEYS_JS)
+        .replace("/*__SPELL__*/", &SPELL.load(Ordering::Relaxed).to_string())
 }
 
 // ---------------------------------------------------------------------------
@@ -1535,6 +1548,7 @@ impl App {
         apply_overrides(&mut settings, &store.data.overrides);
         apply_prefs(&mut settings, &store.data.prefs);
         SCHEME.store(scheme_from(&store.data.prefs), Ordering::Relaxed);
+        SPELL.store(spell_from(&store.data.prefs), Ordering::Relaxed);
         let inject = build_inject(&settings);
         let mut app = App {
             proxy,
@@ -2551,6 +2565,7 @@ impl App {
         apply_overrides(&mut s, &self.store.data.overrides);
         apply_prefs(&mut s, &self.store.data.prefs);
         SCHEME.store(scheme_from(&self.store.data.prefs), Ordering::Relaxed);
+        SPELL.store(spell_from(&self.store.data.prefs), Ordering::Relaxed);
         self.inject = build_inject(&s);
         self.settings = Arc::new(s);
         self.push_state();
@@ -2576,6 +2591,16 @@ impl App {
         };
         if ok {
             self.store.set_pref(key, value.trim());
+            if key == "region" {
+                SPELL.store(spell_from(&self.store.data.prefs), Ordering::Relaxed);
+                let js = format!("window.ORBIT_SPELL={};", SPELL.load(Ordering::Relaxed));
+                self.ui_script(&js);
+                for t in self.tabs.iter().filter(|t| is_internal(&t.url)) {
+                    if let Some(v) = &t.view {
+                        let _ = v.evaluate_script(&js);
+                    }
+                }
+            }
         }
         self.rebuild_settings();
         self.sync_geometry();

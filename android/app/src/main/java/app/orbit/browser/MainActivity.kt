@@ -258,8 +258,17 @@ class MainActivity : Activity() {
             override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
             override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
         })
-        address.setOnFocusChangeListener { _, f -> if (!f) hideSuggest() }
+        val clear = IconView(this, "close", p.soft)
+        clear.visibility = View.GONE
+        clear.setOnClickListener { address.setText(""); address.requestFocus() }
+        address.addTextChangedListener(object : android.text.TextWatcher {
+            override fun afterTextChanged(e: android.text.Editable?) { clear.visibility = if (address.hasFocus() && !e.isNullOrEmpty()) View.VISIBLE else View.GONE }
+            override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+        })
+        address.setOnFocusChangeListener { _, f -> if (!f) { hideSuggest(); clear.visibility = View.GONE } else if (address.text.isNotEmpty()) clear.visibility = View.VISIBLE }
         pill.addView(address, LinearLayout.LayoutParams(0, dp(this, 48), 1f))
+        pill.addView(clear, LinearLayout.LayoutParams(dp(this, 40), dp(this, 44)))
         bar.addView(pill, LinearLayout.LayoutParams(0, dp(this, 48), 1f))
 
         shortcut = IconView(this, "mic", p.ink)
@@ -268,6 +277,16 @@ class MainActivity : Activity() {
         tabIcon = IconView(this, "tabs", p.ink)
         tabIcon.label = "1"
         tabIcon.setOnClickListener { showTabs() }
+        // Long-press the tab button for quick actions, as in Chrome.
+        tabIcon.setOnLongClickListener {
+            val cur0 = curTab()
+            val rows = ArrayList<Row>()
+            rows.add(Row("New tab", icon = "tab") { newTab(home) })
+            rows.add(Row("New private tab", icon = "incog") { newTab(home, true) })
+            if (cur0 != null) rows.add(Row("Close tab", icon = "close") { closeTab(tabs.indexOf(cur0)) })
+            Dlg.sheet(this, null, rows, null)
+            true
+        }
         bar.addView(tabIcon, LinearLayout.LayoutParams(dp(this, 44), dp(this, 44)))
         val menu = IconView(this, "dots", p.ink)
         menu.setOnClickListener { showMenu() }
@@ -2127,11 +2146,19 @@ class MainActivity : Activity() {
         return o
     }
 
+    /** Spelling of Orbit's own text by region: 0 British, 1 American, 2 by device language, 3 Canadian. */
+    private fun spellMode(): Int = when (store.settingStr("region")) {
+        "" -> 2
+        "CA" -> 3
+        "GB", "IE", "AU", "NZ", "ZA", "IN", "SG", "HK", "MY", "KE", "NG", "PK", "BD" -> 0
+        else -> 1
+    }
+
     private fun pushData(t: Tab) {
         if (!t.hasWeb || !t.internal) return
         val d = dataFor(t).toString()
         // The theme is set explicitly so an Orbit page always matches the native bars around it.
-        t.web.evaluateJavascript("document.documentElement.setAttribute('data-theme','${if (p.dark) "dark" else "light"}');window.render&&window.render($d)", null)
+        t.web.evaluateJavascript("window.ORBIT_SPELL=${spellMode()};document.documentElement.setAttribute('data-theme','${if (p.dark) "dark" else "light"}');window.render&&window.render($d)", null)
     }
 
     private fun refreshInternalPages(kind: String) {
