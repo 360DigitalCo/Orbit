@@ -10,6 +10,8 @@
 <script>
 
 var S = null;
+var LANGS = ['English', 'Spanish', 'French', 'German', 'Italian', 'Portuguese', 'Dutch', 'Russian', 'Polish', 'Ukrainian', 'Turkish', 'Greek', 'Arabic', 'Hebrew', 'Hindi', 'Chinese (Simplified)', 'Chinese (Traditional)', 'Japanese', 'Korean', 'Vietnamese', 'Thai', 'Indonesian', 'Swedish'];
+var REGIONS = [['US', 'United States'], ['CA', 'Canada'], ['GB', 'United Kingdom'], ['IE', 'Ireland'], ['AU', 'Australia'], ['NZ', 'New Zealand'], ['DE', 'Germany'], ['FR', 'France'], ['ES', 'Spain'], ['IT', 'Italy'], ['PT', 'Portugal'], ['NL', 'Netherlands'], ['BE', 'Belgium'], ['CH', 'Switzerland'], ['AT', 'Austria'], ['SE', 'Sweden'], ['NO', 'Norway'], ['DK', 'Denmark'], ['FI', 'Finland'], ['PL', 'Poland'], ['UA', 'Ukraine'], ['TR', 'Turkey'], ['GR', 'Greece'], ['IL', 'Israel'], ['SA', 'Saudi Arabia'], ['AE', 'United Arab Emirates'], ['EG', 'Egypt'], ['ZA', 'South Africa'], ['NG', 'Nigeria'], ['KE', 'Kenya'], ['IN', 'India'], ['PK', 'Pakistan'], ['BD', 'Bangladesh'], ['ID', 'Indonesia'], ['PH', 'Philippines'], ['VN', 'Vietnam'], ['TH', 'Thailand'], ['MY', 'Malaysia'], ['SG', 'Singapore'], ['JP', 'Japan'], ['KR', 'South Korea'], ['CN', 'China'], ['TW', 'Taiwan'], ['HK', 'Hong Kong'], ['MX', 'Mexico'], ['BR', 'Brazil'], ['AR', 'Argentina'], ['CL', 'Chile'], ['CO', 'Colombia'], ['PE', 'Peru']];
 function row(label, desc, ctl) {
   var r = el('div', 'row'); var rt = el('div', 'rt'); rt.appendChild(el('b', '', label)); if (desc) { var s = el('span', '', desc); s.style.whiteSpace = 'normal'; rt.appendChild(s); }
   r.appendChild(rt); if (ctl) r.appendChild(ctl); return r;
@@ -17,6 +19,14 @@ function row(label, desc, ctl) {
 window.render = function (d) {
   S = d.s; var r = $('root'); r.textContent = '';
   r.appendChild(head('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>', 'Settings'));
+  r.appendChild(el('div', 'sub', 'Language and region'));
+  var cl = el('div', 'card'); r.appendChild(cl);
+  var lg = el('select'); LANGS.forEach(function (n) { var o = el('option', '', n); o.value = n; if ((d.lang || 'English') === n) o.selected = true; lg.appendChild(o); });
+  lg.addEventListener('change', function () { send({ cmd: 'set', key: 'translateTo', value: lg.value }); });
+  var rg = el('select'); [['', 'Not set']].concat(REGIONS).forEach(function (n) { var o = el('option', '', n[1]); o.value = n[0]; if ((d.region || '') === n[0]) o.selected = true; rg.appendChild(o); });
+  rg.addEventListener('change', function () { send({ cmd: 'set', key: 'region', value: rg.value }); });
+  cl.appendChild(row('Your language', 'The default when you translate a page.', lg));
+  cl.appendChild(row('Your region', 'Saved on this device.', rg));
   r.appendChild(el('div', 'sub', '360 account'));
   var ca = el('div', 'card pad'); r.appendChild(ca);
   if (d.acct) {
@@ -41,7 +51,7 @@ window.render = function (d) {
   var c = el('div', 'card pad'); r.appendChild(c);
   c.appendChild(el('b', '', 'Search engine address'));
   var i = el('input'); i.type = 'url'; i.value = S.search; i.autocapitalize = 'off'; i.spellcheck = false; c.appendChild(i);
-  c.appendChild(el('p', 'st', 'Use %s where the search words go. Default: ' + d['default']));
+  c.appendChild(el('p', 'st', 'Use %s where the search words go. Default: ' + (d['default'] || 'https://360-search.com/search?q=%s')));
   var b = el('div', 'bar'), sv = el('button', 'btn pri', 'Save'), rs = el('button', 'btn', 'Use 360 Search');
   sv.addEventListener('click', function () { send({ cmd: 'set', key: 'search', value: i.value }); });
   rs.addEventListener('click', function () { send({ cmd: 'set', key: 'search', value: '' }); });

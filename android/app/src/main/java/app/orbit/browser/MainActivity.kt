@@ -127,7 +127,7 @@ class MainActivity : Activity() {
         trJs = try { assets.open("translate.js").bufferedReader().readText() } catch (e: Exception) { "" }
         window.statusBarColor = p.paper
         window.navigationBarColor = p.paper
-        if (!p.dark) window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+        window.decorView.systemUiVisibility = if (p.dark) View.SYSTEM_UI_FLAG_VISIBLE else View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
         buildUi()
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(updDone, android.content.IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE), Context.RECEIVER_EXPORTED)
         else registerReceiver(updDone, android.content.IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE))
@@ -136,6 +136,11 @@ class MainActivity : Activity() {
         if (intent?.action == "app.orbit.browser.PRIVATE") newTab(home, true)
         else if (launch != null) newTab(launch)
         if (tabs.isEmpty()) newTab(home)
+        // First run: a short setup. People who already have data in Orbit skip it.
+        if (!store.settingBool("onboarded")) {
+            if (store.history().length() > 0 || store.bookmarks().length() > 0 || launch != null) store.setSetting("onboarded", true)
+            else openInternalTab("orbit://welcome")
+        }
         if (store.settingBool("autoupdate") && BuildInfo.version().isNotEmpty() && !BuildInfo.version().endsWith("-dev") && System.currentTimeMillis() - store.updChecked() > 86400000L) { store.updMark(); main.postDelayed({ checkUpdate(false) }, 4000) }
     }
 
@@ -614,6 +619,8 @@ class MainActivity : Activity() {
             rows.add(Row("Open image in new tab", icon = "tab") { newTab(image) })
             rows.add(Row("Download image", icon = "dl") { startDownload(image, w.settings.userAgentString, null, null) })
             rows.add(Row("Copy image address", icon = "share") { copyText(image); toast("Address copied") })
+            rows.add(Row("Share image", icon = "share") { shareUrl(image) })
+            if (image.startsWith("http")) rows.add(Row("Search image with Google Lens", sub = "Opens Google Lens in a new tab", icon = "find") { newTab("https://lens.google.com/uploadbyurl?url=" + android.net.Uri.encode(image)) })
         }
         if (rows.isEmpty()) return
         Dlg.sheet(this, shortUrl(link ?: image ?: ""), rows, null)
@@ -815,14 +822,14 @@ class MainActivity : Activity() {
 
     private val internalNames = setOf(
         "newtab", "bookmarks", "history", "downloads", "settings", "passwords", "autofill",
-        "permissions", "version", "viewsource", "pdf", "error", "notes", "music", "traceglyph", "reading"
+        "permissions", "version", "viewsource", "pdf", "error", "notes", "music", "traceglyph", "reading", "welcome"
     )
 
     private fun titleOf(kind: String): String = when (kind) {
         "newtab" -> "New tab"; "bookmarks" -> "Bookmarks"; "history" -> "History"; "downloads" -> "Downloads"
         "settings" -> "Settings"; "passwords" -> "Passwords"; "autofill" -> "Autofill"
         "permissions" -> "Site permissions"; "version" -> "About Orbit"; "viewsource" -> "Page source"
-        "notes" -> "Notes"; "reading" -> "Reading list"; "music" -> "Music"; "traceglyph" -> "TraceGlyph"; "pdf" -> "PDF"; "error" -> "Can't reach this page"; else -> "Orbit"
+        "notes" -> "Notes"; "reading" -> "Reading list"; "music" -> "Music"; "traceglyph" -> "TraceGlyph"; "welcome" -> "Welcome to Orbit"; "pdf" -> "PDF"; "error" -> "Can't reach this page"; else -> "Orbit"
     }
 
     /** Shows one of Orbit's own pages in this tab. `shownUrl` keeps a failed address for Retry. */
@@ -1231,36 +1238,26 @@ class MainActivity : Activity() {
         val head = LinearLayout(a)
         head.orientation = LinearLayout.HORIZONTAL
         head.gravity = Gravity.CENTER_VERTICAL
-        head.setPadding(dp(a, 16), dp(a, 10), dp(a, 8), dp(a, 6))
+        head.setPadding(dp(a, 20), dp(a, 14), dp(a, 12), dp(a, 8))
         val title = TextView(a)
-        title.textSize = 20f
+        title.textSize = 26f
         title.setTextColor(p.ink)
-        title.typeface = android.graphics.Typeface.DEFAULT_BOLD
         head.addView(title, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        val add = TextView(a)
-        add.text = "New tab"
-        add.textSize = 14f
-        add.setTextColor(Color.WHITE)
-        add.typeface = android.graphics.Typeface.DEFAULT_BOLD
-        add.setPadding(dp(a, 16), dp(a, 9), dp(a, 16), dp(a, 9))
-        add.background = rounded(p.accent, dp(a, 20).toFloat())
-        add.setOnClickListener { d.dismiss(); newTab(home) }
-        val pv = TextView(a)
-        pv.text = "Private"
-        pv.textSize = 14f
-        pv.setTextColor(p.accent)
-        pv.typeface = android.graphics.Typeface.DEFAULT_BOLD
-        pv.setPadding(dp(a, 12), dp(a, 9), dp(a, 12), dp(a, 9))
-        pv.setOnClickListener { d.dismiss(); newTab(home, true) }
-        head.addView(pv)
-        head.addView(add)
-        val all = TextView(a)
-        all.text = "Close all"
-        all.textSize = 14f
-        all.setTextColor(p.danger)
-        all.typeface = android.graphics.Typeface.DEFAULT_BOLD
-        all.setPadding(dp(a, 14), dp(a, 9), dp(a, 14), dp(a, 9))
-        all.setOnClickListener {
+        fun chip(label: String, color: Int, fn: () -> Unit): TextView {
+            val c = TextView(a)
+            c.text = label
+            c.textSize = 14f
+            c.setTextColor(color)
+            c.typeface = android.graphics.Typeface.DEFAULT_BOLD
+            c.gravity = Gravity.CENTER
+            c.setPadding(dp(a, 16), 0, dp(a, 16), 0)
+            c.background = rounded(p.paper, dp(a, 20).toFloat())
+            c.setOnClickListener { fn() }
+            return c
+        }
+        val chipLp = { val l = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(a, 40)); l.leftMargin = dp(a, 8); l }
+        head.addView(chip("Private", p.accent) { d.dismiss(); newTab(home, true) }, chipLp())
+        head.addView(chip("Close all", p.danger) {
             Dlg.confirm(a, "Close all tabs?", "Pinned tabs stay open.", "Close", danger = true) { ok ->
                 if (ok) {
                     val keep = tabs.filter { it.pinned }
@@ -1270,14 +1267,15 @@ class MainActivity : Activity() {
                     d.dismiss()
                 }
             }
-        }
-        head.addView(all)
+        }, chipLp())
         page.addView(head)
         val sv = android.widget.ScrollView(a)
         val grid = LinearLayout(a)
         grid.orientation = LinearLayout.VERTICAL
         grid.setPadding(dp(a, 10), dp(a, 4), dp(a, 10), dp(a, 20))
         sv.addView(grid)
+        sv.clipToPadding = false
+        sv.setPadding(0, 0, 0, dp(a, 84))
         page.addView(sv, LinearLayout.LayoutParams(-1, 0, 1f))
 
         fun rebuild() {
@@ -1292,7 +1290,7 @@ class MainActivity : Activity() {
                 }
                 val card = LinearLayout(a)
                 card.orientation = LinearLayout.VERTICAL
-                card.setPadding(dp(a, 14), dp(a, 12), dp(a, 8), dp(a, 14))
+                card.setPadding(dp(a, 14), dp(a, 10), dp(a, 6), dp(a, 12))
                 val gc = if (t.group.isNotEmpty()) groupColor(t.group) else 0
                 card.background = rounded(p.paper, dp(a, 22).toFloat(), if (i == cur) p.accent else gc, if (i == cur || gc != 0) dp(a, 2) else 0)
                 val top = LinearLayout(a)
@@ -1302,7 +1300,7 @@ class MainActivity : Activity() {
                 tt.text = (if (t.group.isNotEmpty()) "[" + t.group + "] " else "") + (if (t.priv) "Private · " else "") + (if (t.pinned) "• " else "") + t.title.ifEmpty { t.url }
                 tt.maxLines = 2
                 tt.ellipsize = android.text.TextUtils.TruncateAt.END
-                tt.textSize = 14.5f
+                tt.textSize = 14f
                 tt.setTextColor(p.ink)
                 tt.typeface = android.graphics.Typeface.DEFAULT_BOLD
                 top.addView(tt, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
@@ -1323,7 +1321,17 @@ class MainActivity : Activity() {
                     iv.background = rounded(p.field, dp(a, 10).toFloat())
                     iv.clipToOutline = true
                     iv.outlineProvider = object : android.view.ViewOutlineProvider() { override fun getOutline(v: View, o: android.graphics.Outline) { o.setRoundRect(0, 0, v.width, v.height, dp(a, 10).toFloat()) } }
-                    card.addView(iv, LinearLayout.LayoutParams(-1, dp(a, 120)).also { it.topMargin = dp(a, 8) })
+                    card.addView(iv, LinearLayout.LayoutParams(-1, dp(a, 110)).also { it.topMargin = dp(a, 8); it.bottomMargin = dp(a, 2) })
+                }
+                if (th == null || t.priv) {
+                    val ph = TextView(a)
+                    ph.text = if (t.priv) "Private" else (hostLine(t).trim().take(1).uppercase().ifEmpty { "O" })
+                    ph.gravity = Gravity.CENTER
+                    ph.textSize = if (t.priv) 15f else 34f
+                    ph.setTextColor(if (t.priv) p.soft else p.accent)
+                    ph.typeface = android.graphics.Typeface.DEFAULT_BOLD
+                    ph.background = rounded(p.field, dp(a, 14).toFloat())
+                    card.addView(ph, LinearLayout.LayoutParams(-1, dp(a, 110)).also { it.topMargin = dp(a, 8); it.bottomMargin = dp(a, 2) })
                 }
                 val sub = TextView(a)
                 sub.text = hostLine(t)
@@ -1365,9 +1373,26 @@ class MainActivity : Activity() {
             }
         }
         rebuild()
-        d.setContentView(page)
+        val fab = TextView(a)
+        fab.text = "+  New tab"
+        fab.textSize = 16f
+        fab.setTextColor(Color.WHITE)
+        fab.typeface = android.graphics.Typeface.DEFAULT_BOLD
+        fab.gravity = Gravity.CENTER
+        fab.setPadding(dp(a, 24), 0, dp(a, 26), 0)
+        fab.background = rounded(p.accent, dp(a, 28).toFloat())
+        fab.elevation = dp(a, 6).toFloat()
+        fab.setOnClickListener { d.dismiss(); newTab(home) }
+        val shell = FrameLayout(a)
+        shell.setBackgroundColor(p.strip)
+        shell.addView(page, FrameLayout.LayoutParams(-1, -1))
+        shell.addView(fab, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(a, 56), Gravity.BOTTOM or Gravity.END).also { it.setMargins(0, 0, dp(a, 20), dp(a, 24)) })
+        d.setContentView(shell)
         d.window?.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
         d.window?.setBackgroundDrawableResource(android.R.color.transparent)
+        d.window?.statusBarColor = p.strip
+        d.window?.navigationBarColor = p.strip
+        d.window?.decorView?.systemUiVisibility = if (p.dark) View.SYSTEM_UI_FLAG_VISIBLE else View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
         d.show()
     }
 
@@ -1422,6 +1447,7 @@ class MainActivity : Activity() {
             if (translated.contains(t)) rows.add(Row("Show original", icon = "reader") { t.web.reload(); translated.remove(t) })
             rows.add(Row("Send to your devices", sub = "Opens on your other Orbit apps", icon = "share") { sendToDevices() })
             rows.add(Row("Find in page", icon = "find") { openFind() })
+            rows.add(Row("Copy link to highlight", sub = "Select text on the page first", icon = "share") { copyHighlightLink() })
             rows.add(Row("Reader mode", icon = "reader") { readerMode() })
             rows.add(Row(if (speaking) "Stop listening" else "Listen to page", icon = "reader") { listenToggle() })
             rows.add(Row("Desktop site", sub = "Remembered for this site", value = if (t.desktop) "On" else "Off", icon = "desk") { t.desktop = !t.desktop; store.desktopSiteSet(hostOf(t.url), t.desktop); applyWebSettings(t); t.web.reload() })
@@ -1437,6 +1463,7 @@ class MainActivity : Activity() {
         rows.add(Row("Autofill", icon = "pin") { openInternalTab("orbit://autofill") })
         rows.add(Row("Site permissions", icon = "shield") { openInternalTab("orbit://permissions") })
         rows.add(Row("Settings", icon = "gear") { openInternalTab("orbit://settings") })
+        rows.add(Row("Welcome tour", icon = "info") { openInternalTab("orbit://welcome") })
         rows.add(Row("About Orbit", icon = "info") { openInternalTab("orbit://version") })
         dlg = Dlg.sheet(this, null, rows, quick)
     }
@@ -1816,6 +1843,20 @@ class MainActivity : Activity() {
         (getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).hideSoftInputFromWindow(findInput.windowToken, 0)
     }
 
+    /** Copies a link that opens this page with the selected text highlighted (a text fragment). */
+    private fun copyHighlightLink() {
+        val t = curTab() ?: return
+        if (!t.hasWeb || t.internal || !t.url.startsWith("http")) { toast("Open a web page first"); return }
+        t.web.evaluateJavascript("(function(){return String(window.getSelection?window.getSelection():'')})()") { r ->
+            val sel = try { (org.json.JSONTokener(r).nextValue() as? String) ?: "" } catch (e: Exception) { "" }
+            val text = sel.replace(Regex("\\s+"), " ").trim()
+            if (text.isEmpty() || text.length > 400) { toast("Select a short piece of text first"); return@evaluateJavascript }
+            val base = t.url.substringBefore('#')
+            copyText(base + "#:~:text=" + android.net.Uri.encode(text).replace("-", "%2D"))
+            toast("Link copied")
+        }
+    }
+
     private fun saveToReading(offline: Boolean) {
         val t = curTab() ?: return
         if (!t.hasWeb || t.internal || !t.url.startsWith("http")) return
@@ -2033,10 +2074,11 @@ class MainActivity : Activity() {
             "bookmarks" -> o.put("items", store.bookmarks())
             "history" -> o.put("items", store.history())
             "downloads" -> o.put("items", store.downloads())
-            "settings" -> { o.put("s", store.settingsJson()); o.put("version", BuildInfo.version()); o.put("default", store.defaultSearch)
+            "settings" -> { o.put("s", store.settingsJson()); o.put("lang", myLanguage()); o.put("region", store.settingStr("region")); o.put("version", BuildInfo.version()); o.put("default", store.defaultSearch)
                 val ac = store.account()
                 o.put("acct", if (ac == null) JSONObject.NULL else JSONObject().put("email", ac.optString("email")).put("synced", ac.optLong("synced")).put("hist", ac.optBoolean("hist")))
                 o.put("acctMsg", acctMsg) }
+            "welcome" -> { o.put("s", store.settingsJson()); o.put("lang", myLanguage()); o.put("region", store.settingStr("region")) }
             "version" -> { o.put("version", BuildInfo.version()); o.put("updMsg", updMsg) }
             "passwords" -> {
                 o.put("status", Vault.status()); o.put("logins", Vault.logins()); o.put("msg", vaultMsg)
@@ -2114,6 +2156,7 @@ class MainActivity : Activity() {
             "set" -> applySetting(o.optString("key"), o.opt("value"), t)
             "clear_data" -> clearData(o.optString("what"), t)
             "update_check" -> checkUpdate(true)
+            "welcome_done" -> { store.setSetting("onboarded", true); openUrl(t, home) }
             "default_browser" -> {
                 try {
                     if (Build.VERSION.SDK_INT >= 29) {
@@ -2201,6 +2244,9 @@ class MainActivity : Activity() {
                 else if (s.isEmpty()) store.setSetting("search", store.defaultSearch)
             }
             "block", "restore", "desktop", "cosmetic", "darkpages", "writing", "traceglyph", "autoupdate", "hidebar", "strip", "httpsonly", "savehist", "clearexit", "suggest", "bottombar", "translateprompt", "lockprivate" -> if (v is Boolean) store.setSetting(key, v)
+            "translateTo" -> if (v is String && v in languages) store.setSetting("translateTo", v)
+            "region" -> if (v is String && (v.isEmpty() || Regex("[A-Z]{2}").matches(v))) store.setSetting("region", v)
+            "onboarded" -> if (v is Boolean) store.setSetting("onboarded", v)
             "toolbtn" -> if (v is String && v in listOf("voice", "share", "newtab", "translate", "none")) { store.setSetting(key, v); applyShortcut() }
             "homepage" -> {
                 val h = (v as? String)?.trim() ?: ""

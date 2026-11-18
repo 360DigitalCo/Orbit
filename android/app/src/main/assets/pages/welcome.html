@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Welcome to Orbit</title>
+<link rel="stylesheet" href="common.css">
+<style>
+.hero{text-align:center;padding:36px 8px 8px}.hero h1{font-size:30px;margin:14px 0 6px}.hero p{color:var(--ink-soft);line-height:1.5;margin:0 auto;max-width:420px}
+.orb{width:92px;height:92px;margin:0 auto;color:var(--accent)}
+.dots{display:flex;gap:7px;justify-content:center;margin:18px 0 6px}.dots i{width:7px;height:7px;border-radius:50%;background:var(--line)}.dots i.on{width:22px;border-radius:4px;background:var(--accent)}
+.nav{display:flex;gap:10px;margin-top:18px}.nav .g{flex:1}
+select.full{width:100%;min-height:48px;padding:0 12px;border-radius:14px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font:inherit}
+.lab{margin:14px 4px 6px;font-size:13px;color:var(--ink-soft);font-weight:600}
+.row.sel{background:var(--accent-soft)}
+</style>
+</head><body>
+<div class="wrap" id="root"></div>
+<div class="dots" id="dots"></div>
+<script src="common.js"></script>
+<script>
+var LANGS = ['English', 'Spanish', 'French', 'German', 'Italian', 'Portuguese', 'Dutch', 'Russian', 'Polish', 'Ukrainian', 'Turkish', 'Greek', 'Arabic', 'Hebrew', 'Hindi', 'Chinese (Simplified)', 'Chinese (Traditional)', 'Japanese', 'Korean', 'Vietnamese', 'Thai', 'Indonesian', 'Swedish'];
+var REGIONS = [['US', 'United States'], ['CA', 'Canada'], ['GB', 'United Kingdom'], ['IE', 'Ireland'], ['AU', 'Australia'], ['NZ', 'New Zealand'], ['DE', 'Germany'], ['FR', 'France'], ['ES', 'Spain'], ['IT', 'Italy'], ['PT', 'Portugal'], ['NL', 'Netherlands'], ['BE', 'Belgium'], ['CH', 'Switzerland'], ['AT', 'Austria'], ['SE', 'Sweden'], ['NO', 'Norway'], ['DK', 'Denmark'], ['FI', 'Finland'], ['PL', 'Poland'], ['UA', 'Ukraine'], ['TR', 'Turkey'], ['GR', 'Greece'], ['IL', 'Israel'], ['SA', 'Saudi Arabia'], ['AE', 'United Arab Emirates'], ['EG', 'Egypt'], ['ZA', 'South Africa'], ['NG', 'Nigeria'], ['KE', 'Kenya'], ['IN', 'India'], ['PK', 'Pakistan'], ['BD', 'Bangladesh'], ['ID', 'Indonesia'], ['PH', 'Philippines'], ['VN', 'Vietnam'], ['TH', 'Thailand'], ['MY', 'Malaysia'], ['SG', 'Singapore'], ['JP', 'Japan'], ['KR', 'South Korea'], ['CN', 'China'], ['TW', 'Taiwan'], ['HK', 'Hong Kong'], ['MX', 'Mexico'], ['BR', 'Brazil'], ['AR', 'Argentina'], ['CL', 'Chile'], ['CO', 'Colombia'], ['PE', 'Peru']];
+var ENGINES = [['360 Search', 'https://360-search.com/search?q=%s', 'The default, made for Orbit.'], ['DuckDuckGo', 'https://duckduckgo.com/?q=%s', 'Private search.'], ['Brave Search', 'https://search.brave.com/search?q=%s', 'Independent index.'], ['Startpage', 'https://www.startpage.com/do/search?q=%s', 'Google results, anonymised.'], ['Ecosia', 'https://www.ecosia.org/search?q=%s', 'Plants trees.']];
+
+var STEPS = ['welcome', 'region', 'search', 'privacy', 'layout', 'default', 'done'];
+var step = 0, D = null;
+function set(k, v) { send({ cmd: 'set', key: k, value: v }); }
+function row(label, desc, ctl) {
+  var r = el('div', 'row'); var rt = el('div', 'rt'); rt.appendChild(el('b', '', label)); if (desc) { var s = el('span', '', desc); s.style.whiteSpace = 'normal'; rt.appendChild(s); }
+  r.appendChild(rt); if (ctl) r.appendChild(ctl); return r;
+}
+function nav(back, label) {
+  var n = el('div', 'nav');
+  if (back) { var b = el('button', 'btn', 'Back'); b.addEventListener('click', function () { step--; paint(); }); n.appendChild(b); }
+  n.appendChild(el('span', 'g'));
+  if (step < STEPS.length - 1) { var k = el('button', 'btn', 'Skip'); k.addEventListener('click', function () { send({ cmd: 'welcome_done' }); }); n.appendChild(k); }
+  var x = el('button', 'btn pri', label || 'Next'); x.addEventListener('click', function () { if (step === STEPS.length - 1) send({ cmd: 'welcome_done' }); else { step++; paint(); } });
+  n.appendChild(x); return n;
+}
+function pick(label, list, cur, fn, blank) {
+  var w = el('div'); w.appendChild(el('div', 'lab', label));
+  var s = el('select', 'full');
+  if (blank) { var o0 = el('option', '', blank); o0.value = ''; s.appendChild(o0); }
+  list.forEach(function (x) { var o = el('option', '', x[1]); o.value = x[0]; if (x[0] === cur) o.selected = true; s.appendChild(o); });
+  s.addEventListener('change', function () { fn(s.value); }); w.appendChild(s); return w;
+}
+function head2(r, t, s) { var h = el('h1', '', t); h.style.margin = '18px 4px 6px'; r.appendChild(h); var p = el('p', 'st', s); p.style.margin = '0 4px 14px'; r.appendChild(p); }
+function paint() {
+  if (!D) return;
+  var r = $('root'), S = D.s; r.textContent = '';
+  var id = STEPS[step];
+  if (id === 'welcome') {
+    var h = el('div', 'hero');
+    h.innerHTML = '<svg class="orb" viewBox="-2 -2 28 28" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="6"/><ellipse cx="12" cy="12" rx="11" ry="4" transform="rotate(-24 12 12)"/></svg>';
+    h.appendChild(el('h1', '', 'Welcome to Orbit'));
+    h.appendChild(el('p', '', 'A fast, private browser from 360Digital, Co. A minute of setup, and you can change everything later in Settings.'));
+    r.appendChild(h); r.appendChild(nav(false, 'Get started'));
+  } else if (id === 'region') {
+    head2(r, 'Language and region', 'Your language is the default for translating pages.');
+    r.appendChild(pick('Your language', LANGS.map(function (x) { return [x, x]; }), D.lang, function (v) { set('translateTo', v); }));
+    r.appendChild(pick('Your region', REGIONS, D.region || '', function (v) { set('region', v); }, 'Not set'));
+    r.appendChild(nav(true));
+  } else if (id === 'search') {
+    head2(r, 'Choose a search engine', 'Used in the address bar and on the new tab page.');
+    var c = el('div', 'card');
+    ENGINES.forEach(function (e) {
+      var on = S.search === e[1], x = row(e[0], e[2], on ? el('span', 'pill', 'Selected') : null);
+      if (on) x.className += ' sel'; x.addEventListener('click', function () { set('search', e[1]); }); c.appendChild(x);
+    });
+    r.appendChild(c); r.appendChild(nav(true));
+  } else if (id === 'privacy') {
+    head2(r, 'Your privacy', 'Turn off anything that breaks a site you use.');
+    var p = el('div', 'card');
+    p.appendChild(row('Block ads and trackers', 'Uses a built-in host list.', sw(S.block, function (v) { set('block', v); })));
+    p.appendChild(row('Hide cookie banners', 'Removes consent pop-ups.', sw(S.cosmetic, function (v) { set('cosmetic', v); })));
+    p.appendChild(row('Remove tracking from links', 'Strips utm and click-ID parameters.', sw(S.strip, function (v) { set('strip', v); })));
+    p.appendChild(row('HTTPS only', 'Warns before opening a page without encryption.', sw(S.httpsonly, function (v) { set('httpsonly', v); })));
+    p.appendChild(row('Dark pages', 'Darken sites that only have a light design.', sw(S.darkpages, function (v) { set('darkpages', v); })));
+    r.appendChild(p); r.appendChild(nav(true));
+  } else if (id === 'layout') {
+    head2(r, 'Where should the address bar go?', 'Bottom is easier to reach with one hand.');
+    var g = el('div', 'card');
+    [['At the top', false], ['At the bottom', true]].forEach(function (o) {
+      var on = !!S.bottombar === o[1], x = row(o[0], '', on ? el('span', 'pill', 'Selected') : null);
+      if (on) x.className += ' sel'; x.addEventListener('click', function () { set('bottombar', o[1]); }); g.appendChild(x);
+    });
+    g.appendChild(row('Continue where I left off', 'Reopen your tabs when Orbit starts.', sw(S.restore, function (v) { set('restore', v); })));
+    r.appendChild(g); r.appendChild(nav(true));
+  } else if (id === 'default') {
+    head2(r, 'Make Orbit your default browser', 'Links from other apps will open in Orbit.');
+    var b = el('button', 'btn pri', 'Set as default browser'); b.addEventListener('click', function () { send({ cmd: 'default_browser' }); });
+    r.appendChild(b); r.appendChild(nav(true));
+  } else {
+    head2(r, 'You’re all set', 'Tips: swipe along the address bar to switch tabs, long-press a link or image for more actions, and open the menu for translate, QR codes, reader mode and send to your devices.');
+    r.appendChild(nav(true, 'Start browsing'));
+  }
+  var dots = $('dots'); dots.textContent = '';
+  STEPS.forEach(function (_, i) { dots.appendChild(el('i', i === step ? 'on' : '')); });
+}
+window.render = function (d) { D = d; paint(); };
+</script>
+</body></html>
