@@ -1142,6 +1142,30 @@
     window.__orbitTr.toast('Translating…');
     call(text, myLang()).then(function (r) { if (r && r.translated) window.__orbitTr.card('Translated to ' + myLang(), r.translated); else window.__orbitTr.toast('Could not translate: ' + ((r && r.error) || 'no answer')); });
   }
+  // Chrome's offer: a small prompt when a page is written in a language other than yours.
+  var CODES = { English: 'en', Spanish: 'es', French: 'fr', German: 'de', Italian: 'it', Portuguese: 'pt', Dutch: 'nl', Russian: 'ru', Polish: 'pl', Ukrainian: 'uk', Turkish: 'tr', Greek: 'el', Arabic: 'ar', Hebrew: 'he', Hindi: 'hi', 'Chinese (Simplified)': 'zh', Japanese: 'ja', Korean: 'ko', Vietnamese: 'vi', Thai: 'th', Indonesian: 'id', Swedish: 'sv' };
+  function offer() {
+    try {
+      if (!/^https?:/.test(location.href) || document.getElementById('orbit-tr-bar') || document.getElementById('orbit-tr-offer')) return;
+      var pl = (document.documentElement.lang || '').toLowerCase().split('-')[0], mine = CODES[myLang()], from = '';
+      Object.keys(CODES).forEach(function (n) { if (CODES[n] === pl) from = n; });
+      if (!pl || !mine || !from || pl === mine) return;
+      if (localStorage.getItem('orbit-tr-never') === '1' || sessionStorage.getItem('orbit-tr-offered')) return;
+      if (((document.body && document.body.innerText) || '').length < 600) return;
+      sessionStorage.setItem('orbit-tr-offered', '1');
+      var d = document.createElement('div'); d.id = 'orbit-tr-offer';
+      d.style.cssText = 'position:fixed;top:14px;right:14px;z-index:2147483647;background:#fff;color:#1b2433;border-radius:16px;padding:12px 14px;font:14px system-ui,sans-serif;box-shadow:0 10px 34px rgba(0,0,0,.35);display:flex;flex-direction:column;gap:10px;max-width:290px';
+      var t = document.createElement('div'); t.textContent = 'This page is in ' + from + '. Translate it to ' + myLang() + '?';
+      var r = document.createElement('div'); r.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap';
+      function b(label, primary, fn) { var x = document.createElement('button'); x.type = 'button'; x.textContent = label; x.style.cssText = 'border:0;border-radius:18px;padding:8px 14px;font:600 13px system-ui,sans-serif;cursor:pointer;background:' + (primary ? '#1a62e6' : '#e8eefb') + ';color:' + (primary ? '#fff' : '#1a62e6'); x.addEventListener('click', function () { d.remove(); fn(); }); r.appendChild(x); }
+      b('Translate', true, function () { bar(); });
+      b('Not now', false, function () {});
+      b('Never for this site', false, function () { try { localStorage.setItem('orbit-tr-never', '1'); } catch (e) {} });
+      d.appendChild(t); d.appendChild(r); (document.body || document.documentElement).appendChild(d);
+      setTimeout(function () { if (d.parentNode) d.remove(); }, 20000);
+    } catch (e) {}
+  }
+  if (document.readyState === 'complete') setTimeout(offer, 900); else window.addEventListener('load', function () { setTimeout(offer, 900); });
   Object.defineProperty(window, '__orbitTrBar', { value: bar });
   Object.defineProperty(window, '__orbitTrSel', { value: selection });
 })();

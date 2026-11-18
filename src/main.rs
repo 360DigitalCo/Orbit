@@ -1255,6 +1255,22 @@ fn open_folder(dir: &std::path::Path) {
     }
 }
 
+/// Opens the system page where the default browser is chosen.
+fn open_default_apps() {
+    #[cfg(windows)]
+    {
+        let _ = std::process::Command::new("explorer").arg("ms-settings:defaultapps").spawn();
+    }
+    #[cfg(target_os = "macos")]
+    {
+        let _ = std::process::Command::new("open").arg("x-apple.systempreferences:com.apple.Desktop-Settings.extension").spawn();
+    }
+    #[cfg(not(any(windows, target_os = "macos")))]
+    {
+        let _ = std::process::Command::new("xdg-settings").args(["set", "default-web-browser", "orbit.desktop"]).spawn();
+    }
+}
+
 /// A private window is a second Orbit process. It keeps nothing on disk.
 /// Names the page translator understands; the first-run setup and Settings offer exactly these.
 const LANGUAGES: &[&str] = &[
@@ -3087,7 +3103,7 @@ impl App {
             "notes" => self.open_internal(NOTES_URL),
             "reading" => self.open_internal(READING_URL),
             "apps" => self.open_internal(APPS_URL),
-            "performance" => self.open_internal(PERF_URL),
+            "performance" | "tasks" => self.open_internal(PERF_URL),
             "install_app" => self.install_app(),
             "duplicate" => {
                 if let Some(u) = self.tabs.get(self.active).map(|t| t.url.clone()) {
@@ -3345,6 +3361,7 @@ impl App {
                 self.push_pages();
             }
             "install_app" => self.install_app(),
+            "default_browser" => open_default_apps(),
             "app_open" => {
                 if self.store.data.apps.iter().any(|a| a.url == m.text) {
                     open_app_window(&m.text);

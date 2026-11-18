@@ -69,6 +69,8 @@ function orbitKeyCmd(e) {
     }
   } else if (!mod && !a && s && k === 'f5') {
     return 'hard_reload';
+  } else if (!mod && !a && s && k === 'escape') {
+    return 'tasks';
   }
   return null;
 }

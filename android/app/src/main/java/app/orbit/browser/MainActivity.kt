@@ -1416,15 +1416,16 @@ class MainActivity : Activity() {
         val quick = LinearLayout(this)
         quick.orientation = LinearLayout.HORIZONTAL
         quick.setPadding(dp(this, 8), dp(this, 2), dp(this, 8), dp(this, 8))
-        fun q(kind: String, on: Boolean, fn: () -> Unit) {
+        fun q(kind: String, on: Boolean, long: (() -> Unit)? = null, fn: () -> Unit) {
             val v = IconView(this, kind, if (on) p.ink else p.faint)
             v.background = rounded(if (on) p.field else 0, dp(this, 22).toFloat())
             if (on) v.setOnClickListener { dlg?.dismiss(); fn() }
+            if (on && long != null) v.setOnLongClickListener { dlg?.dismiss(); long(); true }
             quick.addView(v, LinearLayout.LayoutParams(0, dp(this, 48), 1f).also { it.setMargins(dp(this, 4), 0, dp(this, 4), 0) })
         }
         val marked = live && store.isBookmarked(t.url)
-        q("back", web && t.web.canGoBack()) { t.web.goBack() }
-        q("fwd", web && t.web.canGoForward()) { t.web.goForward() }
+        q("back", web && t.web.canGoBack(), { showHistoryList(t) }) { t.web.goBack() }
+        q("fwd", web && t.web.canGoForward(), { showHistoryList(t) }) { t.web.goForward() }
         q(if (marked) "starfill" else "star", live) {
             if (marked) { store.bookmarkRemove(t.url); toast("Bookmark removed") } else { store.bookmarkAdd(t.title, t.url); toast("Bookmarked") }
             refreshInternalPages("bookmarks"); refreshInternalPages("newtab")
@@ -1841,6 +1842,20 @@ class MainActivity : Activity() {
         findBar.visibility = View.GONE
         findCount.text = ""
         (getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).hideSoftInputFromWindow(findInput.windowToken, 0)
+    }
+
+    /** Chrome's long-press on Back: the pages of this tab's history, newest first. */
+    private fun showHistoryList(t: Tab) {
+        if (!t.hasWeb || t.internal) return
+        val list = t.web.copyBackForwardList()
+        val cur = list.currentIndex
+        val rows = ArrayList<Row>()
+        for (i in list.size - 1 downTo 0) {
+            val it = list.getItemAtIndex(i)
+            val title = it.title?.takeIf { x -> x.isNotBlank() } ?: shortUrl(it.url ?: "")
+            rows.add(Row(title, sub = shortUrl(it.url ?: ""), value = if (i == cur) "Here" else "", icon = "clock") { t.web.goBackOrForward(i - cur) })
+        }
+        if (rows.isNotEmpty()) Dlg.sheet(this, "This tab's history", rows, null)
     }
 
     /** Copies a link that opens this page with the selected text highlighted (a text fragment). */

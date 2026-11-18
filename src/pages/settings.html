@@ -194,7 +194,8 @@ window.render = function (d) {
     var op = el('option', '', o[1]); op.value = o[0]; if (d.startup === o[0]) op.selected = true; rs0.appendChild(op);
   });
   rs0.addEventListener('change', function () { pref('startup', rs0.value); });
-  put('s-startup', [row('When Orbit starts', 'Bring back the tabs you had open last time, or open the page below.', rs0), su]);
+  var db = el('button', 'btn', 'Make default'); db.addEventListener('click', function () { send({ cmd: 'default_browser' }); });
+  put('s-startup', [row('When Orbit starts', 'Bring back the tabs you had open last time, or open the page below.', rs0), su, row('Default browser', 'Opens your system settings so you can choose Orbit.', db)]);
 
   // Language and region
   var lg = el('select'); LANGS.forEach(function (n) { var o = el('option', '', n); o.value = n; if ((s.language || 'English') === n) o.selected = true; lg.appendChild(o); });
