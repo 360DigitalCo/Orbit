@@ -47,7 +47,7 @@ p { line-height: 1.55; margin: 0 0 12px; }
 .bar { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
 .x { width: 40px; height: 40px; border: 0; border-radius: 50%; background: none; color: var(--faint); flex: none; display: flex; align-items: center; justify-content: center; }
 .x:active { background: var(--hover); } .x svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
-input[type=text], input[type=search], input[type=url], input[type=password], input:not([type]), select, textarea {
+input[type=text], input[type=search], input[type=url], input[type=password], input[type=email], input[type=tel], input[type=number], input:not([type]), select, textarea {
   width: 100%; min-height: 44px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--field);
   color: var(--ink); font: inherit; outline: none; margin-top: 8px; }
 input:focus, select:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
@@ -78,7 +78,7 @@ body { font-size: 16px; }
 .btn { min-height: 44px; padding: 0 22px; border: 0; border-radius: 22px; background: var(--accent-soft); color: var(--accent); font-size: 15px; }
 .btn.pri { background: var(--accent); color: #fff; } .btn.danger { background: rgba(211,58,58,.12); color: var(--danger); }
 .pad { padding: 18px 20px; }
-input[type=text], input[type=search], input[type=url], input[type=password], input:not([type]), select, textarea { min-height: 52px; border: 0; border-bottom: 2px solid var(--line); border-radius: 16px 16px 6px 6px; background: var(--field); }
+input[type=text], input[type=search], input[type=url], input[type=password], input[type=email], input[type=tel], input[type=number], input:not([type]), select, textarea { min-height: 52px; border: 0; border-bottom: 2px solid var(--line); border-radius: 16px 16px 6px 6px; background: var(--field); }
 input:focus, select:focus, textarea:focus { border-bottom-color: var(--accent); box-shadow: none; }
 .sw { width: 52px; height: 32px; border-radius: 16px; background: transparent; box-shadow: inset 0 0 0 2px var(--faint); }
 .sw::after { top: 8px; left: 8px; width: 16px; height: 16px; border-radius: 8px; background: var(--faint); box-shadow: none; transition: transform .25s cubic-bezier(.3,.9,.3,1), width .2s, height .2s, background-color .2s; }
@@ -86,3 +86,23 @@ input:focus, select:focus, textarea:focus { border-bottom-color: var(--accent); 
 .sw[aria-checked="true"]::after { top: 4px; left: 4px; width: 24px; height: 24px; border-radius: 12px; background: #fff; transform: translateX(20px); }
 .av { border-radius: 50%; }
 .x { width: 44px; height: 44px; }
+
+/* ---- polish pass ---- */
+.row + .row { box-shadow: none; position: relative; }
+.row + .row::before { content: ""; position: absolute; top: 0; left: 20px; right: 20px; height: 1px; background: var(--line); opacity: .55; }
+.row:has(.av) + .row:has(.av)::before { left: 72px; }
+.card .st, .card .note { margin-left: 0; margin-right: 0; }
+.card > .day:first-child { padding-top: 18px; }
+.wrap { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+.row.tap { transition: background-color .15s; }
+.row.tap:active { background: var(--accent-soft); }
+.btn { min-width: 88px; }
+.empty { padding: 56px 24px; font-size: 15px; line-height: 1.5; }
+.card { box-shadow: 0 1px 2px rgba(16, 32, 70, .06); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme]) .card { box-shadow: none; } }
+
+.row select, .row input { width: auto; max-width: 52%; margin-top: 0; flex: 0 1 auto; min-height: 44px; }
+.row .btn { min-width: 0; padding: 0 14px; min-height: 36px; font-size: 14px; }
+.row.pw { flex-wrap: wrap; row-gap: 8px; }
+.row.pw .rt { flex: 1 1 100%; }
+.pad .sub { margin: 14px 0 6px; }

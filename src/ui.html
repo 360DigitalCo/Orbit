@@ -219,8 +219,11 @@
  :root[data-scheme="dark"] { --hover-hi: rgba(255, 255, 255, 0.10); } 
   .tab { transition: background-color 0.16s var(--ease), color 0.16s var(--ease), transform 0.16s var(--ease), box-shadow 0.16s var(--ease); }
   .tab:not(.active):hover { background-image: radial-gradient(circle 70px at var(--mx, 50%) var(--my, 50%), var(--hover-hi), transparent 100%); }
-  .tab.enter { animation: tabin 0.22s var(--ease); }
-  @keyframes tabin { from { opacity: 0; transform: translateY(8px) scale(0.92); } to { opacity: 1; transform: none; } }
+  /* A new tab grows out of the strip's edge with a small overshoot. */
+  .tab.enter { animation: tabin 0.34s cubic-bezier(0.2, 0.9, 0.25, 1.12) both; transform-origin: left center; }
+  @keyframes tabin { 0% { opacity: 0; transform: translateX(-16px) scale(0.84, 0.9); } 55% { opacity: 1; } 100% { opacity: 1; transform: none; } }
+  body.rail .tab.enter { transform-origin: center top; animation-name: tabin-rail; }
+  @keyframes tabin-rail { 0% { opacity: 0; transform: translateY(-12px) scale(0.94, 0.8); } 55% { opacity: 1; } 100% { opacity: 1; transform: none; } }
   .tab.dragging { position: relative; z-index: 5; opacity: 0.92; box-shadow: var(--shadow); transition: none; cursor: grabbing; }
   .tab.shift { transition: transform 0.16s var(--ease); }
   button.nb, #newtab, .tab .x { transition: background-color 0.15s var(--ease), transform 0.12s var(--ease), color 0.15s; }

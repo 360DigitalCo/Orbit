@@ -6,12 +6,13 @@
 <style>
 .hero{text-align:center;padding:36px 8px 8px}.hero h1{font-size:30px;margin:14px 0 6px}.hero p{color:var(--ink-soft);line-height:1.5;margin:0 auto;max-width:420px}
 .orb{width:92px;height:92px;margin:0 auto;color:var(--accent)}
-.dots{display:flex;gap:7px;justify-content:center;margin:18px 0 6px}.dots i{width:7px;height:7px;border-radius:50%;background:var(--line)}.dots i.on{width:22px;border-radius:4px;background:var(--accent)}
+.dots{display:flex;gap:7px;justify-content:center;position:fixed;left:0;right:0;bottom:calc(22px + env(safe-area-inset-bottom))}.dots i{width:7px;height:7px;border-radius:50%;background:var(--line)}.dots i.on{width:22px;border-radius:4px;background:var(--accent)}
 .nav{display:flex;gap:10px;margin-top:18px}.nav .g{flex:1}
 select.full{width:100%;min-height:48px;padding:0 12px;border-radius:14px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font:inherit}
 .lab{margin:14px 4px 6px;font-size:13px;color:var(--ink-soft);font-weight:600}
 .row.sel{background:var(--accent-soft)}
 </style>
+<style>.rt b{white-space:normal}</style>
 </head><body>
 <div class="wrap" id="root"></div>
 <div class="dots" id="dots"></div>

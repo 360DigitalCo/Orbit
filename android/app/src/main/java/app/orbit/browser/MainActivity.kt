@@ -366,7 +366,10 @@ class MainActivity : Activity() {
 
     private fun curTab(): Tab? = tabs.getOrNull(cur)
 
+    private var enterAnim = false
+
     private fun newTab(url: String, priv: Boolean = false) {
+        enterAnim = true
         val t = Tab()
         t.priv = priv
         // New tabs go after the pinned ones.
@@ -731,6 +734,16 @@ class MainActivity : Activity() {
         }
         if (split === t) split = null
         placeWebs()
+        if (enterAnim) {
+            // A new tab rises into place, as in Chrome. Android's own animation scale (or Reduce motion) can still shorten it.
+            enterAnim = false
+            holder.alpha = 0f
+            holder.scaleX = 0.94f
+            holder.scaleY = 0.94f
+            holder.translationY = dp(this, 18).toFloat()
+            holder.animate().alpha(1f).scaleX(1f).scaleY(1f).translationY(0f).setDuration(260)
+                .setInterpolator(android.view.animation.DecelerateInterpolator(1.6f)).start()
+        }
         closeFind()
         refreshBar()
         saveSession()
