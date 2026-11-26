@@ -67,7 +67,7 @@ import java.security.SecureRandom
  * features as desktop Orbit where a phone allows them. Orbit's own pages run in a separate web
  * view that has a small bridge; web pages never get that bridge.
  */
-class MainActivity : Activity() {
+class MainActivity : Activity(), ScreenHost {
 
     private val GAMES_HOST = "orbit-games.local"
     private val home: String get() = store.settingStr("homepage").ifEmpty { "orbit://newtab" }
@@ -132,7 +132,7 @@ class MainActivity : Activity() {
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(updDone, android.content.IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE), Context.RECEIVER_EXPORTED)
         else registerReceiver(updDone, android.content.IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE))
         val launch = incoming(intent)
-        if (store.settingBool("restore")) restore()
+        if (store.settingBool("restore") || b != null) restore()
         if (intent?.action == "app.orbit.browser.PRIVATE") newTab(home, true)
         else if (launch != null) newTab(launch)
         if (tabs.isEmpty()) newTab(home)
@@ -267,9 +267,9 @@ class MainActivity : Activity() {
             override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
         })
         address.setOnFocusChangeListener { _, f -> if (!f) { hideSuggest(); clear.visibility = View.GONE } else if (address.text.isNotEmpty()) clear.visibility = View.VISIBLE }
-        pill.addView(address, LinearLayout.LayoutParams(0, dp(this, 48), 1f))
+        pill.addView(address, LinearLayout.LayoutParams(0, dpt(this, 48), 1f))
         pill.addView(clear, LinearLayout.LayoutParams(dp(this, 40), dp(this, 44)))
-        bar.addView(pill, LinearLayout.LayoutParams(0, dp(this, 48), 1f))
+        bar.addView(pill, LinearLayout.LayoutParams(0, dpt(this, 48), 1f))
 
         shortcut = IconView(this, "mic", p.ink)
         shortcut.setOnClickListener { runShortcut() }
@@ -320,7 +320,7 @@ class MainActivity : Activity() {
             override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
             override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
         })
-        findBar.addView(findInput, LinearLayout.LayoutParams(0, dp(this, 38), 1f))
+        findBar.addView(findInput, LinearLayout.LayoutParams(0, dpt(this, 38), 1f))
         findCount = TextView(this)
         findCount.textSize = 13f
         findCount.setTextColor(p.soft)
@@ -451,7 +451,7 @@ class MainActivity : Activity() {
         val x = IconView(this, "close", p.soft)
         x.setOnClickListener { closeSplit() }
         strip.addView(x, LinearLayout.LayoutParams(dp(this, 40), dp(this, 40)))
-        col.addView(strip, LinearLayout.LayoutParams(-1, dp(this, 40)))
+        col.addView(strip, LinearLayout.LayoutParams(-1, dpt(this, 40)))
         val bottom = FrameLayout(this)
         (sp.web.parent as? ViewGroup)?.removeView(sp.web)
         bottom.addView(sp.web, FrameLayout.LayoutParams(-1, -1))
@@ -875,6 +875,12 @@ class MainActivity : Activity() {
             "sites" -> "permissions"
             else -> if (name in internalNames) name else "newtab"
         }
+        if (kind in nativeKinds) {
+            // Settings, History, Bookmarks and Downloads are native screens, not web pages.
+            if (!t.hasWeb) showInternal(t, "orbit://newtab", null)
+            showScreen(kind)
+            return
+        }
         swapWeb(t, true)
         t.kind = kind
         t.title = titleOf(kind)
@@ -908,6 +914,7 @@ class MainActivity : Activity() {
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
         if (lockView != null) return
+        if (screens.isNotEmpty()) { closeScreen(); return }
         if (customView != null) { hideCustom(); return }
         if (findBar.visibility == View.VISIBLE) { closeFind(); return }
         goBack()
@@ -1486,6 +1493,7 @@ class MainActivity : Activity() {
             rows.add(Row("Desktop site", sub = "Remembered for this site", value = if (t.desktop) "On" else "Off", icon = "desk") { t.desktop = !t.desktop; store.desktopSiteSet(hostOf(t.url), t.desktop); applyWebSettings(t); t.web.reload() })
             rows.add(Row("Add to home screen", icon = "pin") { addToHome(t) })
             rows.add(Row("Print or save as PDF", icon = "print") { printPage() })
+            rows.add(Row("Screenshot", icon = "print") { screenshot() })
             rows.add(Row("View page source", icon = "code") { viewSource(t.url) })
             rows.add(Row("Developer tools", icon = "code") { devTools() })
         }
@@ -1714,7 +1722,85 @@ class MainActivity : Activity() {
         }
     }
 
+    // ------------------------------------------------------------------ native screens
+
+    private val nativeKinds = setOf("settings", "history", "bookmarks", "downloads", "passwords", "autofill", "permissions", "reading", "notes", "version", "traceglyph")
+    private val screens = ArrayList<Screen>()
+
+    private fun showScreen(kind: String) {
+        if (screens.lastOrNull()?.kind == kind) return
+        val s = Screens.make(this, this, kind) ?: return
+        screens.add(s)
+        root.addView(s.view, FrameLayout.LayoutParams(-1, -1))
+        s.view.alpha = 0f
+        s.view.translationX = dp(this, 36).toFloat()
+        s.view.animate().alpha(1f).translationX(0f).setDuration(220).setInterpolator(android.view.animation.DecelerateInterpolator(1.5f)).start()
+    }
+
+    override fun closeScreen() {
+        val s = screens.removeLastOrNull() ?: return
+        try { s.onClose() } catch (e: Exception) {}
+        try { (getSystemService(Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager).hideSoftInputFromWindow(s.view.windowToken, 0) } catch (e: Exception) {}
+        s.view.animate().alpha(0f).translationX(dp(this, 36).toFloat()).setDuration(180).withEndAction { root.removeView(s.view) }.start()
+    }
+
+    override fun pushScreen(s: Screen) {
+        screens.add(s)
+        root.addView(s.view, FrameLayout.LayoutParams(-1, -1))
+        s.view.alpha = 0f
+        s.view.translationX = dp(this, 36).toFloat()
+        s.view.animate().alpha(1f).translationX(0f).setDuration(220).setInterpolator(android.view.animation.DecelerateInterpolator(1.5f)).start()
+    }
+
+    override fun openReading(url: String, offline: Boolean) {
+        val t = curTab() ?: return
+        closeScreens()
+        val f = store.readingFile(url)
+        val have = f.isNotEmpty() && java.io.File(f).exists()
+        if (have && (offline || !online())) openOffline(t, url, f) else if (offline) toast("No saved copy of this page") else openUrl(t, url)
+    }
+
+    override fun traceRows(): JSONArray {
+        val rows = JSONArray()
+        for (x in tabs) { val tr = x.trace ?: continue; if (x.priv) continue; rows.put(JSONObject(tr.toString()).put("title", x.title)) }
+        return rows
+    }
+
+    override fun closeScreens() { while (screens.isNotEmpty()) closeScreen() }
+
+    override fun st(): Store = store
+    override fun pref(key: String, v: Any?) { curTab()?.let { applySetting(key, v, it) } }
+    override fun clear(what: String) { curTab()?.let { clearData(what, it) } }
+    override fun openLink(url: String) {
+        if (url.startsWith("new:")) { closeScreens(); newTab(url.removePrefix("new:")); return }
+        val nk = url.removePrefix("orbit://").substringBefore('?').substringBefore('/').lowercase()
+        if (url.startsWith("orbit://") && nk in nativeKinds) { showScreen(nk); return }
+        closeScreens()
+        if (url.startsWith("orbit://")) openInternalTab(url) else curTab()?.let { openUrl(it, url) }
+    }
+    override fun say(s: String) = toast(s)
+    override fun makeDefault() { curTab()?.let { onPage(it, "{\"cmd\":\"default_browser\"}") } }
+    override fun languages(): List<String> = languages
+    override fun language(): String = myLanguage()
+    override fun download(id: Long) = openDownload(id)
+    override fun acctMsg(): String = acctMsg
+    override fun signIn(email: String, pw: String) {
+        acctMsg = "Signing in\u2026"; refreshInternalPages("settings")
+        Sync.signIn(store, email, pw) { m -> acctMsg = m; refreshInternalPages("settings") }
+    }
+    override fun syncNow() {
+        if (store.account() == null) return
+        acctMsg = "Syncing\u2026"; refreshInternalPages("settings")
+        Sync.sync(store) { m -> acctMsg = m; refreshInternalPages("settings"); refreshInternalPages("newtab") }
+    }
+    override fun signOut() { store.accountClear(); acctMsg = ""; refreshInternalPages("settings") }
+    override fun histSync(on: Boolean) { store.account()?.let { store.accountSave(it.put("hist", on)) }; refreshInternalPages("settings") }
+    override fun version(): String = BuildInfo.version()
+    override fun checkUpdate() { checkUpdate(true) }
+
     private fun openInternalTab(url: String) {
+        val nk = url.removePrefix("orbit://").substringBefore('?').substringBefore('/').lowercase()
+        if (nk in nativeKinds) { showScreen(nk); return }
         val i = tabs.indexOfFirst { it.internal && it.url == url }
         if (i >= 0) { select(i); return }
         newTab(url)
@@ -1726,7 +1812,7 @@ class MainActivity : Activity() {
     private fun checkUpdate(manual: Boolean) {
         if (manual) { updMsg = "Checking\u2026"; refreshInternalPages("version") }
         Updater.check(BuildInfo.version()) { f, m ->
-            if (manual) { updMsg = m; refreshInternalPages("version") }
+            if (manual) { updMsg = m; refreshInternalPages("version"); if (screens.isNotEmpty()) toast(m) }
             if (f != null) Dlg.confirm(this, "Orbit ${f.version} is available", "Download it now? You will then be asked to install it over this version.", "Download", "Later") { ok -> if (ok) downloadUpdate(f.url) }
         }
     }
@@ -1928,6 +2014,29 @@ class MainActivity : Activity() {
         t.web.loadUrl("file://$path")
         if (t === curTab()) refreshBar()
         toast("Showing the saved copy")
+    }
+
+    private fun screenshot() {
+        val w = curTab()?.takeIf { it.hasWeb }?.web ?: return
+        if (w.width == 0 || w.height == 0) return
+        if (android.os.Build.VERSION.SDK_INT < 29) { toast("Screenshots need Android 10 or newer"); return }
+        val shot = Bitmap.createBitmap(w.width, w.height, Bitmap.Config.ARGB_8888)
+        val at = IntArray(2)
+        w.getLocationInWindow(at)
+        val area = android.graphics.Rect(at[0], at[1], at[0] + w.width, at[1] + w.height)
+        android.view.PixelCopy.request(window, area, shot, { code ->
+            if (code != android.view.PixelCopy.SUCCESS) { toast("Could not take the screenshot"); return@request }
+            val stamp = java.text.SimpleDateFormat("yyyy-MM-dd HH.mm.ss", java.util.Locale.US).format(java.util.Date())
+            val meta = android.content.ContentValues()
+            meta.put(android.provider.MediaStore.Images.Media.DISPLAY_NAME, "Orbit $stamp.png")
+            meta.put(android.provider.MediaStore.Images.Media.MIME_TYPE, "image/png")
+            meta.put(android.provider.MediaStore.Images.Media.RELATIVE_PATH, "Pictures/Orbit")
+            val uri = contentResolver.insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, meta)
+            val ok = uri != null && try {
+                contentResolver.openOutputStream(uri)?.use { shot.compress(Bitmap.CompressFormat.PNG, 100, it) } == true
+            } catch (e: Exception) { false }
+            toast(if (ok) "Saved to Pictures/Orbit" else "Could not save the screenshot")
+        }, main)
     }
 
     private fun printPage() {
@@ -2175,6 +2284,7 @@ class MainActivity : Activity() {
     }
 
     private fun refreshInternalPages(kind: String) {
+        for (sc in screens) if (sc.kind == kind) sc.refresh()
         for (t in tabs) if (t.internal && t.hasWeb && t.kind == kind) pushData(t)
     }
 

@@ -111,8 +111,7 @@ const AUTOFILL_HTML: &str = include_str!("pages/autofill.html");
 const PRIVACY_HTML: &str = include_str!("pages/privacy.html");
 const VIEWSOURCE_HTML: &str = include_str!("pages/viewsource.html");
 
-/// Run inside a page: fetches the page's own source (same address, so no cross-site limits) and
-/// sends it back to Orbit, which shows it in a `view-source:` tab.
+/// Runs in the page, fetches its own source and sends it back for a `view-source:` tab.
 const SRC_JS: &str = "(function(){var u=location.href;function send(t){try{window.ipc.postMessage('src:'+JSON.stringify({u:u,t:String(t).slice(0,3000000)}));}catch(e){}}fetch(u,{credentials:'same-origin',cache:'force-cache'}).then(function(r){return r.text();}).then(send).catch(function(){send('<!-- Orbit could not fetch the original source, so this is the page as it is now. -->\\n'+document.documentElement.outerHTML);});})();";
 const PROFILE_HTML: &str = include_str!("pages/profile.html");
 const TIP_JS: &str = include_str!("tip.js");
@@ -153,10 +152,8 @@ const PROFILES_URL: &str = "orbit://profiles";
 const THEME_IDS: [&str; 6] = ["blue", "teal", "violet", "rose", "amber", "graphite"];
 const GROUP_COLORS: u32 = 8;
 
-// ---------------------------------------------------------------------------
 // Windows-only skin: Didact Gothic, 360 ripple buttons, loading bar, menu,
 // confirmation dialog and docs page. Other platforms get Orbit's plain styles.
-// ---------------------------------------------------------------------------
 
 #[cfg(windows)]
 mod skin {
@@ -227,12 +224,9 @@ mod skin {
     }
 }
 
-// ---------------------------------------------------------------------------
 // Settings
-// ---------------------------------------------------------------------------
 
-/// Stored in settings.json. Orbit writes this file once, when it does not
-/// exist, and never changes it afterwards. Edit it and restart.
+/// Lives in settings.json. Written once if missing, never rewritten. Edit and restart.
 #[derive(Serialize, Deserialize, Clone)]
 #[serde(default)]
 struct Settings {
@@ -383,9 +377,7 @@ fn apply_prefs(s: &mut Settings, p: &HashMap<String, String>) {
     }
 }
 
-// ---------------------------------------------------------------------------
 // Filters
-// ---------------------------------------------------------------------------
 
 struct Filters {
     block_all: HashSet<&'static str>,
@@ -414,8 +406,7 @@ fn filters() -> &'static Filters {
     })
 }
 
-/// True when the host, or a parent domain of it, is on the block list and
-/// nothing closer to the host is on the allow list.
+/// Host or a parent domain is blocked and no closer entry allows it.
 fn host_blocked(host: &str) -> bool {
     let f = filters();
     let h = host.to_ascii_lowercase();
@@ -502,13 +493,30 @@ fn page_js() -> String {
         .replace("/*__SPELL__*/", &SPELL.load(Ordering::Relaxed).to_string())
 }
 
+/// The host lists as sorted text, so pages can binary-search them instead of scanning.
+fn host_blobs() -> &'static (String, String, String) {
+    static BLOBS: OnceLock<(String, String, String)> = OnceLock::new();
+    BLOBS.get_or_init(|| {
+        let sorted = |text: &str| {
+            let mut lines: Vec<&str> = text.lines().map(str::trim).filter(|l| !l.is_empty()).collect();
+            lines.sort_unstable();
+            lines.dedup();
+            let mut out = String::with_capacity(text.len() + 2);
+            out.push('\n');
+            for l in lines {
+                out.push_str(l);
+                out.push('\n');
+            }
+            out
+        };
+        (sorted(BLOCK_ALL), sorted(BLOCK_3P), sorted(ALLOW))
+    })
+}
+
 fn build_inject(s: &Settings) -> String {
     let (all, third, allow) = if s.block_trackers {
-        (
-            format!("\n{BLOCK_ALL}"),
-            format!("\n{BLOCK_3P}"),
-            format!("\n{ALLOW}"),
-        )
+        let b = host_blobs();
+        (b.0.clone(), b.1.clone(), b.2.clone())
     } else {
         ("\n".to_string(), "\n".to_string(), "\n".to_string())
     };
@@ -545,9 +553,7 @@ fn build_inject(s: &Settings) -> String {
     format!("window.__orbitScheme=\"{scheme}\";\n{early}\n{main}")
 }
 
-// ---------------------------------------------------------------------------
 // Pages Orbit makes itself
-// ---------------------------------------------------------------------------
 
 #[derive(Deserialize)]
 struct ListInfo {
@@ -790,8 +796,7 @@ fn error_html(url: &str, kind: &str) -> String {
         .replace("/*__ERR__*/", &err)
 }
 
-/// Quick check when a load starts: None unless the host name cannot be looked up at all.
-/// Skipped when a proxy is set in the environment, because the proxy may resolve names itself.
+/// Fast DNS check at load start. None unless the name doesn't resolve. Skipped behind a proxy.
 fn probe_dns(url: &str) -> Option<&'static str> {
     use std::net::{TcpStream, ToSocketAddrs};
     for k in [
@@ -823,8 +828,7 @@ fn probe_dns(url: &str) -> Option<&'static str> {
     }
 }
 
-/// Works out why a page that never ran any script could not be loaded. Returns None when the
-/// server answers, which means the page was something else (a download, a PDF) and is fine.
+/// Why a page that ran no script failed to load. None if the server answers (download, PDF).
 fn probe_failure(url: &str) -> Option<&'static str> {
     use std::net::{TcpStream, ToSocketAddrs};
     let u = url::Url::parse(url).ok()?;
@@ -853,8 +857,7 @@ fn probe_failure(url: &str) -> Option<&'static str> {
     }
 }
 
-/// WebView2 settings that wry does not expose: no built-in error page (a failed load stays
-/// blank and Orbit shows its own page), no native script dialogs, no hover status bubble.
+/// WebView2 settings wry doesn't expose: no error page, no script dialogs, no status bubble.
 #[cfg(windows)]
 fn harden(view: WebView) -> WebView {
     use wry::WebViewExtWindows;
@@ -873,13 +876,11 @@ fn harden(view: WebView) -> WebView {
     view
 }
 
-/// Turns off the web engine's own windows and menus where wry allows it (Windows: the Edge
-/// right-click menu, its keyboard shortcuts such as the print dialog, and autofill bubbles).
+/// Switches off the engine's own menus, accelerators and autofill bubbles.
 #[cfg(windows)]
 fn lock_down<'a>(b: WebViewBuilder<'a>) -> WebViewBuilder<'a> {
     use wry::WebViewBuilderExtWindows;
-    // Keeps wry's own default flags and adds the ones that stop elastic over-scroll and
-    // swipe-to-navigate, so no view can be dragged past its content.
+    // On top of wry's defaults: no elastic over-scroll or swipe navigation.
     b.with_default_context_menus(false)
         .with_browser_accelerator_keys(false)
         .with_general_autofill_enabled(false)
@@ -936,8 +937,7 @@ fn scheme_from(prefs: &HashMap<String, String>) -> u8 {
     }
 }
 
-/// Opens the operating system's own file chooser, as a window over Orbit, like Chrome does.
-/// `accept` is a page's `accept` text (".png,image/*"); returns the chosen paths, or none.
+/// System file chooser. `accept` is the page's accept string (".png,image/*").
 fn native_file_dialog(multiple: bool, accept: &str) -> Vec<String> {
     let mut exts: Vec<&str> = Vec::new();
     for t in accept.split(',').map(|t| t.trim()) {
@@ -996,8 +996,7 @@ fn is_wry_url(u: &str) -> bool {
     false
 }
 
-/// New tabs that a web page asks for (window.open, a link with a target, its right-click menu) may
-/// not open local files or Orbit's own pages: those are only for the person typing them.
+/// Tabs a page asks for (window.open, target links) can't open local files or Orbit pages.
 fn page_may_open(u: &str) -> bool {
     let l = u.trim_start().to_ascii_lowercase();
     !(l.starts_with("file:") || l.starts_with("orbit:") || l.starts_with("view-source:") || l.starts_with("javascript:"))
@@ -1013,12 +1012,9 @@ fn ui_html() -> String {
         .replace("/*__SPELL__*/", &SPELL.load(Ordering::Relaxed).to_string())
 }
 
-// ---------------------------------------------------------------------------
 // URL handling
-// ---------------------------------------------------------------------------
 
-/// Pages Orbit draws itself. `orbit://games/...` is not one of them: those are real
-/// web pages that the built-in games server hands to the web view.
+/// Orbit's own pages. `orbit://games/...` is excluded; the games server serves those.
 fn is_internal(url: &str) -> bool {
     (url.starts_with("orbit://") && !gamesrv::is_games_url(url)) || url.starts_with("view-source:")
 }
@@ -1028,8 +1024,7 @@ fn real_url(url: &str) -> String {
     gamesrv::to_real(url).unwrap_or_else(|| url.to_string())
 }
 
-/// A PDF address, as the address of Orbit's own viewer (when the viewer is bundled).
-/// Only the part before `?` is looked at, so the viewer's own address is never matched again.
+/// Maps a PDF address to the bundled viewer. Only the part before `?` is checked.
 fn pdf_viewer_url(raw: &str) -> Option<String> {
     if !gamesrv::has_pdf_viewer() {
         return None;
@@ -1111,12 +1106,9 @@ fn resolve_input(text: &str, s: &Settings) -> String {
     s.search_url.replace("%s", &q)
 }
 
-// ---------------------------------------------------------------------------
 // Layout
-// ---------------------------------------------------------------------------
 
-/// The toolbar webview. While the menu or a dialog is open it grows to cover
-/// the whole window and the page underneath is hidden.
+/// The toolbar webview. Grows to cover the window while a menu or dialog is open.
 fn top_height(window: &Window) -> f64 {
     if window.fullscreen().is_some() || APPMODE.load(Ordering::Relaxed) {
         0.0
@@ -1148,8 +1140,7 @@ fn rail_width(window: &Window) -> f64 {
 fn ui_rect(window: &Window, expanded: bool) -> Rect {
     let s = window.inner_size().to_logical::<f64>(window.scale_factor());
     let top = top_height(window);
-    // The toolbar view fills the window and sits under the pages, so its backdrop shows while a
-    // page is hidden or has not drawn yet instead of the bare window.
+    // Sits under the pages so its backdrop shows before a page has drawn.
     let height = if expanded || !APPMODE.load(Ordering::Relaxed) {
         s.height
     } else {
@@ -1197,9 +1188,7 @@ fn content_rect(window: &Window) -> Rect {
     content_rect_side(window, false)
 }
 
-// ---------------------------------------------------------------------------
 // Files and folders
-// ---------------------------------------------------------------------------
 
 fn download_dir() -> PathBuf {
     let dir = directories::UserDirs::new()
@@ -1369,9 +1358,7 @@ fn open_private_window() {
     }
 }
 
-// ---------------------------------------------------------------------------
 // Browser state
-// ---------------------------------------------------------------------------
 
 enum UserEvent {
     /// A message from the toolbar.
@@ -1389,6 +1376,8 @@ enum UserEvent {
     /// Page load progress: tab id, url, whether the load just started.
     Loaded(u32, String, bool),
     NewTab(String),
+    /// A link opened with Ctrl-click or the middle button: a tab behind the current one.
+    BackgroundTab(String),
     /// A later launch of Orbit handed its link here ('' means just bring the window forward).
     Remote(String),
     /// A tab went to a PDF address: tab id, the viewer address to show instead.
@@ -1405,8 +1394,9 @@ enum UserEvent {
     Tr(u32, String),
     /// Script to run in a tab (a translation result or a notice): tab id, script.
     TrDone(u32, String),
-    /// Send a page to the person's other devices: tab id (0 for the current tab), JSON with url and title.
+    /// Send a tab to other devices: tab id (0 = current), JSON with url and title.
     SendTab(u32, String),
+    InstallApp(String, String),
     /// Pages other devices sent: url, title, device name.
     DeviceTabs(Vec<(String, String, String)>),
     /// A web page ran Orbit's script, so it loaded.
@@ -1456,13 +1446,11 @@ struct Tab {
     title: String,
     url: String,
     loading: bool,
-    /// None while the tab is asleep. The page is dropped from memory and
-    /// reloaded from `url` the next time the tab is selected.
+    /// None while asleep; reloaded from `url` when selected.
     view: Option<WebView>,
     last_active: Instant,
     group: Option<u32>,
-    /// Set when a page script has run since the load started. A failed load shows an engine
-    /// error page, which runs none of Orbit's scripts.
+    /// A page script has run since the load began. Engine error pages run none.
     alive: bool,
     /// Why the page could not be loaded, while Orbit's error page is showing.
     error: Option<&'static str>,
@@ -1519,7 +1507,7 @@ struct App {
     vault_msg: String,
     /// Set once the first tabs are open, so the saved tab list is not overwritten before it is read.
     session_on: bool,
-    /// The update file being downloaded, and where the update stands: "", "downloading", "ready" or an error.
+    /// Update download state: "", "downloading", "ready" or an error.
     update_url: Option<String>,
     update_state: String,
     /// Page source fetched for `view-source:` tabs, and tabs waiting for theirs.
@@ -1721,6 +1709,10 @@ impl App {
                     if let Some(u) = authed(u).filter(|u| page_may_open(u)) {
                         let _ = p_key.send_event(UserEvent::NewTab(u.to_string()));
                     }
+                } else if let Some(u) = body.strip_prefix("bgtab:") {
+                    if let Some(u) = authed(u).filter(|u| page_may_open(u)) {
+                        let _ = p_key.send_event(UserEvent::BackgroundTab(u.to_string()));
+                    }
                 } else if let Some(json) = body.strip_prefix("later:") {
                     if let Some(j) = authed(json) {
                         let _ = p_key.send_event(UserEvent::Later(j.to_string()));
@@ -1729,6 +1721,10 @@ impl App {
                     let _ = p_key.send_event(UserEvent::Trace(id, json.to_string()));
                 } else if let Some(json) = body.strip_prefix("tr:") {
                     let _ = p_key.send_event(UserEvent::Tr(id, json.to_string()));
+                } else if let Some(json) = body.strip_prefix("installapp:") {
+                    if let Some(j) = authed(json) {
+                        let _ = p_key.send_event(UserEvent::InstallApp(j.to_string(), String::new()));
+                    }
                 } else if let Some(json) = body.strip_prefix("sendtab:") {
                     // The page's own address and title are used; nothing the page says is trusted.
                     if authed(json).is_some() {
@@ -1806,8 +1802,7 @@ impl App {
             .map(harden)
     }
 
-    /// Pages Orbit draws itself (orbit://...). They cannot navigate away;
-    /// links in them open in a new tab. They talk to the browser over IPC.
+    /// orbit:// pages. Links in them open a new tab; they use IPC.
     fn make_internal_view(&self, window: &Window, id: u32, url: &str) -> wry::Result<WebView> {
         let p_window = self.proxy.clone();
         let p_title = self.proxy.clone();
@@ -2201,6 +2196,33 @@ impl App {
         }
     }
 
+    /// Adds a tab after the current one without switching to it; it loads when first shown.
+    fn open_tab_behind(&mut self, url: &str) {
+        let url = &gamesrv::to_display(url);
+        let id = self.next_id;
+        self.next_id += 1;
+        let at = (self.active + 1).min(self.tabs.len());
+        self.tabs.insert(
+            at,
+            Tab {
+                id,
+                title: internal_title(url).into(),
+                url: url.into(),
+                loading: false,
+                view: None,
+                last_active: Instant::now(),
+                group: self.tabs.get(self.active).and_then(|t| t.group),
+                alive: false,
+                error: None,
+                media: None,
+                zoom: 1.0,
+                meta: None,
+                pinned: false,
+            },
+        );
+        self.push_state();
+    }
+
     /// Returns true when this was the last tab, which means the browser should exit.
     fn close_tab(&mut self, id: u32) -> bool {
         let Some(idx) = self.tabs.iter().position(|t| t.id == id) else {
@@ -2244,8 +2266,7 @@ impl App {
         let Some(t) = self.tabs.get_mut(idx) else {
             return;
         };
-        // An internal page cannot load a web address, and a web view cannot
-        // load an internal page, so either direction rebuilds the view.
+        // Internal and web views aren't interchangeable, so switching rebuilds the view.
         let url = gamesrv::to_display(url);
         let url = url.as_str();
         let rebuild = is_internal(&t.url) || is_internal(url) || t.error.is_some();
@@ -2272,7 +2293,7 @@ impl App {
         }
     }
 
-    // ----- bookmarks, pages ------------------------------------------------
+    // bookmarks, pages
 
     fn toggle_bookmark(&mut self) {
         let Some(t) = self.tabs.get(self.active) else {
@@ -2614,7 +2635,7 @@ impl App {
         self.sync_geometry();
     }
 
-    // ----- pop-ups and file picker -----------------------------------------
+    // pop-ups and file picker
 
     fn show_tip(&mut self, m: &UiMsg) {
         self.hide_tip();
@@ -2898,7 +2919,7 @@ impl App {
         self.finish_pick(tab, req, &out);
     }
 
-    // ----- tab groups ------------------------------------------------------
+    // tab groups
 
     fn tab_index(&self, id: u32) -> Option<usize> {
         self.tabs.iter().position(|t| t.id == id)
@@ -4178,8 +4199,7 @@ impl ApplicationHandler<UserEvent> for App {
                     let shown = gamesrv::to_display(&url);
                     let web = shown.starts_with("http://") || shown.starts_with("https://");
                     let ours = web || gamesrv::is_games_url(&shown);
-                    // The engine reports its own error page under another address (for example
-                    // chrome-error://). That must never replace the address the person asked for.
+                    // Engine error pages (chrome-error://) must not replace the typed address.
                     if !is_internal(&t.url) && ours {
                         t.url = shown;
                     }
@@ -4196,8 +4216,7 @@ impl ApplicationHandler<UserEvent> for App {
                     let page = !is_internal(&t.url)
                         && (t.url.starts_with("http://") || t.url.starts_with("https://"));
                     if page && started {
-                        // A name that cannot be looked up means the page cannot load, so do not
-                        // leave the engine's error page up while it finds out.
+                        // Unresolvable name: don't leave the engine's error page up.
                         let (p, u) = (self.proxy.clone(), t.url.clone());
                         std::thread::spawn(move || {
                             if let Some(kind) = probe_dns(&u) {
@@ -4370,6 +4389,16 @@ impl ApplicationHandler<UserEvent> for App {
                     }
                 }
             }
+            UserEvent::InstallApp(json, _) => {
+                let v: serde_json::Value = serde_json::from_str(&json).unwrap_or_default();
+                let url = v["url"].as_str().unwrap_or("");
+                if url.len() < 2000 && (url.starts_with("https://") || url.starts_with("http://")) {
+                    let title = v["title"].as_str().unwrap_or("").to_string();
+                    self.store.add_app(&title, url);
+                    self.push_pages();
+                    open_app_window(url);
+                }
+            }
             UserEvent::SendTab(id, json) => {
                 let id = if id == 0 { self.tabs.get(self.active).map(|t| t.id).unwrap_or(0) } else { id };
                 let (mut url, mut title) = (String::new(), String::new());
@@ -4465,6 +4494,11 @@ impl ApplicationHandler<UserEvent> for App {
                     self.open_tab(&url, false);
                 }
             }
+            UserEvent::BackgroundTab(url) => {
+                if allow_navigation(&url, self.settings.block_trackers) {
+                    self.open_tab_behind(&url);
+                }
+            }
             UserEvent::NewTab(url) => {
                 if allow_navigation(&url, self.settings.block_trackers) {
                     self.open_tab(&url, false);
@@ -4510,8 +4544,7 @@ impl ApplicationHandler<UserEvent> for App {
     }
 }
 
-/// The page a launch asks for: a web address, or a local .htm/.html file (the installer makes
-/// Orbit a handler for those, and Windows passes the file's path).
+/// The URL or local .htm/.html file a launch asks for.
 fn link_arg(args: &[String]) -> Option<String> {
     args.iter().skip(1).find_map(|a| {
         if a.starts_with("http://") || a.starts_with("https://") {
@@ -4550,9 +4583,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     if guest {
         store::set_guest();
     }
-    // Another person's browsing data (cookies, logins, site storage) lives in their own folder:
-    // the process is pointed at it before any web view exists. WebView2 and WebKitGTK honour
-    // this; macOS's WebKit has no equivalent, so there people share site data.
+    // Per-profile cookies and storage: point the process at the profile folder before any
+    // web view exists. WebView2 and WebKitGTK honour this; macOS WebKit has no equivalent.
     if !private && !store::profile_id().is_empty() {
         if let Some(dir) = store::profile_dir() {
             #[cfg(windows)]
@@ -4586,6 +4618,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     gamesrv::start();
     let settings = load_settings();
+    if settings.ublock {
+        ublock::warm();
+    }
     let mut app_url = args
         .iter()
         .position(|a| a == "--app")

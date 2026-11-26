@@ -38,8 +38,7 @@ pub fn allowed(url: &str) -> bool {
     !r.is_empty()
         && url.starts_with(&format!("https://github.com/{r}/releases/download/"))
         && url.ends_with(&asset_name())
-        // No dot segments, encoded tricks, query, fragment or whitespace that could walk out of the
-        // release path to somebody else's repository.
+        // Reject dot segments, encoding tricks, query, fragment and whitespace.
         && !lower.contains("..")
         && !lower.contains("%2e")
         && !lower.contains("%2f")

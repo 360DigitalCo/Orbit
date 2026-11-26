@@ -89,7 +89,7 @@ pub fn config_dir() -> Option<PathBuf> {
     directories::ProjectDirs::from("app", "orbit", "Orbit").map(|d| d.config_dir().to_path_buf())
 }
 
-// ----- people (profiles) ----------------------------------------------------
+// people (profiles)
 //
 // Each person has their own data.json (bookmarks, history, downloads, preferences). The first
 // person keeps the original location; others live under `profiles/<id>/`. A person is chosen
@@ -120,7 +120,7 @@ pub fn is_guest() -> bool {
     GUEST.get().copied().unwrap_or(false)
 }
 
-// ----- session ---------------------------------------------------------
+// session
 
 fn session_path() -> Option<PathBuf> {
     if is_guest() {
@@ -159,7 +159,7 @@ pub fn session_load() -> Option<(Vec<String>, usize)> {
     (!tabs.is_empty()).then_some((tabs, active.min(60)))
 }
 
-// ----- 360 account -----------------------------------------------------
+// 360 account
 
 fn account_path() -> Option<PathBuf> {
     if is_guest() {
@@ -427,9 +427,9 @@ impl Store {
         }
     }
 
-    // ----- bookmarks -------------------------------------------------------
+    // bookmarks
 
-    /// Adds imported bookmarks (title, address, group) that are not saved yet. Returns how many were new.
+    /// Adds imported bookmarks (title, url, group) not already saved. Returns the count added.
     pub fn import_bookmarks(&mut self, items: Vec<(String, String, String)>) -> usize {
         let mut added = 0;
         for (title, url, group) in items {
@@ -549,7 +549,7 @@ impl Store {
         self.save();
     }
 
-    // ----- history ---------------------------------------------------------
+    // history
 
     pub fn add_history(&mut self, title: &str, url: &str) {
         if self.path.is_none() {
@@ -603,7 +603,7 @@ impl Store {
         self.save();
     }
 
-    // ----- downloads -------------------------------------------------------
+    // downloads
 
     pub fn start_download(&mut self, url: &str, path: &str) {
         self.data.next_download += 1;
@@ -657,7 +657,7 @@ impl Store {
         self.save();
     }
 
-    // ----- small values, theme, switches ----------------------------------
+    // small values, theme, switches
 
     pub fn kv_set(&mut self, key: &str, value: &str) {
         if !matches!(key, "todos" | "notes" | "reading") || value.len() > MAX_KV_BYTES {

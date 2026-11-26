@@ -15,7 +15,7 @@ use std::{
     collections::HashMap,
     fs,
     path::PathBuf,
-    sync::{Mutex, OnceLock},
+    sync::{OnceLock, RwLock},
 };
 
 use crate::ubomatch;
@@ -54,9 +54,16 @@ struct Compiled {
     skipped: usize,
 }
 
-fn engine() -> &'static Mutex<Compiled> {
-    static E: OnceLock<Mutex<Compiled>> = OnceLock::new();
-    E.get_or_init(|| Mutex::new(compile_all()))
+fn engine() -> &'static RwLock<Compiled> {
+    static E: OnceLock<RwLock<Compiled>> = OnceLock::new();
+    E.get_or_init(|| RwLock::new(compile_all()))
+}
+
+/// Compiles the filter lists on a spare thread so the first page doesn't wait for it.
+pub fn warm() {
+    std::thread::spawn(|| {
+        let _ = engine();
+    });
 }
 
 fn dir() -> Option<PathBuf> {
@@ -120,7 +127,7 @@ fn compile_all() -> Compiled {
 /// Rebuilds the rule set after a list or "My filters" changed.
 pub fn reload() {
     let fresh = compile_all();
-    if let Ok(mut e) = engine().lock() {
+    if let Ok(mut e) = engine().write() {
         *e = fresh;
     }
 }
@@ -199,7 +206,7 @@ pub fn summary() -> Value {
         })
         .collect();
     lists.sort_by(|a, b| a["name"].as_str().cmp(&b["name"].as_str()));
-    let e = engine().lock().ok();
+    let e = engine().read().ok();
     let (n, c, s, k) = e
         .map(|e| (e.net_count, e.cosmetic_count, e.scriptlet_count, e.skipped))
         .unwrap_or_default();
@@ -207,9 +214,7 @@ pub fn summary() -> Value {
             "scriptlets": s, "skipped": k, "bundled": BUNDLED.lines().filter(|l| !l.starts_with('!')).count() })
 }
 
-// ---------------------------------------------------------------------------
 // Parsing
-// ---------------------------------------------------------------------------
 
 fn parse_into(c: &mut Compiled, text: &str) {
     for raw in text.lines() {
@@ -392,8 +397,7 @@ fn parse_network(c: &mut Compiled, line: &str) {
                 }
             }
             _ => {
-                // csp=, redirect=, removeparam=, header=, replace= and the like need the
-                // network layer, which a page-level engine does not have.
+                // csp=, redirect=, removeparam=, header=, replace= need the network layer.
                 c.skipped += 1;
                 return;
             }
@@ -424,9 +428,7 @@ fn parse_network(c: &mut Compiled, line: &str) {
     }
 }
 
-// ---------------------------------------------------------------------------
 // Scripts handed to pages
-// ---------------------------------------------------------------------------
 
 fn suffixes(host: &str) -> Vec<String> {
     let h = host.to_ascii_lowercase();
@@ -451,14 +453,14 @@ fn collect<'a>(map: &'a HashMap<String, Vec<String>>, host: &str) -> Vec<&'a Str
 
 /// True when a request is cancelled: a block rule matches and no exception rule does.
 pub fn is_blocked(url: &str, page_host: &str, rtype: u32) -> bool {
-    let Ok(e) = engine().lock() else { return false };
+    let Ok(e) = engine().read() else { return false };
     let page = page_host.to_ascii_lowercase();
     e.block.matches(url, &page, rtype) && !e.allow.matches(url, &page, rtype)
 }
 
 /// What a page needs at document start: the scriptlets for its own host.
 pub fn start_json(host: &str) -> String {
-    let Ok(e) = engine().lock() else {
+    let Ok(e) = engine().read() else {
         return "{\"scr\":[]}".into();
     };
     let mut scr: Vec<&Value> = Vec::new();
@@ -470,8 +472,7 @@ pub fn start_json(host: &str) -> String {
     json!({ "scr": scr }).to_string()
 }
 
-/// Runs at document start in every page and frame. It asks Orbit, through the hook address,
-/// which requests to cancel and which scriptlets to run; nothing from the lists is embedded.
+/// Document-start script for every frame. Asks Orbit over the hook what to cancel and run.
 pub fn early_script(on: bool) -> String {
     if !on {
         return String::new();
@@ -485,7 +486,7 @@ pub fn early_script(on: bool) -> String {
 
 /// Sent after the page starts loading: element hiding and procedural filters for this site.
 pub fn page_script(host: &str) -> Option<String> {
-    let e = engine().lock().ok()?;
+    let e = engine().read().ok()?;
     let hide: Vec<&String> = collect(&e.hide, host);
     let unhide: Vec<&String> = collect(&e.unhide, host);
     let procs: Vec<&String> = collect(&e.proc_, host);

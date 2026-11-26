@@ -80,9 +80,7 @@ fn derive(pw: &str, salt: &[u8]) -> Option<[u8; 32]> {
     Some(key)
 }
 
-/// Compact form of the entries: rows without field names, then DEFLATE-compressed. The version
-/// byte (2) tells it apart from the older plain-JSON form. Compression has to happen before
-/// sealing: sealed data looks random and no longer shrinks.
+/// Compact form of the entries: rows without field names, then DEFLATE-compressed.
 fn pack(entries: &[Entry]) -> Vec<u8> {
     let rows: Vec<(&str, &str, &str, u64)> = entries
         .iter()
@@ -284,8 +282,7 @@ pub fn put(host: &str, user: &str, pass: &str) -> bool {
     .unwrap_or(false)
 }
 
-/// The hidden login that holds the key for saved payment cards (see cards.rs). It lives in the
-/// vault so it follows the master password and the account copy; the passwords page never lists it.
+/// Hidden login holding the card key (see cards.rs). Never listed on the passwords page.
 pub const CARD_HOST: &str = "orbit://cards";
 
 /// The key sealing saved cards. None while the vault is locked. Made on first use.

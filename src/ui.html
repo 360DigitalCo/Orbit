@@ -304,7 +304,7 @@
   body.rail #backdrop, body.app #backdrop { display: none; }
   body.app #chrome { display: none; }
   body.overlay #backdrop { animation: fadein 0.18s ease; }
-  #menuwrap { position: absolute; top: 78px; right: 10px; width: 272px; height: 0; z-index: 5; }
+  #menuwrap { position: absolute; top: 78px; right: 10px; width: 324px; height: 0; z-index: 5; }
   .c-dropdown { position: relative; }
   .c-dropdown__menu {
     position: absolute; top: calc(100% + 4px); left: 0; right: 0;
@@ -321,6 +321,33 @@
   .c-dropdown__item:hover, .c-dropdown__item:focus-visible { background: var(--accent-soft); color: var(--accent); outline: none; }
   .menu-label { padding: 8px 12px 4px; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
   .menu-sep { height: 1px; margin: 6px 4px; background: var(--tab-line); }
+
+  /* Menu panel behind the three dots. IDs beat the Windows skin's dark dropdown, so it follows light and dark. */
+  #menuwrap .c-dropdown__menu { padding: 8px; border: 1px solid var(--tab-line); border-radius: 14px; background: var(--paper); backdrop-filter: none; color: var(--ink); max-height: calc(100vh - 96px); scrollbar-width: thin; }
+  #menuwrap .c-dropdown__item { padding: 8px 10px; color: var(--ink); font-size: 13px; border-radius: 8px; background: none; }
+  #menuwrap .c-dropdown__item:hover, #menuwrap .c-dropdown__item:focus-visible { background: var(--accent-soft); color: var(--accent); }
+  #menuwrap [hidden] { display: none !important; }
+  .mn-me { display: flex !important; align-items: center; gap: 12px; padding: 8px 10px !important; }
+  .mn-av { flex: none; width: 36px; height: 36px; border-radius: 50%; overflow: hidden; display: flex; align-items: center; justify-content: center; background: var(--accent); color: #fff; font-size: 15px; font-weight: 600; }
+  .mn-av img { width: 100%; height: 100%; object-fit: cover; }
+  .mn-who { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+  .mn-who b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
+  .mn-who em { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-soft); font-size: 12px; font-style: normal; }
+  .mn-find { width: 100%; height: 34px; margin: 6px 0 8px; padding: 0 12px; border: 1px solid var(--tab-line); border-radius: 10px; background: var(--field); color: var(--ink); font: inherit; -webkit-user-select: text; user-select: text; }
+  .mn-find::placeholder { color: var(--ink-faint); }
+  .mn-find:focus { outline: 2px solid var(--accent); outline-offset: -1px; border-color: transparent; }
+  .mn-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 4px; }
+  #menuwrap .mn-tile { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 2px; background: var(--field); text-align: center; font-size: 12px; }
+  .mn-ic { flex: none; display: inline-flex; width: 18px; height: 18px; color: var(--ink-soft); }
+  .mn-ic svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+  .c-dropdown__item:hover .mn-ic, .c-dropdown__item:focus-visible .mn-ic { color: var(--accent); }
+  #menuwrap .mn-row { display: flex; align-items: center; gap: 12px; }
+  .mn-tx { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mn-sec .menu-label { padding: 12px 10px 4px; color: var(--ink-faint); }
+  .mn-seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; margin: 4px 4px 2px; padding: 3px; border-radius: 10px; background: var(--field); border: 1px solid var(--tab-line); }
+  .mn-seg button { height: 28px; border: 0; border-radius: 7px; background: none; color: var(--ink-soft); font: inherit; font-size: 12px; }
+  .mn-seg button[aria-checked="true"] { background: var(--paper); color: var(--accent); font-weight: 600; box-shadow: 0 0 0 1px var(--tab-line); }
+  .mn-none { padding: 16px 10px; color: var(--ink-soft); text-align: center; }
 
   .dlg-box { text-align: left; }
   .dlg-box .confirm-message { white-space: pre-wrap; word-break: break-word; max-height: 40vh; overflow: auto; }
@@ -415,54 +442,70 @@
 <div id="menuwrap">
   <div class="c-dropdown" id="dropdown" data-open="false">
     <div class="c-dropdown__menu" role="menu" aria-label="Orbit menu">
-      <button class="c-dropdown__item" role="menuitem" data-cmd="newtab">New tab</button>
-      <button class="c-dropdown__item" role="menuitem" data-cmd="private">New private window</button>
-      <div class="menu-sep"></div>
-      <button class="c-dropdown__item" role="menuitem" data-open="orbit://bookmarks">Bookmarks</button>
-      <button class="c-dropdown__item" role="menuitem" data-open="orbit://history">History</button>
-      <button class="c-dropdown__item" role="menuitem" data-open="orbit://downloads">Downloads</button>
-      <button class="c-dropdown__item" role="menuitem" data-open="orbit://extensions">Extensions</button>
-      <button class="c-dropdown__item" role="menuitem" data-open="orbit://settings">Settings</button>
-      <button class="c-dropdown__item" role="menuitem" data-open="orbit://reading">Reading list</button>
-      <button class="c-dropdown__item" role="menuitem" data-open="orbit://notes">Notes</button>
-      <button class="c-dropdown__item" role="menuitem" data-open="orbit://music">Music</button>
-      <button class="c-dropdown__item" role="menuitem" data-open="orbit://ublock">Ad blocker</button>
-      <button class="c-dropdown__item" role="menuitem" data-open="orbit://passwords">Passwords</button>
-      <button class="c-dropdown__item" role="menuitem" data-open="orbit://permissions">Site permissions</button>
-      <button class="c-dropdown__item" role="menuitem" data-open="orbit://autofill">Autofill</button>
-      <button class="c-dropdown__item" role="menuitem" data-open="orbit://privacy">Clear browsing data and privacy</button>
-      <button class="c-dropdown__item" role="menuitem" data-open="orbit://apps">Apps</button>
-      <button class="c-dropdown__item" role="menuitem" data-open="orbit://performance">Performance</button>
-      <div class="menu-sep"></div>
-      <button class="c-dropdown__item" role="menuitem" data-cmd="split">Split view</button>
-      <button class="c-dropdown__item" role="menuitem" data-cmd="vertical">Vertical tabs</button>
-      <button class="c-dropdown__item" role="menuitem" data-cmd="bmbar">Bookmarks bar</button>
-      <button class="c-dropdown__item" role="menuitem" data-cmd="install_app">Install this site as an app</button>
-      <button class="c-dropdown__item" role="menuitem" data-cmd="palette">Command palette</button>
-      <button class="c-dropdown__item" role="menuitem" data-cmd="reader">Reader mode</button>
-      <button class="c-dropdown__item" role="menuitem" data-cmd="dark">Dark pages on / off</button>
-      <button class="c-dropdown__item" role="menuitem" data-cmd="devtools">Developer tools</button>
-      <div class="menu-sep"></div>
-      <div class="menu-label">Theme</div>
-      <div class="swatches" id="swatches" role="radiogroup" aria-label="Theme"></div>
-      <div class="menu-sep"></div>
-      <div class="menu-label">360</div>
-      <div class="menu-grid">
-        <button class="c-dropdown__item" role="menuitem" data-open="https://360-search.com/">Search</button>
-        <button class="c-dropdown__item" role="menuitem" data-open="https://360-search.com/news">News</button>
-        <button class="c-dropdown__item" role="menuitem" data-open="https://360-search.com/weather">Weather</button>
-        <button class="c-dropdown__item" role="menuitem" data-open="https://360-search.com/stocks">Stocks</button>
-        <button class="c-dropdown__item" role="menuitem" data-open="https://360-search.com/translator">Translator</button>
-        <button class="c-dropdown__item" role="menuitem" data-open="https://360-search.com/url-shortener">URL shortener</button>
-        <button class="c-dropdown__item" role="menuitem" data-open="orbit://games">Games</button>
-        <button class="c-dropdown__item" role="menuitem" data-open="https://360-search.com/chat">Chat</button>
-        <button class="c-dropdown__item" role="menuitem" data-open="https://360-search.com/ai">AI</button>
-        <button class="c-dropdown__item" role="menuitem" data-open="https://360-search.com/apps">All apps</button>
+      <button class="c-dropdown__item mn-me" role="menuitem" data-open="orbit://profile"><span class="mn-av" id="mnav"></span><span class="mn-who"><b id="mnname">You</b><em id="mnsub">Your profile</em></span></button>
+      <input class="mn-find" id="mnfind" type="text" spellcheck="false" autocomplete="off" placeholder="Search the menu" aria-label="Search the menu">
+      <div class="mn-tiles">
+        <button class="c-dropdown__item mn-tile" role="menuitem" data-cmd="newtab" data-i="plus"><span class="mn-ic"></span><span>New tab</span></button>
+        <button class="c-dropdown__item mn-tile" role="menuitem" data-cmd="private" data-i="mask"><span class="mn-ic"></span><span>Private</span></button>
+        <button class="c-dropdown__item mn-tile" role="menuitem" data-open="orbit://downloads" data-i="down"><span class="mn-ic"></span><span>Downloads</span></button>
+        <button class="c-dropdown__item mn-tile" role="menuitem" data-open="orbit://settings" data-i="gear"><span class="mn-ic"></span><span>Settings</span></button>
+      </div>
+      <div class="mn-sec"><div class="menu-label">Library</div>
+        <button class="c-dropdown__item mn-row" role="menuitem" data-open="orbit://bookmarks" data-i="star"><span class="mn-ic"></span><span class="mn-tx">Bookmarks</span></button>
+        <button class="c-dropdown__item mn-row" role="menuitem" data-open="orbit://history" data-i="clock"><span class="mn-ic"></span><span class="mn-tx">History</span></button>
+        <button class="c-dropdown__item mn-row" role="menuitem" data-open="orbit://reading" data-i="book"><span class="mn-ic"></span><span class="mn-tx">Reading list</span></button>
+        <button class="c-dropdown__item mn-row" role="menuitem" data-open="orbit://notes" data-i="note"><span class="mn-ic"></span><span class="mn-tx">Notes</span></button>
+        <button class="c-dropdown__item mn-row" role="menuitem" data-open="orbit://music" data-i="music"><span class="mn-ic"></span><span class="mn-tx">Music</span></button>
+        <button class="c-dropdown__item mn-row" role="menuitem" data-open="orbit://apps" data-i="grid"><span class="mn-ic"></span><span class="mn-tx">Apps</span></button>
+      </div>
+      <div class="mn-sec"><div class="menu-label">Privacy and security</div>
+        <button class="c-dropdown__item mn-row" role="menuitem" data-open="orbit://ublock" data-i="shield"><span class="mn-ic"></span><span class="mn-tx">Ad blocker</span></button>
+        <button class="c-dropdown__item mn-row" role="menuitem" data-open="orbit://passwords" data-i="key"><span class="mn-ic"></span><span class="mn-tx">Passwords</span></button>
+        <button class="c-dropdown__item mn-row" role="menuitem" data-open="orbit://permissions" data-i="lock"><span class="mn-ic"></span><span class="mn-tx">Site permissions</span></button>
+        <button class="c-dropdown__item mn-row" role="menuitem" data-open="orbit://autofill" data-i="form"><span class="mn-ic"></span><span class="mn-tx">Autofill</span></button>
+        <button class="c-dropdown__item mn-row" role="menuitem" data-open="orbit://privacy" data-i="trash"><span class="mn-ic"></span><span class="mn-tx">Clear browsing data and privacy</span></button>
+      </div>
+      <div class="mn-sec"><div class="menu-label">This page</div>
+        <button class="c-dropdown__item mn-row" role="menuitem" data-cmd="reader" data-i="read"><span class="mn-ic"></span><span class="mn-tx">Reader mode</span></button>
+        <button class="c-dropdown__item mn-row" role="menuitem" data-cmd="dark" data-i="moon"><span class="mn-ic"></span><span class="mn-tx">Dark pages on / off</span></button>
+        <button class="c-dropdown__item mn-row" role="menuitem" data-cmd="install_app" data-i="down"><span class="mn-ic"></span><span class="mn-tx">Install this site as an app</span></button>
+        <button class="c-dropdown__item mn-row" role="menuitem" data-cmd="devtools" data-i="code"><span class="mn-ic"></span><span class="mn-tx">Developer tools</span></button>
+        <button class="c-dropdown__item mn-row" role="menuitem" data-cmd="split" data-i="split"><span class="mn-ic"></span><span class="mn-tx">Split view</span></button>
+        <button class="c-dropdown__item mn-row" role="menuitem" data-cmd="vertical" data-i="vert"><span class="mn-ic"></span><span class="mn-tx">Vertical tabs</span></button>
+        <button class="c-dropdown__item mn-row" role="menuitem" data-cmd="bmbar" data-i="bar"><span class="mn-ic"></span><span class="mn-tx">Bookmarks bar</span></button>
+        <button class="c-dropdown__item mn-row" role="menuitem" data-cmd="palette" data-i="cmd"><span class="mn-ic"></span><span class="mn-tx">Command palette</span></button>
+      </div>
+      <div class="mn-sec"><div class="menu-label">Orbit</div>
+        <button class="c-dropdown__item mn-row" role="menuitem" data-open="orbit://extensions" data-i="puzzle"><span class="mn-ic"></span><span class="mn-tx">Extensions</span></button>
+        <button class="c-dropdown__item mn-row" role="menuitem" data-open="orbit://performance" data-i="gauge"><span class="mn-ic"></span><span class="mn-tx">Performance</span></button>
+        <button class="c-dropdown__item mn-row" role="menuitem" data-open="orbit://credits" data-i="info"><span class="mn-ic"></span><span class="mn-tx">Credits</span></button>
+      </div>
+      <div class="mn-sec mn-keep"><div class="menu-label">Appearance</div>
+        <div class="mn-seg" id="mnscheme" role="radiogroup" aria-label="Light or dark">
+          <button role="radio" aria-checked="false" data-s="system">System</button>
+          <button role="radio" aria-checked="false" data-s="light">Light</button>
+          <button role="radio" aria-checked="false" data-s="dark">Dark</button>
+        </div>
+        <div class="swatches" id="swatches" role="radiogroup" aria-label="Theme colour"></div>
+      </div>
+      <div class="mn-sec"><div class="menu-label">360</div>
+        <div class="menu-grid">
+          <button class="c-dropdown__item" role="menuitem" data-open="https://360-search.com/">Search</button>
+          <button class="c-dropdown__item" role="menuitem" data-open="https://360-search.com/news">News</button>
+          <button class="c-dropdown__item" role="menuitem" data-open="https://360-search.com/weather">Weather</button>
+          <button class="c-dropdown__item" role="menuitem" data-open="https://360-search.com/stocks">Stocks</button>
+          <button class="c-dropdown__item" role="menuitem" data-open="https://360-search.com/translator">Translator</button>
+          <button class="c-dropdown__item" role="menuitem" data-open="https://360-search.com/url-shortener">URL shortener</button>
+          <button class="c-dropdown__item" role="menuitem" data-open="orbit://games">Games</button>
+          <button class="c-dropdown__item" role="menuitem" data-open="https://360-search.com/chat">Chat</button>
+          <button class="c-dropdown__item" role="menuitem" data-open="https://360-search.com/ai">AI</button>
+          <button class="c-dropdown__item" role="menuitem" data-open="https://360-search.com/apps">All apps</button>
+        </div>
       </div>
       <div class="menu-sep"></div>
-      <button class="c-dropdown__item" role="menuitem" data-cmd="clear">Clear browsing data…</button>
-      <button class="c-dropdown__item" role="menuitem" data-open="orbit://credits">Credits</button>
-      <button class="c-dropdown__item" role="menuitem" data-cmd="quit">Quit Orbit</button>
+      <button class="c-dropdown__item mn-row" role="menuitem" data-cmd="clear" data-i="trash"><span class="mn-ic"></span><span class="mn-tx">Clear browsing data…</span></button>
+      <button class="c-dropdown__item mn-row" role="menuitem" data-cmd="quit" data-i="power"><span class="mn-ic"></span><span class="mn-tx">Quit Orbit</span></button>
+      <div class="mn-none" id="mnnone" hidden>Nothing matches.</div>
     </div>
   </div>
 </div>
@@ -648,6 +691,7 @@
     r.dataset.motion = l.motion === 'off' ? 'off' : 'on';
     if (l.scheme === 'light' || l.scheme === 'dark') r.dataset.scheme = l.scheme; else delete r.dataset.scheme;
     canMirror = !!s.mirror && !RAIL;
+    paintMenuHead(s);
     var me = s.me || {}, pb = document.getElementById('prof');
     if (pb) { pb.textContent = (me.name || '?').trim().charAt(0).toUpperCase(); pb.style.background = me.color || ''; if (me.avatar) { var im = document.createElement('img'); im.src = me.avatar; im.alt = ''; im.referrerPolicy = 'no-referrer'; im.addEventListener('error', function () { im.remove(); }); pb.textContent = ''; pb.appendChild(im); } pb.title = (me.name || 'You') + (me.guest ? ' (Guest)' : '');
       var sy = me.sync || {}, age = sy.synced ? (Date.now() / 1000 - sy.synced) : 0, ss = 'off', tip = '';
@@ -1356,6 +1400,7 @@
   }
 
   function openMenu() {
+    mnFind.value = ''; menuFilter();
     setOverlay(true);
     dropdown.dataset.open = 'true';
   }
@@ -1450,6 +1495,67 @@
       else if (cmd === 'clear') { showConfirm(); }
       else if (cmd === 'quit') { send({ cmd: 'quit' }); }
     });
+  });
+
+  // ----- three-dot menu: icons, header, search, light/dark -----
+  var MENU_ICONS = {
+    plus: 'M8 3v10M3 8h10', mask: 'M2.5 6c1.5-1 3.5-1.5 5.5-1.5S12 5 13.5 6c.3 2.5-.7 5-2.3 5.5-1 .3-1.7-.5-3.2-.5s-2.200.8-3.200.5C3.200 11 2.200 8.500 2.500 6zM5.500 8h.01M10.500 8h.01',
+    down: 'M8 2.500v8M4.500 7.500 8 11l3.500-3.500M3 13.500h10', gear: 'M8 5.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5zM8 1.500v1.500M8 13v1.500M1.500 8H3M13 8h1.500M3.400 3.400l1 1M11.600 11.600l1 1M12.600 3.400l-1 1M4.400 11.600l-1 1',
+    star: 'M8 2l1.800 3.800 4.200.5-3.100 2.900.8 4.100L8 11.200 4.300 13.300l.8-4.100L2 6.300l4.200-.5z', clock: 'M8 2.500a5.500 5.500 0 1 0 0 11 5.500 5.500 0 0 0 0-11zM8 5v3.200l2 1.300',
+    book: 'M3 3.500h4a1 1 0 0 1 1 1V13a1 1 0 0 0-1-1H3zM13 3.500H9a1 1 0 0 0-1 1V13a1 1 0 0 1 1-1h4z', note: 'M3.500 2.500h9v11h-9zM6 6h4M6 8.500h4M6 11h2',
+    music: 'M6 11.500V4l6-1.500V10M4.500 13.300a1.800 1.800 0 1 0 0-3.600 1.800 1.800 0 0 0 0 3.600zM10.500 11.800a1.800 1.800 0 1 0 0-3.600 1.800 1.800 0 0 0 0 3.600z',
+    grid: 'M3 3h4v4H3zM9 3h4v4H9zM3 9h4v4H3zM9 9h4v4H9z', shield: 'M8 2l5 1.800v4c0 3-2.200 5-5 6-2.800-1-5-3-5-6v-4z', key: 'M5.500 10.500a3 3 0 1 1 2.200-1l5 .2V11.500M10.500 10v1.500',
+    lock: 'M4 7h8v6.500H4zM5.500 7V5a2.500 2.500 0 0 1 5 0v2', form: 'M3 3h10v10H3zM5.500 6.500h5M5.500 9.500h3', trash: 'M3 4.500h10M6.500 4.500V3h3v1.500M4.500 4.500l.6 8.500h5.800l.6-8.500',
+    read: 'M2.500 3.500h11v9h-11zM5 6.500h6M5 9.500h4', moon: 'M12.500 9.500A5 5 0 0 1 6.500 3.500a5 5 0 1 0 6 6z', code: 'M5.500 4.500 2 8l3.500 3.500M10.500 4.500 14 8l-3.500 3.500M9 3 7 13',
+    split: 'M2.500 3.500h11v9h-11zM8 3.500v9', vert: 'M2.500 3.500h11v9h-11zM6 3.500v9', bar: 'M2.500 3.500h11v3h-11zM4 9.500h8M4 12h5', cmd: 'M3 12.500l4-4.500-4-4.500M8.500 12.500H13',
+    puzzle: 'M6 3h2.500a1.200 1.200 0 0 1 2.400 0H13v3a1.200 1.200 0 0 0 0 2.400V13H9.800a1.200 1.200 0 0 0-2.400 0H3V9.500a1.200 1.200 0 0 1 0-2.400V3z', gauge: 'M2.500 11.500a5.500 5.500 0 1 1 11 0M8 11.500l2.500-3.500',
+    doc: 'M4 2.500h5.500L12.500 5.500v8H4zM9.500 2.500v3h3M6 8.500h4M6 11h4', info: 'M8 2.500a5.500 5.500 0 1 0 0 11 5.500 5.500 0 0 0 0-11zM8 7.500v3.500M8 5.200h.01', power: 'M8 2.500v5M4.700 4.700a5 5 0 1 0 6.600 0'
+  };
+  Array.prototype.forEach.call(document.querySelectorAll('#dropdown [data-i]'), function (b) {
+    var d = MENU_ICONS[b.getAttribute('data-i')], h = b.querySelector('.mn-ic');
+    if (!d || !h) return;
+    var sv = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), pa = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    sv.setAttribute('viewBox', '0 0 16 16'); pa.setAttribute('d', d); sv.appendChild(pa); h.appendChild(sv);
+  });
+  function paintMenuHead(s) {
+    var me = s.me || {}, av = document.getElementById('mnav');
+    if (!av) return;
+    var name = (me.name || 'You').trim() || 'You';
+    document.getElementById('mnname').textContent = name;
+    document.getElementById('mnsub').textContent = s.private ? 'Private window' : me.guest ? 'Guest' : (me.sync && me.sync.signed) ? 'Signed in to 360' : 'Your profile';
+    av.textContent = name.charAt(0).toUpperCase();
+    av.style.background = me.color || '';
+    if (me.avatar) {
+      var im = document.createElement('img'); im.src = me.avatar; im.alt = ''; im.referrerPolicy = 'no-referrer';
+      im.addEventListener('error', function () { im.remove(); });
+      av.textContent = ''; av.appendChild(im);
+    }
+    var cur = (s.look && (s.look.scheme === 'light' || s.look.scheme === 'dark')) ? s.look.scheme : 'system';
+    Array.prototype.forEach.call(document.querySelectorAll('#mnscheme button'), function (b) { b.setAttribute('aria-checked', b.dataset.s === cur ? 'true' : 'false'); });
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('#mnscheme button'), function (b) {
+    b.addEventListener('click', function () { send({ cmd: 'pref', text: 'scheme', value: b.dataset.s }); });
+  });
+  var mnFind = document.getElementById('mnfind');
+  function menuFilter() {
+    var q = mnFind.value.trim().toLowerCase(), any = false;
+    Array.prototype.forEach.call(document.querySelectorAll('#dropdown .mn-sec'), function (sec) {
+      var shown = !q;
+      Array.prototype.forEach.call(sec.querySelectorAll('.c-dropdown__item'), function (it) {
+        var ok = !q || it.textContent.toLowerCase().indexOf(q) >= 0;
+        it.hidden = !ok; if (ok) shown = true;
+      });
+      if (sec.classList.contains('mn-keep')) shown = !q;
+      sec.hidden = !shown; if (shown && q) any = true;
+    });
+    document.querySelector('#dropdown .mn-tiles').hidden = !!q;
+    document.getElementById('mnnone').hidden = !q || any;
+  }
+  mnFind.addEventListener('input', menuFilter);
+  mnFind.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter') return;
+    var f = document.querySelector('#dropdown .mn-sec:not([hidden]) .c-dropdown__item:not([hidden])');
+    if (mnFind.value.trim() && f) f.click();
   });
 
   star.addEventListener('click', function () { send({ cmd: 'bookmark_toggle' }); });

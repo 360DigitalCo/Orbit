@@ -163,13 +163,8 @@ impl Index {
             .unwrap_or(u.len());
         let host = &lower[auth..host_end];
         let third = registrable(host) != registrable(page_host);
-        let mut seen: Vec<u32> = Vec::new();
-        let try_ids = |ids: &Vec<u32>, seen: &mut Vec<u32>| -> bool {
+        let try_ids = |ids: &Vec<u32>| -> bool {
             for &id in ids {
-                if seen.contains(&id) {
-                    continue;
-                }
-                seen.push(id);
                 if self.rule_hits(
                     &self.rules[id as usize],
                     u,
@@ -188,7 +183,7 @@ impl Index {
         let mut cur = host;
         loop {
             if let Some(ids) = self.by_host.get(cur) {
-                if try_ids(ids, &mut seen) {
+                if try_ids(ids) {
                     return true;
                 }
             }
@@ -210,13 +205,13 @@ impl Index {
             }
             if i - s >= 3 {
                 if let Some(ids) = self.by_token.get(&lower[s..i]) {
-                    if try_ids(ids, &mut seen) {
+                    if try_ids(ids) {
                         return true;
                     }
                 }
             }
         }
-        try_ids(&self.generic, &mut seen)
+        try_ids(&self.generic)
     }
 
     #[allow(clippy::too_many_arguments)]

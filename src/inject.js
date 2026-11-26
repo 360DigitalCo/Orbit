@@ -9,7 +9,7 @@
   if (window.__orbitInjected) return;
   try { Object.defineProperty(window, '__orbitInjected', { value: true }); } catch (e) { return; }
 
-  var BLOCK_ALL = __BLOCK_ALL__;   // "\nhost\nhost\n" blobs, searched with indexOf
+  var BLOCK_ALL = __BLOCK_ALL__;
   var BLOCK_3P = __BLOCK_3P__;
   var ALLOW = __ALLOW__;
   var BLOCK = __BLOCK__;
@@ -59,7 +59,19 @@
   } catch (e) {}
   if (TOP && window.ipc) window.ipc.postMessage('alive');
 
-  function listed(blob, host) { return blob.indexOf('\n' + host + '\n') !== -1; }
+  // The blobs hold sorted host names, one per line, with a newline in front and behind.
+  function listed(blob, host) {
+    var lo = 1, hi = blob.length;
+    while (lo < hi) {
+      var mid = (lo + hi) >> 1;
+      var start = blob.lastIndexOf('\n', mid - 1) + 1;
+      var end = blob.indexOf('\n', mid);
+      var line = blob.slice(start, end);
+      if (line === host) return true;
+      if (line < host) lo = end + 1; else hi = start;
+    }
+    return false;
+  }
 
   var TWO_PART = ['co', 'com', 'org', 'net', 'gov', 'edu', 'ac', 'or', 'ne', 'go'];
   function site(h) {
@@ -232,6 +244,23 @@
       var here = clean(location.href);
       if (here !== location.href) history.replaceState(history.state, '', here);
     } catch (e) {}
+  }
+
+  // Ctrl-click (Cmd on a Mac) and middle-click open a link in a background tab, like Chrome.
+  // The tab opens next to the others and the page you are reading stays in front.
+  if (TOP) {
+    var bgOpen = function (e) {
+      if (e.defaultPrevented) return;
+      var wheel = e.type === 'auxclick' && e.button === 1;
+      var mod = e.type === 'click' && e.button === 0 && (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey;
+      if (!wheel && !mod) return;
+      var a = e.target && e.target.closest && e.target.closest('a[href]');
+      if (!a || !/^https?:/i.test(a.href)) return;
+      e.preventDefault(); e.stopPropagation();
+      post('bgtab:' + MSGKEY + '\n' + a.href);
+    };
+    document.addEventListener('click', bgOpen, true);
+    document.addEventListener('auxclick', bgOpen, true);
   }
 
   // ---- pop-ups, file pickers and the right-click menu: drawn by Orbit -------------------
@@ -576,6 +605,45 @@
     a.remove();
   }
   function post(m) { if (window.ipc) window.ipc.postMessage(m); }
+
+  // Web Install API (navigator.install and the <install> element), for engines without it.
+  // The install goes through Orbit's own yes/no question, then lands in Orbit's Apps.
+  if (TOP && !('HTMLInstallElement' in window)) (function () {
+    function active() { return !navigator.userActivation || navigator.userActivation.isActive; }
+    function install(url) {
+      if (!active()) return Promise.reject(new DOMException('Installing needs a click or tap first.', 'NotAllowedError'));
+      var u;
+      try { u = new URL(url || location.href, location.href); } catch (e) { return Promise.reject(new TypeError('Not a valid address.')); }
+      if (u.protocol !== 'https:' && u.protocol !== 'http:') return Promise.reject(new TypeError('Only web addresses can be installed.'));
+      var same = u.origin === location.origin;
+      var a = ask('confirm', (same ? 'Install this site as an app?' : (location.host || 'This page') + ' wants to install ' + u.host + ' as an app.') + '\n' + u.href);
+      if (!a || !a.ok) return Promise.reject(new DOMException('The install was dismissed.', 'AbortError'));
+      post('installapp:' + MSGKEY + '\n' + JSON.stringify({ url: u.href, title: same ? document.title : u.host }));
+      return Promise.resolve();
+    }
+    try { Object.defineProperty(navigator, 'install', { value: install, configurable: true }); } catch (e) {}
+    try { Object.defineProperty(window, 'HTMLInstallElement', { value: function HTMLInstallElement() {}, configurable: true }); } catch (e) {}
+    function wire(el) {
+      if (el.__orbitInstall) return;
+      el.__orbitInstall = true;
+      el.setAttribute('role', 'button');
+      el.tabIndex = 0;
+      var go = function (ev) {
+        ev.preventDefault();
+        install(el.getAttribute('installurl') || undefined).then(
+          function () { el.dispatchEvent(new Event('promptaction')); },
+          function () { el.dispatchEvent(new Event('promptdismiss')); });
+      };
+      el.addEventListener('click', go, true);
+      el.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') go(ev); });
+    }
+    function scan(root) { [].forEach.call((root || document).querySelectorAll ? (root || document).querySelectorAll('install') : [], wire); }
+    var style = document.createElement('style');
+    style.textContent = 'install{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:18px;background:#1a62e6;color:#fff;font:600 14px system-ui,sans-serif;cursor:pointer}install>*{display:none}install::before{content:"Install"}';
+    (document.head || document.documentElement).appendChild(style);
+    new MutationObserver(function () { scan(); }).observe(document.documentElement, { childList: true, subtree: true });
+    scan();
+  })();
   function speak(text) {
     try {
       var ss = window.speechSynthesis; ss.cancel();
@@ -621,7 +689,7 @@
     function sep() { if (items.length && items[items.length - 1]) items.push(null); }
     if (link) {
       var lh = link.href;
-      add('Open link in new tab', function () { post('open:' + MSGKEY + '\n' + lh); });
+      add('Open link in new tab', function () { post('bgtab:' + MSGKEY + '\n' + lh); });
       add('Save link as…', function () { saveAs(lh); });
       add('Copy link address', function () { copyText(lh); });
       add('QR code for this link', function () { window.__orbitQr && window.__orbitQr(lh); });

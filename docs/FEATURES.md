@@ -1,0 +1,584 @@
+# Orbit features
+
+What each part of Orbit does and how to use it. Orbit draws pages with the web engine your system provides (see [Web platform](#web-platform)); everything else on this page is Orbit's own. Shortcuts use Ctrl; on macOS use Cmd. For who wrote the parts Orbit is built from, see [CREDITS.md](../CREDITS.md). Settings, file locations and build notes are in the [README](../README.md).
+
+## Contents
+
+1. [Tabs and windows](#tabs-and-windows)
+2. [Address bar and search](#address-bar-and-search)
+3. [Pages and reading](#pages-and-reading)
+4. [Right-click menu](#right-click-menu)
+5. [Blocking and filters](#blocking-and-filters)
+6. [Permissions and your data](#permissions-and-your-data)
+7. [Passwords and autofill](#passwords-and-autofill)
+8. [360 account](#360-account)
+9. [Developer tools](#developer-tools)
+10. [Built-in pages and apps](#built-in-pages-and-apps)
+11. [Appearance and language](#appearance-and-language)
+12. [Keyboard shortcuts](#keyboard-shortcuts)
+13. [orbit:// pages](#orbit-pages)
+14. [Web platform](#web-platform)
+15. [Orbit for Android](#orbit-for-android)
+
+# Browsing
+
+## Tabs and windows
+
+### New tab page
+
+Opens `orbit://newtab`: search box, shortcuts, a clock, a calculator and a to-do list. Searches go through the search engine you picked.
+
+Shortcut: `Ctrl+T`
+
+### Open links in the background
+
+Ctrl-click (Cmd-click on a Mac) or middle-click a link, or choose Open link in new tab from the right-click menu, to open it in a new tab beside the current one without leaving the page you are reading. Links with `target="_blank"` and `window.open()` still open in front, as in Chrome.
+
+### Pinned tabs and groups
+
+Pin a tab from its menu to keep it small at the start of the strip. Put tabs in a group, name it and give it one of eight colours; groups collapse.
+
+### Tab hover card
+
+Hold the pointer over a tab to see its title, address and a preview of the page.
+
+### Drag to reorder
+
+Drag a tab to move it, or out of the group it is in.
+
+### Vertical tabs
+
+Moves the tab strip to a side rail. Turn it on in Settings, or from the command palette.
+
+### Tab sleeping
+
+Background tabs are dropped from memory after the number of minutes you choose (Settings, Performance) and reload from their address when you select them. Pinned and audible tabs stay awake.
+
+### Split view
+
+Shows two pages side by side.
+
+Shortcut: `Ctrl+Shift+S`
+
+### Reopen, duplicate, close others
+
+Reopen the last closed tab, duplicate a tab, or close every tab but one, from the tab menu.
+
+Shortcut: `Ctrl+Shift+T`
+
+### Private windows
+
+A private window is a second Orbit process that keeps nothing on disk: no history, cookies or site data.
+
+Shortcut: `Ctrl+Shift+N`
+
+### Profiles and guest
+
+Each person has their own bookmarks, history, passwords and settings. When more than one is set up, Orbit asks who is browsing at start. Guest sessions keep nothing.
+
+```
+orbit://profile
+orbit://profiles
+```
+
+### Session restore
+
+Settings, On startup: continue where you left off, or start fresh with the page you choose.
+
+### Install a site as an app
+
+Opens a site in its own window without the tab strip. Installed apps are listed at `orbit://apps`.
+
+```
+orbit --app https://example.com
+```
+
+## Address bar and search
+
+### Search or address
+
+Type an address or search words in the address bar. Suggestions from your history, bookmarks and open tabs appear as you type; matching runs on your computer.
+
+Shortcut: `Ctrl+L`
+
+### Search engines
+
+The default is 360 Search. Settings offers DuckDuckGo, Startpage, Ecosia or your own address with `%s` where the words go.
+
+```
+https://example.com/search?q=%s
+```
+
+### Command palette
+
+Type a command or the name of an open tab: new window, reader mode, developer tools, clear data, and every Orbit page.
+
+Shortcut: `Ctrl+Shift+A`
+
+### Site information
+
+The icon at the left of the address bar shows whether the page uses HTTPS: a lock, a warning or a globe.
+
+### View source
+
+Opens the page's source in a new tab with a black background and white text. Orbit asks for the source itself; a page cannot open a source tab on its own.
+
+```
+view-source:https://example.com
+```
+
+Shortcut: `Ctrl+U`
+
+### Orbit pages
+
+Addresses starting `orbit://` open Orbit's own pages. They cannot be opened by a web page.
+
+Address: `orbit://settings`
+
+## Pages and reading
+
+### Reader mode
+
+Strips a page down to its article text with a size and theme you can change.
+
+Shortcut: `Ctrl+Alt+R`
+
+### Find in page
+
+Highlights every match, shows the count and jumps between them.
+
+Shortcut: `Ctrl+F`
+
+### Zoom
+
+Per-site zoom from 25% to 500%.
+
+Shortcut: `Ctrl+ +`, `Ctrl+ −`, `Ctrl+0`
+
+### Dark pages
+
+Darkens light pages. A switch in Settings, or the shortcut.
+
+Shortcut: `Ctrl+Alt+D`
+
+### Page translator
+
+Translate a whole page or a selection. When a page is in another language than yours, a bar offers to translate it. Translation uses the 360 translator; Orbit sends the text to be translated, nothing else.
+
+### Picture in picture
+
+Floats a video above other windows. Right-click a video, or use the command palette.
+
+### Save page as…
+
+Saves the page to a file you choose.
+
+Shortcut: `Ctrl+S`
+
+### Print
+
+Prints through Orbit's own preview. Choose Save as PDF as the printer for a PDF.
+
+Shortcut: `Ctrl+P`
+
+### PDF viewer
+
+PDF addresses open in Orbit's own viewer instead of the engine's.
+
+### Full screen
+
+Hides the toolbar. Press the key again, or Esc, to leave.
+
+Shortcut: `F11`
+
+### Read aloud
+
+Right-click selected text and choose Read aloud. The same entry stops it.
+
+## Right-click menu
+
+### Links
+
+Open in new tab, save link as…, copy link address, QR code for this link, save to reading list and copy link text.
+
+### Images
+
+Open or save the image, copy the image or its address, and search the image with Google Lens.
+
+### Video and audio
+
+Open or save the media, copy its address, and picture in picture.
+
+### Selected text
+
+Copy, search 360 for the selection, translate the selection, open a selected link, and copy a link that highlights the text.
+
+### Text boxes
+
+Undo, redo, cut, copy, paste, paste as plain text and select all.
+
+# Privacy and security
+
+## Blocking and filters
+
+### Ads and trackers
+
+Requests to hosts on the bundled block lists (EasyList, EasyPrivacy and others) are cancelled before they load. One switch in Settings, Privacy and security.
+
+### Ad blocker engine
+
+Reads uBlock Origin's filter syntax: network rules, element hiding, scriptlets and procedural filters. Turn lists on and off, add your own filters, and see rule counts.
+
+Address: `orbit://ublock`
+
+### Cookie banners
+
+Hides cookie-consent pop-ups on sites the filter lists know.
+
+### Tracking parameters
+
+Removes `utm_*`, `fbclid`, `gclid` and many others from addresses you open, copy or share, using the ClearURLs rules.
+
+### Always use HTTPS
+
+Tries the secure version of an `http://` address first. If it does not answer, Orbit leaves the page as it was.
+
+### Fingerprint protection
+
+Adds noise to canvas, audio and font measurements that sites use to recognise your browser, and trims details like the hardware report.
+
+## Permissions and your data
+
+### Site permissions
+
+Camera, microphone, location, notifications and clipboard reading are asked about by Orbit before the engine is involved. Answers are kept per site and can be changed any time.
+
+Address: `orbit://permissions`
+
+### Clear browsing data
+
+Remove history, downloads, cookies and cache for the last hour, day, week or all time.
+
+Address: `orbit://privacy`
+
+Shortcut: `Ctrl+Shift+Del`
+
+### Clear data when Orbit closes
+
+Optional. Removes history and site data each time Orbit exits.
+
+### Orbit's own dialogs
+
+Alerts, confirms, prompts, file pickers and menus are drawn by Orbit, not by the system or web engine.
+
+### Passkeys and security keys
+
+Handled by the system. Orbit never sees them. Whether they work depends on the web engine and your device.
+
+## Passwords and autofill
+
+### Password vault
+
+Logins are encrypted on your computer with a key made from your master password (Argon2id, then ChaCha20-Poly1305). The vault locks itself after 30 idle minutes.
+
+Address: `orbit://passwords`
+
+### Password checkup
+
+Finds passwords that appear in data breaches, are reused or are weak. Only the first five characters of each password's SHA-1 hash leave your computer (Pwned Passwords range search).
+
+### Autofill
+
+Saved logins are offered only to the page they belong to, and only while the vault is open. Addresses and payment cards are filled in only after you say yes on a site.
+
+Address: `orbit://autofill`
+
+### Payment cards
+
+Card numbers are encrypted in the vault and never shown in full.
+
+# Account and sync
+
+## 360 account
+
+### Sign in
+
+Sign in with your 360 account from Settings or the profile page. Your profile picture and name come from the account.
+
+Address: `orbit://profile`
+
+### Sync
+
+Bookmarks, the sealed password copy and open tabs sync between devices. Browsing history syncs only if you turn it on. Orbit writes as little as it can.
+
+### Send page to your devices
+
+Sends the current page to your other signed-in devices. They check for new pages every 40 seconds.
+
+### Sealed password copy
+
+The server only ever holds an encrypted copy. It cannot be read without your master password.
+
+# Tools
+
+## Developer tools
+
+### Orbit DevTools
+
+Panels for Elements, Console, Network, Sources, Storage and Performance, written for Orbit. Turn them on in Settings, Privacy and security.
+
+Shortcut: `F12`
+
+### Task manager
+
+Lists open tabs with their memory and lets you end one.
+
+Address: `orbit://performance`
+
+Shortcut: `Shift+Esc`
+
+### TraceGlyph (experimental)
+
+Lists the technologies a site uses: frameworks, servers and analytics. Page scripts can fake these reports, so treat the list as a hint.
+
+Address: `orbit://traceglyph`
+
+### Writing assistant (experimental)
+
+Spelling and grammar hints in text boxes. It runs on the page; nothing you type is sent anywhere.
+
+## Built-in pages and apps
+
+### Bookmarks
+
+Save with the star. Organise in folders, search and import. The bookmarks bar shows your favourites.
+
+Address: `orbit://bookmarks`
+
+Shortcut: `Ctrl+D`
+
+### History
+
+Search by title or address, grouped by day. Switch it off in Settings.
+
+Address: `orbit://history`
+
+Shortcut: `Ctrl+H`
+
+### Downloads
+
+Shows progress, opens files and their folder. A button in the toolbar shows active downloads.
+
+Address: `orbit://downloads`
+
+Shortcut: `Ctrl+J`
+
+### Reading list
+
+Pages saved for later.
+
+Address: `orbit://reading`
+
+### Notes
+
+Plain text notes kept with your profile.
+
+Address: `orbit://notes`
+
+### Games
+
+45 browser games bundled so they work offline.
+
+Address: `orbit://games`
+
+### Music
+
+Plays tracks from Audius and radio stations from the Radio Browser directory. Orbit only streams them and stores nothing.
+
+Address: `orbit://music`
+
+### Import
+
+Brings in bookmarks and history from other browsers during setup or later from Settings.
+
+### Welcome tour
+
+Setup for region, import, look, layout, privacy, search and start-up behaviour.
+
+Address: `orbit://welcome`
+
+# Customize
+
+## Appearance and language
+
+### Colour mode
+
+Same as system, light or dark. Orbit's own pages follow it.
+
+### Accent colour
+
+Blue, teal, violet, rose, amber or graphite.
+
+### Backgrounds
+
+Choose a preset, a two-colour gradient, or your own picture or GIF for the new tab page.
+
+Example value: `grad:#aabbcc,#112233`
+
+### Animations
+
+Springy tab opening, drag and hover effects. Switch them off in Settings, or with your system's reduce motion setting.
+
+### Language and region
+
+Your language sets translation targets. Your region sets spelling (colour or color) in Orbit's own pages.
+
+### Default browser
+
+Make Orbit the program that opens web links.
+
+# Reference
+
+## Keyboard shortcuts
+
+| Action | Shortcut |
+|---|---|
+| New tab | `Ctrl+T` |
+| New window | `Ctrl+N` |
+| New private window | `Ctrl+Shift+N` |
+| Close tab | `Ctrl+W` |
+| Reopen closed tab | `Ctrl+Shift+T` |
+| Next tab | `Ctrl+Tab` |
+| Previous tab | `Ctrl+Shift+Tab` |
+| Go to tab 1 to 8 | `Ctrl+1 … 8` |
+| Last tab | `Ctrl+9` |
+| Move tab left or right | `Ctrl+Shift+PgUp / PgDn` |
+| Focus the address bar | `Ctrl+L`, `Ctrl+E`, `Ctrl+K`, `Alt+D`, `F6` |
+| Back, forward | `Alt+← / Alt+→` |
+| Home | `Alt+Home` |
+| Reload | `Ctrl+R`, `F5` |
+| Reload ignoring cache | `Ctrl+Shift+R`, `Shift+F5` |
+| Bookmark this page | `Ctrl+D` |
+| Bookmark all tabs | `Ctrl+Shift+D` |
+| Bookmarks bar on or off | `Ctrl+Shift+B` |
+| Bookmarks | `Ctrl+Shift+O` |
+| History | `Ctrl+H` |
+| Downloads | `Ctrl+J` |
+| Find in page | `Ctrl+F` |
+| View source | `Ctrl+U` |
+| Print | `Ctrl+P` |
+| Save page as | `Ctrl+S` |
+| Settings | `Ctrl+,` |
+| Zoom in, out, reset | `Ctrl++ / Ctrl+− / Ctrl+0` |
+| Full screen | `F11` |
+| Developer tools | `F12` |
+| Task manager | `Shift+Esc` |
+| Clear browsing data | `Ctrl+Shift+Del` |
+| Split view | `Ctrl+Shift+S` |
+| Reader mode | `Ctrl+Alt+R` |
+| Dark pages on or off | `Ctrl+Alt+D` |
+| Command palette | `Ctrl+Shift+A`, `Ctrl+Alt+K` |
+
+On macOS, Cmd takes the place of Ctrl.
+
+## orbit:// pages
+
+| Address | Page |
+|---|---|
+| `orbit://newtab` | New tab page |
+| `orbit://bookmarks` | Bookmarks |
+| `orbit://history` | History |
+| `orbit://downloads` | Downloads |
+| `orbit://settings` | Settings |
+| `orbit://passwords` | Password vault |
+| `orbit://autofill` | Addresses and cards |
+| `orbit://permissions` | Site permissions |
+| `orbit://privacy` | Clear browsing data |
+| `orbit://ublock` | Ad blocker |
+| `orbit://extensions` | Extensions and your scripts |
+| `orbit://traceglyph` | TraceGlyph |
+| `orbit://reading` | Reading list |
+| `orbit://notes` | Notes |
+| `orbit://apps` | Installed apps |
+| `orbit://performance` | Task manager |
+| `orbit://music` | Music |
+| `orbit://games` | Games |
+| `orbit://profile` | Your profile |
+| `orbit://profiles` | Who is browsing |
+| `orbit://welcome` | Welcome tour |
+| `orbit://version` | About Orbit |
+| `orbit://credits` | Credits and licences |
+
+## Web platform
+
+Orbit draws pages with the web engine your system already has. This says what Orbit adds and what comes from the engine.
+
+### Web Install API _(Orbit)_
+
+Orbit adds `navigator.install()` and the `<install>` element when the engine does not have them. Both need a click or tap, ask you first, and then add the site to Orbit's Apps. Installing an app from another site shows that site's name in the question.
+
+```html
+<!-- declarative -->
+<install installurl="https://example.com" manifestid="my-app-id"></install>
+
+// imperative, inside a click handler
+button.addEventListener('click', async () => {
+  if ('install' in navigator) await navigator.install('https://example.com', 'my-app-id');
+});
+```
+
+### CSS, SVG and JavaScript APIs _(Engine)_
+
+Orbit does not bring its own engine. New CSS selectors, layout keywords, SVG attributes and APIs arrive with the engine your system provides, and work as soon as that engine does.
+
+### Windows _(Engine)_
+
+Microsoft Edge WebView2 (Chromium). It updates itself with the WebView2 runtime, so Chrome features appear there after Microsoft ships them.
+
+### Linux _(Engine)_
+
+WebKitGTK, updated through your distribution.
+
+### macOS _(Engine)_
+
+The system WebKit, updated with macOS.
+
+### Android _(Engine)_
+
+Android System WebView, updated through Google Play. Chrome-only APIs such as WebHID depend on what the installed WebView offers.
+
+### Permissions Policy _(Engine)_
+
+Orbit does not change `Permissions-Policy` headers. Features such as `focus-without-user-activation` follow the engine.
+
+```http
+Permissions-Policy: focus-without-user-activation=(self)
+```
+
+Chrome 158 entered beta on 28 October 2026. Of its new web-platform features (the Web Install API, `::highlight(*)`, media-playback pseudo-classes, `flow-start`/`flow-end`, SVG `object-fit`, WebTransport and others), only the Web Install API needed code in Orbit. The rest arrive with the engine. Source: developer.chrome.com, Chrome 158 beta notes.
+
+## Orbit for Android
+
+### Native screens
+
+Settings, History, Bookmarks, Downloads, Passwords, Autofill, Site permissions, Reading list, Notes, About and TraceGlyph are built from Android views, so they follow the phone's font size, display size and light or dark theme.
+
+### Address bar position
+
+Put the address bar at the top or the bottom. It can hide while you scroll.
+
+### Tab switcher
+
+A card grid of tabs with groups, private tabs and a close-all action.
+
+### Screenshot
+
+Saves what the page shows to Pictures/Orbit (Android 10 or newer).
+
+### Translate, Lens and share
+
+Translate a page or selection, search an image with Lens, share a link or image.
+
+### Same privacy features
+
+Ad and tracker blocking, HTTPS-only, link cleaning, per-site permissions, the password vault and password checkup, as on desktop.
