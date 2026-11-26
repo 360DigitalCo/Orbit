@@ -34,13 +34,17 @@ Shortcut: `Ctrl+T`
 
 Ctrl-click (Cmd-click on a Mac) or middle-click a link, or choose Open link in new tab from the right-click menu, to open it in a new tab beside the current one without leaving the page you are reading. Links with `target="_blank"` and `window.open()` still open in front, as in Chrome.
 
+### Tab look, icons and closing
+
+Tabs are drawn like the sides of folders along the top: the open tab is taller and curves into the toolbar. Each tab shows the site's icon (taken from the page's own `<link rel="icon">`, or `/favicon.ico`), and a tab shrinks away when you close it.
+
 ### Pinned tabs and groups
 
 Pin a tab from its menu to keep it small at the start of the strip. Put tabs in a group, name it and give it one of eight colours; groups collapse.
 
 ### Tab hover card
 
-Hold the pointer over a tab to see its title, address and a preview of the page.
+Hold the pointer over a tab to see its title, address, the site icon, the page's own preview image when it has one, and about how much memory the page uses. The memory figure is the script heap the engine reports for the page, so it is a lower bound for the whole tab. A sleeping tab shows that it uses none. Orbit cannot take a screenshot of a tab with the web view it is built on, so the preview is the page's own image rather than a picture of its current state.
 
 ### Drag to reorder
 
@@ -49,6 +53,14 @@ Drag a tab to move it, or out of the group it is in.
 ### Vertical tabs
 
 Moves the tab strip to a side rail. Turn it on in Settings, or from the command palette.
+
+### Preload pages
+
+Orbit prepares the page you are likely to open next, as Chrome does. Pointing at a link for a moment fetches that page ahead of time (the engine's speculation rules, same site only, never logout, delete, cart or download links, and not when the system asks to save data), and the connection to another site's server is opened as your pointer reaches its link. Turn it off in Settings, Performance. Orbit does not pre-render pages, because that would run a page's scripts before you chose it.
+
+### Keep Orbit ready
+
+Off by default. In Settings, Performance, "Keep Orbit ready after closing" makes the close button hide the window and leave Orbit running, so starting it again shows the window straight away (a second launch hands its link to the running one). Exit in the menu really quits. Start Orbit with `--background` to have it ready and hidden from the moment you sign in, for example from a shortcut in the Startup folder.
 
 ### Tab sleeping
 
@@ -74,7 +86,7 @@ Shortcut: `Ctrl+Shift+N`
 
 ### Profiles and guest
 
-Each person has their own bookmarks, history, passwords and settings. When more than one is set up, Orbit asks who is browsing at start. Guest sessions keep nothing.
+Each person has their own bookmarks, history, passwords and settings. Click your picture at the right of the toolbar for a menu with your name, the other profiles (click one to open it in its own window), Manage profiles, Add profile and Browse as Guest. When more than one is set up, Orbit asks who is browsing at start. Guest sessions keep nothing.
 
 ```
 orbit://profile
@@ -103,7 +115,7 @@ Shortcut: `Ctrl+L`
 
 ### Search engines
 
-The default is 360 Search. Settings offers DuckDuckGo, Startpage, Ecosia or your own address with `%s` where the words go.
+The default is 360 Search, made by the team behind Orbit. Every place that offers a choice of search engine (Settings and the welcome tour) reads the list from [`src/search-engines.json`](../src/search-engines.json) and shows each engine with its site icon. Pick one, or type your own address with `%s` where the words go. To add an engine to Orbit, add one line to that file and open a pull request; see [SEARCH-ENGINES.md](SEARCH-ENGINES.md). To add one for yourself only, put a file with the same format called `search-engines.json` in Orbit's settings folder.
 
 ```
 https://example.com/search?q=%s
@@ -183,7 +195,7 @@ Shortcut: `Ctrl+P`
 
 ### PDF viewer
 
-PDF addresses open in Orbit's own viewer instead of the engine's.
+PDF addresses open in Orbit's own viewer instead of the engine's. A Pages button opens a strip of page pictures on the left (click one to jump there), the arrows and the page box move between pages, Alt+PageUp and Alt+PageDown do the same from the keyboard, and the viewer follows light and dark.
 
 ### Full screen
 

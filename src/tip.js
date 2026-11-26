@@ -31,6 +31,11 @@ function (d) {
     var pv = document.createElement('div');
     pv.className = 'pv';
     pv.textContent = (d.title || d.host || '?').trim().charAt(0).toUpperCase();
+    if (d.icon && /^https?:\/\//.test(d.icon)) {
+      var fi = new Image();
+      fi.onload = function () { if (!pv.style.backgroundImage) { pv.textContent = ''; var f = document.createElement('img'); f.src = d.icon; f.style.cssText = 'width:48px;height:48px;border-radius:10px'; pv.appendChild(f); } };
+      fi.src = d.icon;
+    }
     if (d.image && /^https?:\/\//.test(d.image)) {
       var im = new Image();
       im.onload = function () { pv.textContent = ''; pv.style.backgroundImage = 'url("' + d.image.replace(/"/g, '%22') + '")'; };
@@ -40,6 +45,9 @@ function (d) {
     var t = document.createElement('div'); t.className = 't'; t.textContent = d.title || 'New tab';
     var h = document.createElement('div'); h.className = 'h'; h.textContent = d.host || '';
     b.appendChild(t); b.appendChild(h);
+    var ram = document.createElement('div'); ram.className = 's';
+    ram.textContent = d.mem > 0 ? 'Page memory about ' + d.mem + ' MB' : (d.status.indexOf('Sleeping') >= 0 ? 'Using no memory' : '');
+    if (ram.textContent) b.appendChild(ram);
     if (d.status) { var s = document.createElement('div'); s.className = 's'; s.textContent = d.status; b.appendChild(s); }
     if (d.desc) { var ds = document.createElement('div'); ds.className = 'ds'; ds.textContent = d.desc; b.appendChild(ds); }
     c.appendChild(pv); c.appendChild(b);

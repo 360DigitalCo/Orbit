@@ -8,6 +8,16 @@ function el(tag, cls, text) {
   if (text !== undefined) n.textContent = text;
   return n;
 }
+var ENGINES = /*__ENGINES__*/[];
+// A search engine's favicon, or a coloured letter when the site has none.
+function engineIcon(e) {
+  var box = el('span', 'eicon');
+  var fall = function () { box.textContent = ''; box.appendChild(avatar(e.name, e.url)); };
+  var im = new Image(); im.alt = ''; im.width = 20; im.height = 20; im.referrerPolicy = 'no-referrer';
+  im.addEventListener('error', fall); im.src = e.icon;
+  box.appendChild(im);
+  return box;
+}
 function host(u) { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return u; } }
 function avatar(title, url) {
   var a = el('div', 'av', (host(url).charAt(0) || title.charAt(0) || '?').toUpperCase());

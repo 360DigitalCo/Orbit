@@ -38,7 +38,7 @@ p.sub{margin:0 0 22px;color:var(--ink-soft);line-height:1.5}
 .tips li{display:flex;gap:10px;align-items:center;color:var(--ink-soft)}
 kbd{padding:2px 7px;border:1px solid var(--tab-line);border-bottom-width:2px;border-radius:6px;background:var(--paper);font:12px ui-monospace,Consolas,monospace;color:var(--ink)}
 @media (max-width:620px){.tips,.lay{grid-template-columns:1fr}.card.step{padding:24px 20px}}
-</style>
+.eicon{flex:none;width:22px;height:22px;margin-right:12px;display:flex;align-items:center;justify-content:center}.eicon img{width:20px;height:20px;border-radius:4px}.eicon .av{width:20px;height:20px;font-size:11px;line-height:20px}</style>
 </head>
 <body>
 <div class="stage">
@@ -49,7 +49,6 @@ kbd{padding:2px 7px;border:1px solid var(--tab-line);border-bottom-width:2px;bor
 <script>
 var THEMES = [['blue', 'Blue', '#1a62e6'], ['teal', 'Teal', '#049a8b'], ['violet', 'Violet', '#6e2fda'], ['rose', 'Rose', '#d11a57'], ['amber', 'Amber', '#c26c0a'], ['graphite', 'Graphite', '#4c5361']];
 var BGS = [['', 'None', 'var(--field)'], ['aurora', 'Aurora', 'linear-gradient(135deg,#e3f0ff,#efe3ff 55%,#ffe3f1)'], ['dusk', 'Dusk', 'linear-gradient(160deg,#ffe9d6,#ffd1e3 60%,#d9d3ff)'], ['forest', 'Forest', 'linear-gradient(150deg,#e4f5e3,#d2eee6)'], ['ocean', 'Ocean', 'linear-gradient(160deg,#dff3ff,#d3e4ff)'], ['midnight', 'Midnight', 'linear-gradient(160deg,#101830,#1b1245)']];
-var ENGINES = [['360 Search', 'https://360-search.com/search?q=%s', 'The default, made for Orbit.'], ['DuckDuckGo', 'https://duckduckgo.com/?q=%s', 'Private search.'], ['Brave Search', 'https://search.brave.com/search?q=%s', 'Independent index.'], ['Startpage', 'https://www.startpage.com/do/search?q=%s', 'Google results, anonymised.'], ['Ecosia', 'https://www.ecosia.org/search?q=%s', 'Plants trees.']];
 var STEPS = ['welcome', 'region', 'import', 'look', 'layout', 'privacy', 'search', 'startup', 'done'];
 var LANGS = ['English', 'Spanish', 'French', 'German', 'Italian', 'Portuguese', 'Dutch', 'Russian', 'Polish', 'Ukrainian', 'Turkish', 'Greek', 'Arabic', 'Hebrew', 'Hindi', 'Chinese (Simplified)', 'Chinese (Traditional)', 'Japanese', 'Korean', 'Vietnamese', 'Thai', 'Indonesian', 'Swedish'];
 var REGIONS = [['US', 'United States'], ['CA', 'Canada'], ['GB', 'United Kingdom'], ['IE', 'Ireland'], ['AU', 'Australia'], ['NZ', 'New Zealand'], ['DE', 'Germany'], ['FR', 'France'], ['ES', 'Spain'], ['IT', 'Italy'], ['PT', 'Portugal'], ['NL', 'Netherlands'], ['BE', 'Belgium'], ['CH', 'Switzerland'], ['AT', 'Austria'], ['SE', 'Sweden'], ['NO', 'Norway'], ['DK', 'Denmark'], ['FI', 'Finland'], ['PL', 'Poland'], ['UA', 'Ukraine'], ['TR', 'Turkey'], ['GR', 'Greece'], ['IL', 'Israel'], ['SA', 'Saudi Arabia'], ['AE', 'United Arab Emirates'], ['EG', 'Egypt'], ['ZA', 'South Africa'], ['NG', 'Nigeria'], ['KE', 'Kenya'], ['IN', 'India'], ['PK', 'Pakistan'], ['BD', 'Bangladesh'], ['ID', 'Indonesia'], ['PH', 'Philippines'], ['VN', 'Vietnam'], ['TH', 'Thailand'], ['MY', 'Malaysia'], ['SG', 'Singapore'], ['JP', 'Japan'], ['KR', 'South Korea'], ['CN', 'China'], ['TW', 'Taiwan'], ['HK', 'Hong Kong'], ['MX', 'Mexico'], ['BR', 'Brazil'], ['AR', 'Argentina'], ['CL', 'Chile'], ['CO', 'Colombia'], ['PE', 'Peru']];
@@ -164,10 +163,10 @@ function paint() {
     head(box, 'Choose a search engine', 'Used in the address bar and on the new tab page.');
     var g3 = el('div', 'card list');
     ENGINES.forEach(function (e) {
-      var r = el('div', 'row'); var rt = el('div', 'rt'); rt.appendChild(el('b', '', e[0])); rt.appendChild(el('span', '', e[2])); r.appendChild(rt);
-      r.appendChild(el('span', 'pill', s.search_url === e[1] ? 'Selected' : ''));
-      if (s.search_url === e[1]) r.style.background = 'var(--accent-soft)'; else r.querySelector('.pill').style.display = 'none';
-      r.addEventListener('click', function () { pref('search_url', e[1]); }); g3.appendChild(r);
+      var r = el('div', 'row'); var rt = el('div', 'rt'); rt.appendChild(el('b', '', e.name)); rt.appendChild(el('span', '', e.note)); r.appendChild(engineIcon(e)); r.appendChild(rt);
+      r.appendChild(el('span', 'pill', s.search_url === e.url ? 'Selected' : ''));
+      if (s.search_url === e.url) r.style.background = 'var(--accent-soft)'; else r.querySelector('.pill').style.display = 'none';
+      r.addEventListener('click', function () { pref('search_url', e.url); }); g3.appendChild(r);
     });
     box.appendChild(g3); box.appendChild(nav(true));
   } else {

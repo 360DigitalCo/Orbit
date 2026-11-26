@@ -89,7 +89,8 @@ body { height: 100%; overflow: hidden; overflow: clip; }
 .brand b { font-size: 28px; }
 .search input { height: 42px; border-radius: 21px; font-size: 15px; padding: 0 50px 0 20px; }
 .search button { width: 32px; height: 32px; top: 5px; right: 5px; }
-.search button svg { width: 15px; height: 15px; }
+.search button { width: 34px; height: 34px; top: 4px; right: 4px; }
+.search button svg { width: 18px !important; height: 18px !important; flex: none; }
 .grid { flex: 1; min-height: 0; grid-template-columns: 1.15fr 0.95fr 0.95fr; gap: 12px; }
 .col { gap: 12px; min-height: 0; height: 100%; }
 .card { padding: 12px 14px; border-radius: 16px; }
@@ -108,7 +109,8 @@ body { height: 100%; overflow: hidden; overflow: clip; }
 .calc { flex: none; }
 .add { margin-bottom: 7px; }
 .add input { height: 32px; }
-.add button { width: 34px; }
+.add button { width: 36px; flex: none; }
+.add button svg { width: 18px !important; height: 18px !important; flex: none; stroke-width: 2.2; }
 .todo-card { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .todos { max-height: none; flex: 1; min-height: 0; }
 .todo { padding: 5px 9px; }
@@ -149,7 +151,7 @@ body { height: 100%; overflow: hidden; overflow: clip; }
     </div>
     <form class="search" id="form" autocomplete="off">
       <input id="q" type="text" placeholder="Search 360 or type an address" spellcheck="false" autofocus>
-      <button type="submit" title="Search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><use href="#i-search"/></svg></button>
+      <button type="submit" title="Search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg></button>
     </form>
   </div>
 
@@ -174,7 +176,7 @@ body { height: 100%; overflow: hidden; overflow: clip; }
         <h3>To-do</h3>
         <form class="add" id="addform" autocomplete="off">
           <input id="todo" maxlength="80" placeholder="Add a task">
-          <button type="submit" title="Add"><svg viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></svg></button>
+          <button type="submit" title="Add"><svg width="18" height="18" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></svg></button>
         </form>
         <div class="todos" id="todos"></div>
       </div>

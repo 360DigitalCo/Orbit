@@ -25,6 +25,16 @@ html{overflow:hidden}body{overflow:hidden;overflow:clip}
 .sws{display:flex;gap:12px;margin-top:8px}
 .sws button{width:28px;height:28px;padding:0;border:2px solid transparent;border-radius:50%;background:var(--sw);box-shadow:0 0 0 1px var(--tab-line);cursor:pointer}
 .sws button[aria-checked=true]{box-shadow:0 0 0 2px var(--paper),0 0 0 4px var(--sw)}
+.engines{display:flex;flex-direction:column;gap:2px;margin-top:8px}
+.eng{display:flex;align-items:center;gap:12px;width:100%;padding:8px 10px;border:1px solid transparent;border-radius:10px;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.eng:hover{background:var(--hover)}
+.eng.on{border-color:var(--accent);background:var(--accent-soft)}
+.eng .et{flex:1;min-width:0;display:flex;flex-direction:column}
+.eng .et span{color:var(--ink-soft);font-size:12px}
+.eng .tick{width:18px;color:var(--accent);font-weight:700}
+.eicon{flex:none;width:22px;height:22px;display:flex;align-items:center;justify-content:center}
+.eicon img{width:20px;height:20px;border-radius:4px}
+.eicon .av{width:20px;height:20px;font-size:11px;line-height:20px}
 .radio{display:flex;gap:10px;align-items:center;margin:4px 0}
 @media (max-width:700px){.shell{grid-template-columns:1fr}.side{display:none}}
 </style>
@@ -51,13 +61,6 @@ var SECTIONS = [['appearance', 'Appearance'], ['privacy', 'Privacy and security'
 var LANGS = ['English', 'Spanish', 'French', 'German', 'Italian', 'Portuguese', 'Dutch', 'Russian', 'Polish', 'Ukrainian', 'Turkish', 'Greek', 'Arabic', 'Hebrew', 'Hindi', 'Chinese (Simplified)', 'Chinese (Traditional)', 'Japanese', 'Korean', 'Vietnamese', 'Thai', 'Indonesian', 'Swedish'];
 var REGIONS = [['US', 'United States'], ['CA', 'Canada'], ['GB', 'United Kingdom'], ['IE', 'Ireland'], ['AU', 'Australia'], ['NZ', 'New Zealand'], ['DE', 'Germany'], ['FR', 'France'], ['ES', 'Spain'], ['IT', 'Italy'], ['PT', 'Portugal'], ['NL', 'Netherlands'], ['BE', 'Belgium'], ['CH', 'Switzerland'], ['AT', 'Austria'], ['SE', 'Sweden'], ['NO', 'Norway'], ['DK', 'Denmark'], ['FI', 'Finland'], ['PL', 'Poland'], ['UA', 'Ukraine'], ['TR', 'Turkey'], ['GR', 'Greece'], ['IL', 'Israel'], ['SA', 'Saudi Arabia'], ['AE', 'United Arab Emirates'], ['EG', 'Egypt'], ['ZA', 'South Africa'], ['NG', 'Nigeria'], ['KE', 'Kenya'], ['IN', 'India'], ['PK', 'Pakistan'], ['BD', 'Bangladesh'], ['ID', 'Indonesia'], ['PH', 'Philippines'], ['VN', 'Vietnam'], ['TH', 'Thailand'], ['MY', 'Malaysia'], ['SG', 'Singapore'], ['JP', 'Japan'], ['KR', 'South Korea'], ['CN', 'China'], ['TW', 'Taiwan'], ['HK', 'Hong Kong'], ['MX', 'Mexico'], ['BR', 'Brazil'], ['AR', 'Argentina'], ['CL', 'Chile'], ['CO', 'Colombia'], ['PE', 'Peru']];
 var THEMES = [['blue', 'Blue', '#1a62e6'], ['teal', 'Teal', '#049a8b'], ['violet', 'Violet', '#6e2fda'], ['rose', 'Rose', '#d11a57'], ['amber', 'Amber', '#c26c0a'], ['graphite', 'Graphite', '#4c5361']];
-var ENGINES = [
-  ['360 Search', 'https://360-search.com/search?q=%s'],
-  ['DuckDuckGo', 'https://duckduckgo.com/?q=%s'],
-  ['Brave Search', 'https://search.brave.com/search?q=%s'],
-  ['Startpage', 'https://www.startpage.com/do/search?q=%s'],
-  ['Ecosia', 'https://www.ecosia.org/search?q=%s']
-];
 var navEl = $('nav'), mainEl = $('main');
 SECTIONS.forEach(function (s) {
   var a = el('a', '', s[1]); a.dataset.id = s[0];
@@ -163,18 +166,21 @@ window.render = function (d) {
     row('Site permissions', 'Orbit denies requests for the camera, microphone, location, notifications, clipboard reading, screen capture and similar powers, and never shows a system prompt for them.')
   ]);
 
-  // Search engine
-  var sel = el('select');
-  var known = ENGINES.filter(function (e) { return e[1] === s.search_url; })[0];
-  ENGINES.forEach(function (e) { var o = el('option', '', e[0]); o.value = e[1]; sel.appendChild(o); });
-  var oc = el('option', '', 'Custom'); oc.value = ''; sel.appendChild(oc);
-  sel.value = known ? known[1] : '';
-  var url = el('input'); url.type = 'text'; url.className = 'full'; url.value = s.search_url; url.spellcheck = false;
-  url.placeholder = 'https://example.com/search?q=%s';
-  sel.addEventListener('change', function () { if (sel.value) pref('search_url', sel.value); else url.focus(); });
-  var save = function () { var v = url.value.trim(); if (/^https?:\/\/.+%s/.test(v)) pref('search_url', v); else { url.value = s.search_url; } };
+  // Search engine: the list comes from search-engines.json
+  var list = el('div', 'engines'), known = false;
+  ENGINES.forEach(function (e) {
+    var on = e.url === s.search_url; if (on) known = true;
+    var r = el('button', 'eng' + (on ? ' on' : '')); r.type = 'button'; r.setAttribute('role', 'radio'); r.setAttribute('aria-checked', on ? 'true' : 'false');
+    var t = el('span', 'et'); t.appendChild(el('b', '', e.name)); if (e.note) t.appendChild(el('span', '', e.note));
+    r.appendChild(engineIcon(e)); r.appendChild(t); r.appendChild(el('span', 'tick', on ? '\u2713' : ''));
+    r.addEventListener('click', function () { pref('search_url', e.url); });
+    list.appendChild(r);
+  });
+  var url = el('input'); url.type = 'text'; url.className = 'full'; url.value = known ? '' : s.search_url; url.spellcheck = false;
+  url.placeholder = 'Or your own address, like https://example.com/search?q=%s';
+  var save = function () { var v = url.value.trim(); if (!v) return; if (/^https?:\/\/.+%s/.test(v)) pref('search_url', v); else { url.value = known ? '' : s.search_url; } };
   url.addEventListener('change', save);
-  var se = row('Search engine used in the address bar and on the new tab page', 'Use %s where the search words go.', sel);
+  var se = row('Search engine used in the address bar and on the new tab page', 'Add yours to search-engines.json to have it listed here. Use %s where the search words go.', list);
   se.querySelector('.rt').appendChild(url);
   put('s-search', [se]);
 
@@ -207,7 +213,11 @@ window.render = function (d) {
   // Performance
   var mins = el('input'); mins.type = 'number'; mins.min = 0; mins.max = 1440; mins.style.width = '90px'; mins.value = s.sleep_after_minutes;
   mins.addEventListener('change', function () { var n = parseInt(mins.value, 10); if (n >= 0 && n <= 1440) pref('sleep_after_minutes', n); else mins.value = s.sleep_after_minutes; });
-  put('s-performance', [row('Put background tabs to sleep after (minutes)', 'Sleeping tabs free their memory and reload when you select them. 0 turns this off.', mins)]);
+  put('s-performance', [
+    row('Put background tabs to sleep after (minutes)', 'Sleeping tabs free their memory and reload when you select them. 0 turns this off.', mins),
+    row('Preload pages', 'Fetches pages you are likely to open next, such as a link you are pointing at, and opens the connection to a site before you click. Uses a little more data. Applies to pages you open from now on.', toggle(s.preload !== false, feature('preload'))),
+    row('Keep Orbit ready after closing', 'Closing the window hides Orbit and leaves it running, so starting it again opens at once. It keeps using memory until you choose Exit in the menu. To have it ready from sign-in, put a shortcut to orbit.exe with --background at the end in your Startup folder.', toggle(!!s.keep_ready, feature('keep_ready')))
+  ]);
 
   // Downloads
   var open = el('button', 'btn', 'Open folder'); open.addEventListener('click', function () { send({ cmd: 'downloads_folder' }); });

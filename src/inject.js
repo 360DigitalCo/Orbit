@@ -13,6 +13,7 @@
   var BLOCK_3P = __BLOCK_3P__;
   var ALLOW = __ALLOW__;
   var BLOCK = __BLOCK__;
+  var PRELOAD = __PRELOAD__;
   var STRIP = __STRIP__;
   var HTTPSONLY = __HTTPSONLY__;
   var COSMETIC = __COSMETIC__;
@@ -82,13 +83,15 @@
     return p.slice(-n).join('.');
   }
 
+  // Ad networks blocked as a whole when a page from another site loads them.
+  var AD_APEX = { 'googlesyndication.com': 1, 'googleadservices.com': 1, 'doubleclick.net': 1 };
   function shouldBlock(reqHost, pageHost) {
     var h = String(reqHost || '').toLowerCase();
     var third = site(h) !== site(String(pageHost || '').toLowerCase());
     while (h) {
       if (listed(ALLOW, h)) return false;
       if (listed(BLOCK_ALL, h)) return true;
-      if (third && listed(BLOCK_3P, h)) return true;
+      if (third && (AD_APEX[h] === 1 || listed(BLOCK_3P, h))) return true;
       var i = h.indexOf('.');
       if (i < 0) return false;
       h = h.slice(i + 1);
@@ -175,10 +178,22 @@
         var img = pick('meta[property="og:image"]') || pick('meta[name="twitter:image"]');
         if (img) { try { img = new URL(img, location.href).href; } catch (e) { img = ''; } }
         var desc = pick('meta[property="og:description"]') || pick('meta[name="description"]');
-        window.ipc.postMessage('meta:' + JSON.stringify({ image: img.slice(0, 600), desc: desc.slice(0, 200) }));
+        var ic = document.querySelector('link[rel~="icon"][href], link[rel="apple-touch-icon"][href]'), icon = '';
+        try { icon = new URL(ic ? ic.getAttribute('href') : '/favicon.ico', location.href).href; } catch (e) {}
+        if (!/^https?:/i.test(icon)) icon = '';
+        window.ipc.postMessage('meta:' + JSON.stringify({ image: img.slice(0, 600), desc: desc.slice(0, 200), icon: icon.slice(0, 600) }));
       } catch (e) {}
     };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', sendMeta); else sendMeta();
+    // Page memory for the tab hover card. This is the script heap the engine reports for the page,
+    // not the whole tab process, so it is a floor.
+    if (performance && performance.memory) {
+      var sendMem = function () {
+        try { window.ipc.postMessage('meta:' + JSON.stringify({ mem: Math.round(performance.memory.usedJSHeapSize / 1048576) })); } catch (e) {}
+      };
+      setTimeout(sendMem, 2500);
+      setInterval(sendMem, 10000);
+    }
   }
 
   // ---- element hiding: ask the browser for this site's rules ----------------
@@ -244,6 +259,74 @@
       var here = clean(location.href);
       if (here !== location.href) history.replaceState(history.state, '', here);
     } catch (e) {}
+  }
+
+  // Google's full-screen "vignette" ad. The network rules above stop its script loading; this clears what is
+  // left if one still appears: the overlay, the page lock it sets, and the #google_vignette suffix it
+  // puts on the address.
+  if (BLOCK && TOP) {
+    var VIG = 'ins.adsbygoogle[data-vignette-loaded], ins.adsbygoogle[data-ad-status="filled"][data-anchor-shown], iframe[id^="google_ads_iframe"][style*="fixed"], div[id^="google_ads_iframe"][style*="fixed"], .google-vignette, #google-vignette';
+    var vs = document.createElement('style');
+    vs.textContent = VIG + '{display:none!important}';
+    (document.head || document.documentElement).appendChild(vs);
+    var unlock = function () {
+      var shown = false;
+      try { shown = !!document.querySelector(VIG) || /#google_vignette/.test(location.hash); } catch (e) {}
+      if (!shown) return;
+      [document.documentElement, document.body].forEach(function (n) {
+        if (n && n.style) { n.style.setProperty('overflow', 'auto', 'important'); n.style.setProperty('position', 'static', 'important'); }
+      });
+    };
+    var tidy = function () {
+      if (location.hash.indexOf('google_vignette') >= 0) {
+        try { history.replaceState(history.state, '', location.pathname + location.search); } catch (e) {}
+      }
+      unlock();
+    };
+    window.addEventListener('hashchange', tidy);
+    window.addEventListener('popstate', tidy);
+    window.addEventListener('pageshow', tidy);
+    new MutationObserver(function () { unlock(); }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-vignette-loaded', 'data-anchor-shown'] });
+    tidy();
+  }
+
+  // Preloading, as Chrome does it: pages you are likely to open next are fetched ahead of time
+  // (speculation rules, when the engine supports them), and the connection to a link's site is opened
+  // while the pointer is still on the way to it. Off when the system asks to save data.
+  if (PRELOAD && TOP && /^https?:$/.test(location.protocol)) {
+    var cx = navigator.connection;
+    if (!(cx && (cx.saveData || /(^|-)2g$/.test(cx.effectiveType || '')))) {
+      try {
+        if (window.HTMLScriptElement && HTMLScriptElement.supports && HTMLScriptElement.supports('speculationrules')) {
+          var sr = document.createElement('script');
+          sr.type = 'speculationrules';
+          sr.textContent = JSON.stringify({
+            prefetch: [{
+              where: { and: [
+                { href_matches: '/*' },
+                { not: { or: [
+                  { href_matches: '/*(logout|signout|sign-out|log-out|signoff|delete|remove|unsubscribe|checkout|cart|download)*' },
+                  { selector_matches: '[rel~="nofollow"], [download], [target="_blank"]' }
+                ] } }
+              ] },
+              eagerness: 'moderate'
+            }]
+          });
+          (document.head || document.documentElement).appendChild(sr);
+        }
+      } catch (e) {}
+      var warmed = {}, warmedN = 0, hoverT = 0;
+      var warmLink = function (e) {
+        var a = e.target && e.target.closest && e.target.closest('a[href]');
+        if (!a || !/^https?:$/.test(a.protocol) || a.origin === location.origin || warmed[a.origin] || warmedN > 12) return;
+        if (BLOCK && urlBlocked(a.href)) return;
+        warmed[a.origin] = 1; warmedN++;
+        var l = document.createElement('link'); l.rel = 'preconnect'; l.href = a.origin;
+        (document.head || document.documentElement).appendChild(l);
+      };
+      document.addEventListener('pointerdown', warmLink, { capture: true, passive: true });
+      document.addEventListener('mouseover', function (e) { clearTimeout(hoverT); hoverT = setTimeout(function () { warmLink(e); }, 80); }, { capture: true, passive: true });
+    }
   }
 
   // Ctrl-click (Cmd on a Mac) and middle-click open a link in a background tab, like Chrome.

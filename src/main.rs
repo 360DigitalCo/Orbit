@@ -240,6 +240,10 @@ struct Settings {
     clear_data_on_exit: bool,
     save_history: bool,
     fingerprint_protection: bool,
+    /// Prefetch the pages you are likely to open next, and warm the connection to a link as you reach for it.
+    preload: bool,
+    /// Closing the window hides Orbit instead of quitting, so the next launch shows it at once.
+    keep_ready: bool,
     devtools: bool,
     force_dark: bool,
     ublock: bool,
@@ -260,6 +264,8 @@ impl Default for Settings {
             clear_data_on_exit: false,
             save_history: true,
             fingerprint_protection: true,
+            preload: true,
+            keep_ready: false,
             devtools: true,
             force_dark: false,
             ublock: true,
@@ -325,6 +331,12 @@ fn apply_overrides(s: &mut Settings, o: &HashMap<String, bool>) {
     }
     if let Some(v) = o.get("fingerprint_protection") {
         s.fingerprint_protection = *v;
+    }
+    if let Some(v) = o.get("preload") {
+        s.preload = *v;
+    }
+    if let Some(v) = o.get("keep_ready") {
+        s.keep_ready = *v;
     }
     if let Some(v) = o.get("devtools") {
         s.devtools = *v;
@@ -486,11 +498,39 @@ fn flag(b: bool) -> &'static str {
 }
 
 /// The shared page script with Orbit's keyboard shortcut table filled in.
+/// The search engines Orbit offers: `search-engines.json` in the source tree, then any extra
+/// ones in the same format in the user's own `search-engines.json`. Anything that does not
+/// look like a web search address is skipped.
+fn search_engines() -> &'static str {
+    static LIST: OnceLock<String> = OnceLock::new();
+    LIST.get_or_init(|| {
+        let mut out: Vec<serde_json::Value> = Vec::new();
+        let mut take = |text: &str| {
+            let Ok(list) = serde_json::from_str::<Vec<serde_json::Value>>(text) else { return };
+            for e in list {
+                let (Some(name), Some(url)) = (e["name"].as_str(), e["url"].as_str()) else { continue };
+                if !valid_search_url(url) || name.trim().is_empty() || out.iter().any(|o| o["url"] == url) {
+                    continue;
+                }
+                let host = Url::parse(&url.replace("%s", "x")).ok().and_then(|u| u.host_str().map(str::to_string)).unwrap_or_default();
+                let icon = e["icon"].as_str().filter(|i| i.starts_with("https://")).map(str::to_string).unwrap_or_else(|| format!("https://{host}/favicon.ico"));
+                out.push(serde_json::json!({ "name": name.trim(), "url": url, "note": e["note"].as_str().unwrap_or(""), "icon": icon }));
+            }
+        };
+        take(include_str!("search-engines.json"));
+        if let Some(text) = store::config_dir().and_then(|d| fs::read_to_string(d.join("search-engines.json")).ok()) {
+            take(&text);
+        }
+        serde_json::to_string(&out).unwrap_or_else(|_| "[]".into())
+    })
+}
+
 fn page_js() -> String {
     PAGE_JS
         .replace("/*__KEYS__*/", KEYS_JS)
         .replace("/*__RIPPLE__*/", RIPPLE_JS)
         .replace("/*__SPELL__*/", &SPELL.load(Ordering::Relaxed).to_string())
+        .replace("/*__ENGINES__*/", search_engines())
 }
 
 /// The host lists as sorted text, so pages can binary-search them instead of scanning.
@@ -525,6 +565,7 @@ fn build_inject(s: &Settings) -> String {
         .replace("/*__KEYS__*/", KEYS_JS)
         .replace("__BLOCK__", flag(s.block_trackers))
         .replace("__STRIP__", flag(s.strip_tracking_params))
+        .replace("__PRELOAD__", flag(s.preload))
         .replace("__HTTPSONLY__", flag(s.https_only))
         .replace(
             "__COSMETIC__",
@@ -1521,6 +1562,10 @@ struct App {
     me: store::Profile,
     /// Opened for a new person: the first tab walks through setting up.
     setup: bool,
+    /// A plain launch: the one Orbit that other launches hand their links to.
+    plain: bool,
+    /// Started with --background: the window stays hidden until a link or a second launch asks for it.
+    background: bool,
     /// Custom background image, as a data address: (file name, data).
     bg_cache: std::cell::RefCell<Option<(String, String)>>,
 }
@@ -1577,6 +1622,8 @@ impl App {
             src_expect: Vec::new(),
             me: store::current_profile(),
             setup: false,
+            plain: false,
+            background: false,
             bg_cache: std::cell::RefCell::new(None),
         };
         app.reload_scripts();
@@ -1861,6 +1908,7 @@ impl App {
                     "media": t.media,
                     "zoom": t.zoom,
                     "pinned": t.pinned,
+                    "icon": t.meta.as_ref().map(|m| m["icon"].clone()),
                 })
             })
             .collect();
@@ -1888,7 +1936,8 @@ impl App {
             "vertical": VERT.load(Ordering::Relaxed),
             "look": self.look(),
             "mirror": self.tabs.get(self.active).map(|t| t.view.is_some()).unwrap_or(false),
-            "me": serde_json::json!({ "name": self.me.name, "color": self.me.color, "guest": store::is_guest(), "avatar": store::account_avatar(&self.me.id), "sync": store::account_status() }),
+            "profiles": store::profiles().iter().map(|p| serde_json::json!({ "id": p.id, "name": p.name, "color": p.color })).collect::<Vec<_>>(),
+            "me": serde_json::json!({ "id": self.me.id, "name": self.me.name, "color": self.me.color, "guest": store::is_guest(), "avatar": store::account_avatar(&self.me.id), "sync": store::account_status() }),
             "downloads": self.store.data.downloads.iter().take(8).map(|d| serde_json::json!({
                 "id": d.id, "name": d.name, "state": d.state,
             })).collect::<Vec<_>>(),
@@ -2366,6 +2415,8 @@ impl App {
                     "save_history": s.save_history,
                     "clear_data_on_exit": s.clear_data_on_exit,
                     "fingerprint_protection": s.fingerprint_protection,
+                    "preload": s.preload,
+                    "keep_ready": s.keep_ready,
                     "devtools": s.devtools,
                     "force_dark": s.force_dark,
                     "download_dir": download_dir().to_string_lossy(),
@@ -2561,6 +2612,8 @@ impl App {
                 | "save_history"
                 | "clear_data_on_exit"
                 | "fingerprint_protection"
+                | "preload"
+                | "keep_ready"
                 | "devtools"
                 | "force_dark"
                 | "ublock"
@@ -2675,6 +2728,8 @@ impl App {
             "host": host,
             "status": status.join(" \u{b7} "),
             "image": meta["image"],
+            "icon": meta["icon"],
+            "mem": if t.view.is_some() { meta["mem"].clone() } else { serde_json::json!(0) },
             "desc": meta["desc"],
             "x": m.x,
             "y": m.y,
@@ -4038,6 +4093,7 @@ impl ApplicationHandler<UserEvent> for App {
                 WinSize::new(1280.0, 820.0)
             })
             .with_min_inner_size(WinSize::new(480.0, 320.0))
+            .with_visible(!(self.background && self.settings.keep_ready))
             .with_window_icon(window_icon());
         let window = Arc::new(
             el.create_window(attrs)
@@ -4256,7 +4312,13 @@ impl ApplicationHandler<UserEvent> for App {
             UserEvent::Meta(id, json) => {
                 if json.len() < 2000 {
                     if let Some(t) = self.tabs.iter_mut().find(|t| t.id == id) {
-                        t.meta = serde_json::from_str(&json).ok();
+                        // Messages carry only what changed (details, or the memory reading), so merge.
+                        if let Some(new) = serde_json::from_str::<serde_json::Value>(&json).ok().filter(|v| v.is_object()) {
+                            match t.meta.as_mut().and_then(|m| m.as_object_mut()) {
+                                Some(old) => old.extend(new.as_object().cloned().unwrap_or_default()),
+                                None => t.meta = Some(new),
+                            }
+                        }
                     }
                 }
             }
@@ -4486,7 +4548,9 @@ impl ApplicationHandler<UserEvent> for App {
                 }
             }
             UserEvent::Remote(url) => {
+                self.background = false;
                 if let Some(w) = &self.window {
+                    w.set_visible(true);
                     w.set_minimized(false);
                     w.focus_window();
                 }
@@ -4509,7 +4573,18 @@ impl ApplicationHandler<UserEvent> for App {
 
     fn window_event(&mut self, el: &ActiveEventLoop, _id: WindowId, ev: WindowEvent) {
         match ev {
-            WindowEvent::CloseRequested => self.shutdown(el),
+            WindowEvent::CloseRequested => {
+                // With "keep ready" on, the window only hides; Quit in the menu really exits.
+                if self.settings.keep_ready && self.plain && !self.private && self.app_url.is_none() {
+                    self.hide_tip();
+                    self.mirror_hide();
+                    if let Some(w) = &self.window {
+                        w.set_visible(false);
+                    }
+                } else {
+                    self.shutdown(el);
+                }
+            }
             WindowEvent::Resized(_) | WindowEvent::ScaleFactorChanged { .. } => self.layout(),
             WindowEvent::Focused(false) => {
                 // A menu left open must not keep the page hidden once the window loses focus.
@@ -4621,6 +4696,19 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     if settings.ublock {
         ublock::warm();
     }
+    // Work that would otherwise wait for the first page runs beside window creation: the sorted
+    // host lists, and the lookup of the search engine's address.
+    if settings.block_trackers {
+        std::thread::spawn(|| {
+            host_blobs();
+        });
+    }
+    if let Some(h) = Url::parse(&settings.search_url.replace("%s", "x")).ok().and_then(|u| u.host_str().map(str::to_string)) {
+        std::thread::spawn(move || {
+            use std::net::ToSocketAddrs;
+            let _ = (h.as_str(), 443).to_socket_addrs();
+        });
+    }
     let mut app_url = args
         .iter()
         .position(|a| a == "--app")
@@ -4670,7 +4758,32 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut app = App::new(proxy, settings, store, private);
     app.app_url = app_url;
     app.setup = args.iter().any(|a| a == "--setup");
+    app.background = args.iter().any(|a| a == "--background");
+    app.plain = plain;
     app.launch_url = link_arg(&args);
     event_loop.run_app(&mut app)?;
     Ok(())
+}
+
+#[cfg(test)]
+mod engine_list_tests {
+    #[test]
+    fn bundled_engines_are_plain_web_searches() {
+        let list: Vec<serde_json::Value> = serde_json::from_str(include_str!("search-engines.json")).expect("search-engines.json is valid JSON");
+        assert_eq!(list[0]["name"], "360 Search", "360 Search stays first");
+        let mut seen = std::collections::HashSet::new();
+        for e in &list {
+            let url = e["url"].as_str().expect("url");
+            assert!(url.starts_with("https://") && url.contains("%s"), "{url}: needs https and %s");
+            assert!(seen.insert(url.to_string()), "{url}: listed twice");
+            let query = url.split_once('?').map(|x| x.1).unwrap_or("");
+            for pair in query.split('&') {
+                let key = pair.split('=').next().unwrap_or("").to_lowercase();
+                assert!(
+                    !["aff", "affiliate", "ref", "referrer", "partner", "tag", "clid", "utm_source", "utm_medium", "utm_campaign"].contains(&key.as_str()) && !key.starts_with("aff"),
+                    "{url}: tracking or affiliate parameter {key}"
+                );
+            }
+        }
+    }
 }

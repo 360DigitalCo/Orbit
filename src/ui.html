@@ -154,12 +154,18 @@
 
   /* ----- overhaul: pill tabs, softer toolbar, site chip, command palette ----- */
   :root { --lift: 0 1px 2px rgba(16, 32, 70, 0.12), 0 4px 14px rgba(16, 32, 70, 0.10); }
-  #tabs { padding: 0 8px; gap: 3px; }
-  .tab { height: 30px; margin-bottom: 4px; padding: 0 6px 0 12px; border-radius: 10px; font-weight: 500; }
-  .tab:not(.active):hover { transform: translateY(-1px); }
-  .tab.active { height: 30px; margin-bottom: 4px; border-radius: 10px; background: var(--paper); box-shadow: var(--lift); }
-  .tab.active::before { content: ""; display: block; position: absolute; left: 14px; right: 14px; bottom: 0; height: 2px; border-radius: 2px; background: var(--accent); }
-  .tab.active::before, .tab.active .flare { content: ""; }
+  /* Tabs are the sides of folders: they sit on the toolbar, and the open one grows a curved foot on each side
+     so it runs into the toolbar. */
+  #tabs { padding: 0 14px 0 8px; gap: 0; }
+  .tab { height: 30px; margin-bottom: 0; padding: 0 6px 0 12px; border-radius: 9px 9px 0 0; font-weight: 500; }
+  .tab.active { height: 34px; border-radius: 10px 10px 0 0; background: var(--paper); box-shadow: none; }
+  .tab.active::before, .tab.active::after {
+    content: ""; display: block; position: absolute; bottom: 0; top: auto; width: 10px; height: 10px; background: none;
+  }
+  .tab.active::before { left: -10px; background: radial-gradient(circle at 0 0, transparent 9.5px, var(--paper) 10px); }
+  .tab.active::after { right: -10px; left: auto; background: radial-gradient(circle at 100% 0, transparent 9.5px, var(--paper) 10px); }
+  .tab.pinned.active::before, .tab.pinned.active::after { display: block; }
+  body.rail .tab::before, body.rail .tab.active::after { display: none; }
   #bar { border-bottom: 0; box-shadow: 0 1px 0 var(--tab-line), 0 6px 14px -10px rgba(16, 32, 70, 0.35); position: relative; z-index: 2; }
   button.nb { border-radius: 10px; width: 34px; height: 34px; }
   button.nb:active:not(:disabled) { transform: scale(0.92); }
@@ -217,8 +223,10 @@
   :root { --ease: cubic-bezier(0.2, 0.8, 0.2, 1); --hover-hi: rgba(255, 255, 255, 0.55); }
   @media (prefers-color-scheme: dark) { :root:not([data-scheme="light"]) { --hover-hi: rgba(255, 255, 255, 0.10); } }
  :root[data-scheme="dark"] { --hover-hi: rgba(255, 255, 255, 0.10); } 
-  .tab { transition: background-color 0.16s var(--ease), color 0.16s var(--ease), transform 0.16s var(--ease), box-shadow 0.16s var(--ease); }
-  .tab:not(.active):hover { background-image: radial-gradient(circle 70px at var(--mx, 50%) var(--my, 50%), var(--hover-hi), transparent 100%); }
+  .tab { transition: background-color 0.16s var(--ease), color 0.16s var(--ease); }
+  .tab .fav { flex: none; width: 16px; height: 16px; border-radius: 3px; }
+  .tab.pinned .fav { margin: 0 auto; }
+  .tab.leaving { flex-basis: 0; min-width: 0; padding: 0; opacity: 0; overflow: hidden; pointer-events: none; transition: flex-basis 0.15s var(--ease), min-width 0.15s var(--ease), padding 0.15s var(--ease), opacity 0.12s linear; }
   /* A new tab grows out of the strip's edge with a small overshoot. */
   .tab.enter { animation: tabin 0.34s cubic-bezier(0.2, 0.9, 0.25, 1.12) both; transform-origin: left center; }
   @keyframes tabin { 0% { opacity: 0; transform: translateX(-16px) scale(0.84, 0.9); } 55% { opacity: 1; } 100% { opacity: 1; transform: none; } }
@@ -263,6 +271,14 @@
   .pop.site .si-head b.ok svg { color: var(--ok); } .pop.site .si-head b.warn svg { color: var(--danger); }
   .pop.site .si-head p { margin: 6px 0 0; color: var(--ink-soft); font-size: 12.5px; line-height: 1.45; }
   .pop.site .si-host { padding: 0 16px 8px; color: var(--ink-faint); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pf-av { flex: none; width: 40px; height: 40px; border-radius: 50%; overflow: hidden; display: flex; align-items: center; justify-content: center; background: var(--accent); color: #fff; font-size: 17px; font-weight: 600; }
+  .pf-av img { width: 100%; height: 100%; object-fit: cover; }
+  .pop .pf-head { display: flex; align-items: center; gap: 12px; }
+  .pf-who { display: flex; flex-direction: column; min-width: 0; line-height: 1.3; }
+  .pf-who b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; }
+  .pf-who em { color: var(--ink-soft); font-size: 12px; font-style: normal; }
+  .pf-dot { flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--accent); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; }
+  .pop.site h4 { margin: 6px 16px 4px; }
   .pop.site .si-sep { height: 1px; margin: 4px 0; background: var(--tab-line); }
   .pop.site .si-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 9px 16px; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; }
   .pop.site .si-row:hover { background: var(--hover); }
@@ -304,7 +320,7 @@
   body.rail #backdrop, body.app #backdrop { display: none; }
   body.app #chrome { display: none; }
   body.overlay #backdrop { animation: fadein 0.18s ease; }
-  #menuwrap { position: absolute; top: 78px; right: 10px; width: 324px; height: 0; z-index: 5; }
+  #menuwrap { position: absolute; top: 78px; right: 10px; width: 320px; height: 0; z-index: 5; }
   .c-dropdown { position: relative; }
   .c-dropdown__menu {
     position: absolute; top: calc(100% + 4px); left: 0; right: 0;
@@ -322,32 +338,19 @@
   .menu-label { padding: 8px 12px 4px; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
   .menu-sep { height: 1px; margin: 6px 4px; background: var(--tab-line); }
 
-  /* Menu panel behind the three dots. IDs beat the Windows skin's dark dropdown, so it follows light and dark. */
-  #menuwrap .c-dropdown__menu { padding: 8px; border: 1px solid var(--tab-line); border-radius: 14px; background: var(--paper); backdrop-filter: none; color: var(--ink); max-height: calc(100vh - 96px); scrollbar-width: thin; }
-  #menuwrap .c-dropdown__item { padding: 8px 10px; color: var(--ink); font-size: 13px; border-radius: 8px; background: none; }
-  #menuwrap .c-dropdown__item:hover, #menuwrap .c-dropdown__item:focus-visible { background: var(--accent-soft); color: var(--accent); }
-  #menuwrap [hidden] { display: none !important; }
-  .mn-me { display: flex !important; align-items: center; gap: 12px; padding: 8px 10px !important; }
-  .mn-av { flex: none; width: 36px; height: 36px; border-radius: 50%; overflow: hidden; display: flex; align-items: center; justify-content: center; background: var(--accent); color: #fff; font-size: 15px; font-weight: 600; }
-  .mn-av img { width: 100%; height: 100%; object-fit: cover; }
-  .mn-who { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
-  .mn-who b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
-  .mn-who em { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-soft); font-size: 12px; font-style: normal; }
-  .mn-find { width: 100%; height: 34px; margin: 6px 0 8px; padding: 0 12px; border: 1px solid var(--tab-line); border-radius: 10px; background: var(--field); color: var(--ink); font: inherit; -webkit-user-select: text; user-select: text; }
-  .mn-find::placeholder { color: var(--ink-faint); }
-  .mn-find:focus { outline: 2px solid var(--accent); outline-offset: -1px; border-color: transparent; }
-  .mn-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 4px; }
-  #menuwrap .mn-tile { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 2px; background: var(--field); text-align: center; font-size: 12px; }
+  /* The three-dot menu follows Chrome's: one flat list, icon, label, shortcut. Selectors start at
+     #dropdown because the copy drawn over a page does not include #menuwrap. */
+  #dropdown .c-dropdown__menu { padding: 6px 0; border: 1px solid var(--tab-line); border-radius: 12px; background: var(--paper); backdrop-filter: none; color: var(--ink); box-shadow: var(--shadow); max-height: calc(100vh - 96px); overflow-y: auto; scrollbar-width: thin; }
+  #dropdown .c-dropdown__item { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 32px; padding: 0 16px; border: 0; border-radius: 0; background: none; color: var(--ink); font-size: 13px; text-align: left; }
+  #dropdown .c-dropdown__item:hover, #dropdown .c-dropdown__item:focus-visible { background: var(--hover); color: var(--ink); outline: none; }
+  #dropdown .menu-sep { height: 1px; margin: 6px 0; background: var(--tab-line); }
   .mn-ic { flex: none; display: inline-flex; width: 18px; height: 18px; color: var(--ink-soft); }
   .mn-ic svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
-  .c-dropdown__item:hover .mn-ic, .c-dropdown__item:focus-visible .mn-ic { color: var(--accent); }
-  #menuwrap .mn-row { display: flex; align-items: center; gap: 12px; }
-  .mn-tx { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .mn-sec .menu-label { padding: 12px 10px 4px; color: var(--ink-faint); }
-  .mn-seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; margin: 4px 4px 2px; padding: 3px; border-radius: 10px; background: var(--field); border: 1px solid var(--tab-line); }
-  .mn-seg button { height: 28px; border: 0; border-radius: 7px; background: none; color: var(--ink-soft); font: inherit; font-size: 12px; }
-  .mn-seg button[aria-checked="true"] { background: var(--paper); color: var(--accent); font-weight: 600; box-shadow: 0 0 0 1px var(--tab-line); }
-  .mn-none { padding: 16px 10px; color: var(--ink-soft); text-align: center; }
+  .mn-tx { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mn-sc { flex: none; margin-left: 16px; color: var(--ink-faint); font-size: 12px; white-space: nowrap; }
+  .mn-zoom { display: flex; align-items: center; gap: 4px; min-height: 36px; padding: 0 8px 0 52px; color: var(--ink); font-size: 13px; }
+  #dropdown .mn-zoom .zb { flex: none; width: 32px; min-height: 32px; padding: 0; justify-content: center; border-radius: 6px; font-size: 16px; }
+  .mn-zoom .zv { flex: none; min-width: 44px; text-align: center; color: var(--ink-soft); font-size: 12px; }
 
   .dlg-box { text-align: left; }
   .dlg-box .confirm-message { white-space: pre-wrap; word-break: break-word; max-height: 40vh; overflow: auto; }
@@ -442,70 +445,42 @@
 <div id="menuwrap">
   <div class="c-dropdown" id="dropdown" data-open="false">
     <div class="c-dropdown__menu" role="menu" aria-label="Orbit menu">
-      <button class="c-dropdown__item mn-me" role="menuitem" data-open="orbit://profile"><span class="mn-av" id="mnav"></span><span class="mn-who"><b id="mnname">You</b><em id="mnsub">Your profile</em></span></button>
-      <input class="mn-find" id="mnfind" type="text" spellcheck="false" autocomplete="off" placeholder="Search the menu" aria-label="Search the menu">
-      <div class="mn-tiles">
-        <button class="c-dropdown__item mn-tile" role="menuitem" data-cmd="newtab" data-i="plus"><span class="mn-ic"></span><span>New tab</span></button>
-        <button class="c-dropdown__item mn-tile" role="menuitem" data-cmd="private" data-i="mask"><span class="mn-ic"></span><span>Private</span></button>
-        <button class="c-dropdown__item mn-tile" role="menuitem" data-open="orbit://downloads" data-i="down"><span class="mn-ic"></span><span>Downloads</span></button>
-        <button class="c-dropdown__item mn-tile" role="menuitem" data-open="orbit://settings" data-i="gear"><span class="mn-ic"></span><span>Settings</span></button>
-      </div>
-      <div class="mn-sec"><div class="menu-label">Library</div>
-        <button class="c-dropdown__item mn-row" role="menuitem" data-open="orbit://bookmarks" data-i="star"><span class="mn-ic"></span><span class="mn-tx">Bookmarks</span></button>
-        <button class="c-dropdown__item mn-row" role="menuitem" data-open="orbit://history" data-i="clock"><span class="mn-ic"></span><span class="mn-tx">History</span></button>
-        <button class="c-dropdown__item mn-row" role="menuitem" data-open="orbit://reading" data-i="book"><span class="mn-ic"></span><span class="mn-tx">Reading list</span></button>
-        <button class="c-dropdown__item mn-row" role="menuitem" data-open="orbit://notes" data-i="note"><span class="mn-ic"></span><span class="mn-tx">Notes</span></button>
-        <button class="c-dropdown__item mn-row" role="menuitem" data-open="orbit://music" data-i="music"><span class="mn-ic"></span><span class="mn-tx">Music</span></button>
-        <button class="c-dropdown__item mn-row" role="menuitem" data-open="orbit://apps" data-i="grid"><span class="mn-ic"></span><span class="mn-tx">Apps</span></button>
-      </div>
-      <div class="mn-sec"><div class="menu-label">Privacy and security</div>
-        <button class="c-dropdown__item mn-row" role="menuitem" data-open="orbit://ublock" data-i="shield"><span class="mn-ic"></span><span class="mn-tx">Ad blocker</span></button>
-        <button class="c-dropdown__item mn-row" role="menuitem" data-open="orbit://passwords" data-i="key"><span class="mn-ic"></span><span class="mn-tx">Passwords</span></button>
-        <button class="c-dropdown__item mn-row" role="menuitem" data-open="orbit://permissions" data-i="lock"><span class="mn-ic"></span><span class="mn-tx">Site permissions</span></button>
-        <button class="c-dropdown__item mn-row" role="menuitem" data-open="orbit://autofill" data-i="form"><span class="mn-ic"></span><span class="mn-tx">Autofill</span></button>
-        <button class="c-dropdown__item mn-row" role="menuitem" data-open="orbit://privacy" data-i="trash"><span class="mn-ic"></span><span class="mn-tx">Clear browsing data and privacy</span></button>
-      </div>
-      <div class="mn-sec"><div class="menu-label">This page</div>
-        <button class="c-dropdown__item mn-row" role="menuitem" data-cmd="reader" data-i="read"><span class="mn-ic"></span><span class="mn-tx">Reader mode</span></button>
-        <button class="c-dropdown__item mn-row" role="menuitem" data-cmd="dark" data-i="moon"><span class="mn-ic"></span><span class="mn-tx">Dark pages on / off</span></button>
-        <button class="c-dropdown__item mn-row" role="menuitem" data-cmd="install_app" data-i="down"><span class="mn-ic"></span><span class="mn-tx">Install this site as an app</span></button>
-        <button class="c-dropdown__item mn-row" role="menuitem" data-cmd="devtools" data-i="code"><span class="mn-ic"></span><span class="mn-tx">Developer tools</span></button>
-        <button class="c-dropdown__item mn-row" role="menuitem" data-cmd="split" data-i="split"><span class="mn-ic"></span><span class="mn-tx">Split view</span></button>
-        <button class="c-dropdown__item mn-row" role="menuitem" data-cmd="vertical" data-i="vert"><span class="mn-ic"></span><span class="mn-tx">Vertical tabs</span></button>
-        <button class="c-dropdown__item mn-row" role="menuitem" data-cmd="bmbar" data-i="bar"><span class="mn-ic"></span><span class="mn-tx">Bookmarks bar</span></button>
-        <button class="c-dropdown__item mn-row" role="menuitem" data-cmd="palette" data-i="cmd"><span class="mn-ic"></span><span class="mn-tx">Command palette</span></button>
-      </div>
-      <div class="mn-sec"><div class="menu-label">Orbit</div>
-        <button class="c-dropdown__item mn-row" role="menuitem" data-open="orbit://extensions" data-i="puzzle"><span class="mn-ic"></span><span class="mn-tx">Extensions</span></button>
-        <button class="c-dropdown__item mn-row" role="menuitem" data-open="orbit://performance" data-i="gauge"><span class="mn-ic"></span><span class="mn-tx">Performance</span></button>
-        <button class="c-dropdown__item mn-row" role="menuitem" data-open="orbit://credits" data-i="info"><span class="mn-ic"></span><span class="mn-tx">Credits</span></button>
-      </div>
-      <div class="mn-sec mn-keep"><div class="menu-label">Appearance</div>
-        <div class="mn-seg" id="mnscheme" role="radiogroup" aria-label="Light or dark">
-          <button role="radio" aria-checked="false" data-s="system">System</button>
-          <button role="radio" aria-checked="false" data-s="light">Light</button>
-          <button role="radio" aria-checked="false" data-s="dark">Dark</button>
-        </div>
-        <div class="swatches" id="swatches" role="radiogroup" aria-label="Theme colour"></div>
-      </div>
-      <div class="mn-sec"><div class="menu-label">360</div>
-        <div class="menu-grid">
-          <button class="c-dropdown__item" role="menuitem" data-open="https://360-search.com/">Search</button>
-          <button class="c-dropdown__item" role="menuitem" data-open="https://360-search.com/news">News</button>
-          <button class="c-dropdown__item" role="menuitem" data-open="https://360-search.com/weather">Weather</button>
-          <button class="c-dropdown__item" role="menuitem" data-open="https://360-search.com/stocks">Stocks</button>
-          <button class="c-dropdown__item" role="menuitem" data-open="https://360-search.com/translator">Translator</button>
-          <button class="c-dropdown__item" role="menuitem" data-open="https://360-search.com/url-shortener">URL shortener</button>
-          <button class="c-dropdown__item" role="menuitem" data-open="orbit://games">Games</button>
-          <button class="c-dropdown__item" role="menuitem" data-open="https://360-search.com/chat">Chat</button>
-          <button class="c-dropdown__item" role="menuitem" data-open="https://360-search.com/ai">AI</button>
-          <button class="c-dropdown__item" role="menuitem" data-open="https://360-search.com/apps">All apps</button>
-        </div>
+      <button class="c-dropdown__item mn-row" role="menuitem" data-cmd="newtab" data-i="plus"><span class="mn-ic"></span><span class="mn-tx">New tab</span><span class="mn-sc">Ctrl+T</span></button>
+      <button class="c-dropdown__item mn-row" role="menuitem" data-key="newwindow" data-i="window"><span class="mn-ic"></span><span class="mn-tx">New window</span><span class="mn-sc">Ctrl+N</span></button>
+      <button class="c-dropdown__item mn-row" role="menuitem" data-cmd="private" data-i="mask"><span class="mn-ic"></span><span class="mn-tx">New private window</span><span class="mn-sc">Ctrl+Shift+N</span></button>
+      <div class="menu-sep"></div>
+      <button class="c-dropdown__item mn-row" role="menuitem" data-open="orbit://passwords" data-i="key"><span class="mn-ic"></span><span class="mn-tx">Passwords</span></button>
+      <button class="c-dropdown__item mn-row" role="menuitem" data-open="orbit://history" data-i="clock"><span class="mn-ic"></span><span class="mn-tx">History</span><span class="mn-sc">Ctrl+H</span></button>
+      <button class="c-dropdown__item mn-row" role="menuitem" data-open="orbit://downloads" data-i="down"><span class="mn-ic"></span><span class="mn-tx">Downloads</span><span class="mn-sc">Ctrl+J</span></button>
+      <button class="c-dropdown__item mn-row" role="menuitem" data-open="orbit://bookmarks" data-i="star"><span class="mn-ic"></span><span class="mn-tx">Bookmarks</span><span class="mn-sc">Ctrl+Shift+O</span></button>
+      <button class="c-dropdown__item mn-row" role="menuitem" data-open="orbit://reading" data-i="book"><span class="mn-ic"></span><span class="mn-tx">Reading list</span></button>
+      <button class="c-dropdown__item mn-row" role="menuitem" data-open="orbit://notes" data-i="note"><span class="mn-ic"></span><span class="mn-tx">Notes</span></button>
+      <button class="c-dropdown__item mn-row" role="menuitem" data-open="orbit://apps" data-i="grid"><span class="mn-ic"></span><span class="mn-tx">Apps</span></button>
+      <button class="c-dropdown__item mn-row" role="menuitem" data-open="orbit://extensions" data-i="puzzle"><span class="mn-ic"></span><span class="mn-tx">Extensions</span></button>
+      <button class="c-dropdown__item mn-row" role="menuitem" data-cmd="clear" data-i="trash"><span class="mn-ic"></span><span class="mn-tx">Delete browsing data…</span><span class="mn-sc">Ctrl+Shift+Del</span></button>
+      <div class="menu-sep"></div>
+      <div class="mn-zoom"><span class="mn-tx">Zoom</span>
+        <button class="c-dropdown__item zb" role="menuitem" data-key="zoom_out" data-keep="1" aria-label="Zoom out">−</button>
+        <span class="zv" id="mnzoom">100%</span>
+        <button class="c-dropdown__item zb" role="menuitem" data-key="zoom_in" data-keep="1" aria-label="Zoom in">+</button>
+        <button class="c-dropdown__item zb" role="menuitem" data-key="fullscreen" aria-label="Full screen" data-i="full"><span class="mn-ic"></span></button>
       </div>
       <div class="menu-sep"></div>
-      <button class="c-dropdown__item mn-row" role="menuitem" data-cmd="clear" data-i="trash"><span class="mn-ic"></span><span class="mn-tx">Clear browsing data…</span></button>
-      <button class="c-dropdown__item mn-row" role="menuitem" data-cmd="quit" data-i="power"><span class="mn-ic"></span><span class="mn-tx">Quit Orbit</span></button>
-      <div class="mn-none" id="mnnone" hidden>Nothing matches.</div>
+      <button class="c-dropdown__item mn-row" role="menuitem" data-key="print" data-i="print"><span class="mn-ic"></span><span class="mn-tx">Print…</span><span class="mn-sc">Ctrl+P</span></button>
+      <button class="c-dropdown__item mn-row" role="menuitem" data-key="find" data-i="find"><span class="mn-ic"></span><span class="mn-tx">Find in page…</span><span class="mn-sc">Ctrl+F</span></button>
+      <button class="c-dropdown__item mn-row" role="menuitem" data-cmd="reader" data-i="read"><span class="mn-ic"></span><span class="mn-tx">Reader mode</span><span class="mn-sc">Ctrl+Alt+R</span></button>
+      <button class="c-dropdown__item mn-row" role="menuitem" data-cmd="dark" data-i="moon"><span class="mn-ic"></span><span class="mn-tx">Dark pages</span><span class="mn-sc">Ctrl+Alt+D</span></button>
+      <button class="c-dropdown__item mn-row" role="menuitem" data-cmd="split" data-i="split"><span class="mn-ic"></span><span class="mn-tx">Split view</span><span class="mn-sc">Ctrl+Shift+S</span></button>
+      <button class="c-dropdown__item mn-row" role="menuitem" data-cmd="install_app" data-i="down"><span class="mn-ic"></span><span class="mn-tx">Install this site as an app</span></button>
+      <button class="c-dropdown__item mn-row" role="menuitem" data-cmd="devtools" data-i="code"><span class="mn-ic"></span><span class="mn-tx">Developer tools</span><span class="mn-sc">F12</span></button>
+      <button class="c-dropdown__item mn-row" role="menuitem" data-open="orbit://performance" data-i="gauge"><span class="mn-ic"></span><span class="mn-tx">Task manager</span></button>
+      <button class="c-dropdown__item mn-row" role="menuitem" data-open="orbit://ublock" data-i="shield"><span class="mn-ic"></span><span class="mn-tx">Ad blocker</span></button>
+      <button class="c-dropdown__item mn-row" role="menuitem" data-cmd="palette" data-i="cmd"><span class="mn-ic"></span><span class="mn-tx">Command palette</span><span class="mn-sc">Ctrl+Shift+A</span></button>
+      <div class="menu-sep"></div>
+      <button class="c-dropdown__item mn-row" role="menuitem" data-open="orbit://settings" data-i="gear"><span class="mn-ic"></span><span class="mn-tx">Settings</span><span class="mn-sc">Ctrl+,</span></button>
+      <button class="c-dropdown__item mn-row" role="menuitem" data-open="orbit://version" data-i="info"><span class="mn-ic"></span><span class="mn-tx">About Orbit</span></button>
+      <button class="c-dropdown__item mn-row" role="menuitem" data-open="orbit://credits" data-i="doc"><span class="mn-ic"></span><span class="mn-tx">Credits</span></button>
+      <button class="c-dropdown__item mn-row" role="menuitem" data-cmd="quit" data-i="power"><span class="mn-ic"></span><span class="mn-tx">Exit</span></button>
     </div>
   </div>
 </div>
@@ -610,6 +585,12 @@
   function gcolor(g) { return GROUP_COLORS[g.color % GROUP_COLORS.length][1]; }
   function gname(g) { return g.name || (GROUP_COLORS[g.color % GROUP_COLORS.length][0] + ' group'); }
 
+  // The tab shrinks away first, then Orbit closes it.
+  function closeTab(el, id) {
+    if (el.classList.contains('leaving')) return;
+    el.classList.add('leaving');
+    setTimeout(function () { send({ cmd: 'closetab', id: id }); }, 150);
+  }
   function render() {
     document.documentElement.dataset.theme = state.private ? 'private' : (state.theme || 'blue');
     document.body.classList.toggle('private', !!state.private);
@@ -644,7 +625,14 @@
       var x = document.createElement('button');
       x.className = 'x'; x.title = 'Close tab';
       x.appendChild(xIcon());
-      x.addEventListener('click', function (e) { e.stopPropagation(); send({ cmd: 'closetab', id: t.id }); });
+      x.addEventListener('click', function (e) { e.stopPropagation(); closeTab(el, t.id); });
+      if (t.icon && /^https?:/.test(t.icon)) {
+        var fav = document.createElement('img');
+        fav.className = 'fav'; fav.alt = ''; fav.referrerPolicy = 'no-referrer'; fav.src = t.icon;
+        fav.addEventListener('error', function () { fav.remove(); });
+        el.appendChild(fav);
+        if (t.pinned) label.style.display = 'none';
+      }
       el.appendChild(label);
       if (t.media && t.media.on) {
         var aud = document.createElement('button');
@@ -662,7 +650,7 @@
       });
       el.addEventListener('mouseenter', function () { showHover(t, el); });
       el.addEventListener('mouseleave', hideHover);
-      el.addEventListener('auxclick', function (e) { if (e.button === 1) send({ cmd: 'closetab', id: t.id }); });
+      el.addEventListener('auxclick', function (e) { if (e.button === 1) closeTab(el, t.id); });
       el.addEventListener('contextmenu', function (e) { e.preventDefault(); tabMenu(t, e.clientX, e.clientY); });
       strip.appendChild(el);
     });
@@ -691,7 +679,7 @@
     r.dataset.motion = l.motion === 'off' ? 'off' : 'on';
     if (l.scheme === 'light' || l.scheme === 'dark') r.dataset.scheme = l.scheme; else delete r.dataset.scheme;
     canMirror = !!s.mirror && !RAIL;
-    paintMenuHead(s);
+    paintMenu(s);
     var me = s.me || {}, pb = document.getElementById('prof');
     if (pb) { pb.textContent = (me.name || '?').trim().charAt(0).toUpperCase(); pb.style.background = me.color || ''; if (me.avatar) { var im = document.createElement('img'); im.src = me.avatar; im.alt = ''; im.referrerPolicy = 'no-referrer'; im.addEventListener('error', function () { im.remove(); }); pb.textContent = ''; pb.appendChild(im); } pb.title = (me.name || 'You') + (me.guest ? ' (Guest)' : '');
       var sy = me.sync || {}, age = sy.synced ? (Date.now() / 1000 - sy.synced) : 0, ss = 'off', tip = '';
@@ -1067,6 +1055,38 @@
         siRow('M2 4.5h12M2 8h12M2 11.5h12M5 3v3M10.5 6.5v3M7 10v3', 'Site settings', 'orbit://permissions');
       }
       siRow('M8 1.8a6.2 6.2 0 1 0 0 12.4A6.2 6.2 0 0 0 8 1.8zM8 7v4M8 4.8v.1', 'About Orbit', 'orbit://version');
+    } else if (popKind === 'prof') {
+      var me = state.me || {};
+      var who = document.createElement('div'); who.className = 'si-head pf-head';
+      var big = document.createElement('span'); big.className = 'pf-av'; big.style.background = me.color || '';
+      big.textContent = ((me.name || 'You').trim().charAt(0) || 'Y').toUpperCase();
+      if (me.avatar) { var im = document.createElement('img'); im.src = me.avatar; im.alt = ''; im.referrerPolicy = 'no-referrer'; im.addEventListener('error', function () { im.remove(); }); big.textContent = ''; big.appendChild(im); }
+      var wt = document.createElement('span'); wt.className = 'pf-who';
+      wt.appendChild(Object.assign(document.createElement('b'), { textContent: me.name || 'You' }));
+      wt.appendChild(Object.assign(document.createElement('em'), { textContent: state.private ? 'Private window' : me.guest ? 'Guest' : (me.sync && me.sync.signed) ? 'Signed in to 360' : 'This profile' }));
+      who.appendChild(big); who.appendChild(wt); pop.appendChild(who);
+      var others = (state.profiles || []).filter(function (p) { return p.id !== me.id; });
+      if (others.length) {
+        pop.appendChild(Object.assign(document.createElement('div'), { className: 'si-sep' }));
+        pop.appendChild(Object.assign(document.createElement('h4'), { textContent: 'Other profiles' }));
+        others.forEach(function (p) {
+          var r = document.createElement('button'); r.type = 'button'; r.className = 'si-row';
+          var d = document.createElement('span'); d.className = 'pf-dot'; d.style.background = p.color || ''; d.textContent = ((p.name || '?').trim().charAt(0) || '?').toUpperCase();
+          var l = document.createElement('span'); l.textContent = p.name;
+          r.appendChild(d); r.appendChild(l);
+          r.addEventListener('click', function () { closeAll(); send({ cmd: 'profile_open', text: p.id || 'default' }); });
+          pop.appendChild(r);
+        });
+      }
+      pop.appendChild(Object.assign(document.createElement('div'), { className: 'si-sep' }));
+      var pfRow = function (icon, label, fn) {
+        var r = document.createElement('button'); r.type = 'button'; r.className = 'si-row';
+        r.appendChild(svgPath(icon)); r.appendChild(Object.assign(document.createElement('span'), { textContent: label }));
+        r.addEventListener('click', function () { closeAll(); fn(); }); pop.appendChild(r);
+      };
+      pfRow('M8 2.500a2.800 2.800 0 1 0 0 5.600 2.800 2.800 0 0 0 0-5.600zM2.500 13.500c.6-2.600 2.800-4 5.500-4s4.900 1.400 5.500 4', 'Manage profiles', function () { send({ cmd: 'open', text: 'orbit://profile' }); });
+      pfRow('M8 3v10M3 8h10', 'Add profile', function () { send({ cmd: 'open', text: 'orbit://profile' }); });
+      pfRow('M5.500 6.500c.3-2 1.200-3 2.500-3s2.200 1 2.500 3M3 13.500c.4-2.400 2.400-3.800 5-3.800s4.600 1.400 5 3.800', 'Browse as Guest', function () { send({ cmd: 'guest_open' }); });
     } else if (popKind === 'dl') {
       pop.appendChild(Object.assign(document.createElement('h4'), { textContent: 'Downloads' }));
       (state.downloads || []).forEach(function (d) {
@@ -1090,8 +1110,13 @@
     popKind = kind;
     if (kind === 'dl') { (state.downloads || []).forEach(function (d) { seenDl = Math.max(seenDl, d.id); }); }
     fillPop();
-    pop.classList.toggle('site', kind === 'site');
-    if (kind === 'site') {
+    pop.classList.toggle('site', kind === 'site' || kind === 'prof');
+    if (kind === 'prof') {
+      var pb = document.getElementById('prof').getBoundingClientRect(), pw = Math.min(300, window.innerWidth - 16);
+      pop.style.width = pw + 'px'; pop.style.right = 'auto';
+      pop.style.left = Math.max(8, Math.min(pb.right - pw, window.innerWidth - pw - 8)) + 'px';
+      pop.style.top = (pb.bottom + 6) + 'px';
+    } else if (kind === 'site') {
       // Hangs under the lock like Chrome's site information panel, kept inside the window.
       var o = document.getElementById('omni').getBoundingClientRect(), w = Math.min(340, window.innerWidth - 16);
       pop.style.width = w + 'px'; pop.style.right = 'auto';
@@ -1400,7 +1425,6 @@
   }
 
   function openMenu() {
-    mnFind.value = ''; menuFilter();
     setOverlay(true);
     dropdown.dataset.open = 'true';
   }
@@ -1459,7 +1483,7 @@
   document.getElementById('fwd').addEventListener('click', function () { send({ cmd: 'forward' }); });
   document.getElementById('reload').addEventListener('click', function () { send({ cmd: 'reload' }); });
   document.getElementById('home').addEventListener('click', function () { send({ cmd: 'home' }); });
-  document.getElementById('prof').addEventListener('click', function () { send({ cmd: 'open', text: 'orbit://profile' }); });
+  document.getElementById('prof').addEventListener('click', function () { openPop('prof'); });
   document.getElementById('menu').addEventListener('click', function () {
     if (overlay) closeAll(); else openMenu();
   });
@@ -1484,6 +1508,8 @@
     item.addEventListener('click', function () {
       var url = item.getAttribute('data-open');
       var cmd = item.getAttribute('data-cmd');
+      var key = item.getAttribute('data-key');
+      if (key) { if (!item.hasAttribute('data-keep')) closeAll(); send({ cmd: 'key', text: key }); return; }
       if (url) { closeAll(); send({ cmd: 'open', text: url }); }
       else if (cmd === 'newtab') { closeAll(); send({ cmd: 'newtab' }); }
       else if (cmd === 'private') { closeAll(); send({ cmd: 'private' }); }
@@ -1497,7 +1523,7 @@
     });
   });
 
-  // ----- three-dot menu: icons, header, search, light/dark -----
+  // ----- three-dot menu -----
   var MENU_ICONS = {
     plus: 'M8 3v10M3 8h10', mask: 'M2.5 6c1.5-1 3.5-1.5 5.5-1.5S12 5 13.5 6c.3 2.5-.7 5-2.3 5.5-1 .3-1.7-.5-3.2-.5s-2.200.8-3.200.5C3.200 11 2.200 8.500 2.500 6zM5.500 8h.01M10.500 8h.01',
     down: 'M8 2.500v8M4.500 7.500 8 11l3.500-3.500M3 13.500h10', gear: 'M8 5.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5zM8 1.500v1.500M8 13v1.500M1.500 8H3M13 8h1.500M3.400 3.400l1 1M11.600 11.600l1 1M12.600 3.400l-1 1M4.400 11.600l-1 1',
@@ -1509,7 +1535,7 @@
     read: 'M2.500 3.500h11v9h-11zM5 6.500h6M5 9.500h4', moon: 'M12.500 9.500A5 5 0 0 1 6.500 3.500a5 5 0 1 0 6 6z', code: 'M5.500 4.500 2 8l3.500 3.500M10.500 4.500 14 8l-3.500 3.500M9 3 7 13',
     split: 'M2.500 3.500h11v9h-11zM8 3.500v9', vert: 'M2.500 3.500h11v9h-11zM6 3.500v9', bar: 'M2.500 3.500h11v3h-11zM4 9.500h8M4 12h5', cmd: 'M3 12.500l4-4.500-4-4.500M8.500 12.500H13',
     puzzle: 'M6 3h2.500a1.200 1.200 0 0 1 2.400 0H13v3a1.200 1.200 0 0 0 0 2.400V13H9.800a1.200 1.200 0 0 0-2.400 0H3V9.500a1.200 1.200 0 0 1 0-2.400V3z', gauge: 'M2.500 11.500a5.500 5.500 0 1 1 11 0M8 11.500l2.500-3.500',
-    doc: 'M4 2.500h5.500L12.500 5.500v8H4zM9.500 2.500v3h3M6 8.500h4M6 11h4', info: 'M8 2.500a5.500 5.500 0 1 0 0 11 5.500 5.500 0 0 0 0-11zM8 7.500v3.500M8 5.200h.01', power: 'M8 2.500v5M4.700 4.700a5 5 0 1 0 6.600 0'
+    doc: 'M4 2.500h5.500L12.500 5.500v8H4zM9.500 2.500v3h3M6 8.500h4M6 11h4', info: 'M8 2.500a5.500 5.500 0 1 0 0 11 5.500 5.500 0 0 0 0-11zM8 7.500v3.500M8 5.200h.01', window: 'M2.500 3.500h11v9h-11zM2.500 6h11', print: 'M4.500 6V2.500h7V6M4.500 11.500h-2v-5h11v5h-2M4.500 9.500h7v4h-7z', find: 'M7 2.500a4.500 4.500 0 1 0 0 9 4.500 4.500 0 0 0 0-9zM10.500 10.500l3 3', full: 'M2.500 6V2.500H6M10 2.500h3.500V6M13.500 10v3.500H10M6 13.500H2.500V10', power: 'M8 2.500v5M4.700 4.700a5 5 0 1 0 6.600 0'
   };
   Array.prototype.forEach.call(document.querySelectorAll('#dropdown [data-i]'), function (b) {
     var d = MENU_ICONS[b.getAttribute('data-i')], h = b.querySelector('.mn-ic');
@@ -1517,46 +1543,11 @@
     var sv = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), pa = document.createElementNS('http://www.w3.org/2000/svg', 'path');
     sv.setAttribute('viewBox', '0 0 16 16'); pa.setAttribute('d', d); sv.appendChild(pa); h.appendChild(sv);
   });
-  function paintMenuHead(s) {
-    var me = s.me || {}, av = document.getElementById('mnav');
-    if (!av) return;
-    var name = (me.name || 'You').trim() || 'You';
-    document.getElementById('mnname').textContent = name;
-    document.getElementById('mnsub').textContent = s.private ? 'Private window' : me.guest ? 'Guest' : (me.sync && me.sync.signed) ? 'Signed in to 360' : 'Your profile';
-    av.textContent = name.charAt(0).toUpperCase();
-    av.style.background = me.color || '';
-    if (me.avatar) {
-      var im = document.createElement('img'); im.src = me.avatar; im.alt = ''; im.referrerPolicy = 'no-referrer';
-      im.addEventListener('error', function () { im.remove(); });
-      av.textContent = ''; av.appendChild(im);
-    }
-    var cur = (s.look && (s.look.scheme === 'light' || s.look.scheme === 'dark')) ? s.look.scheme : 'system';
-    Array.prototype.forEach.call(document.querySelectorAll('#mnscheme button'), function (b) { b.setAttribute('aria-checked', b.dataset.s === cur ? 'true' : 'false'); });
+  function paintMenu(s) {
+    var a = (s.tabs || []).filter(function (t) { return t.active; })[0];
+    var z = document.getElementById('mnzoom');
+    if (z) z.textContent = Math.round(((a && a.zoom) || 1) * 100) + '%';
   }
-  Array.prototype.forEach.call(document.querySelectorAll('#mnscheme button'), function (b) {
-    b.addEventListener('click', function () { send({ cmd: 'pref', text: 'scheme', value: b.dataset.s }); });
-  });
-  var mnFind = document.getElementById('mnfind');
-  function menuFilter() {
-    var q = mnFind.value.trim().toLowerCase(), any = false;
-    Array.prototype.forEach.call(document.querySelectorAll('#dropdown .mn-sec'), function (sec) {
-      var shown = !q;
-      Array.prototype.forEach.call(sec.querySelectorAll('.c-dropdown__item'), function (it) {
-        var ok = !q || it.textContent.toLowerCase().indexOf(q) >= 0;
-        it.hidden = !ok; if (ok) shown = true;
-      });
-      if (sec.classList.contains('mn-keep')) shown = !q;
-      sec.hidden = !shown; if (shown && q) any = true;
-    });
-    document.querySelector('#dropdown .mn-tiles').hidden = !!q;
-    document.getElementById('mnnone').hidden = !q || any;
-  }
-  mnFind.addEventListener('input', menuFilter);
-  mnFind.addEventListener('keydown', function (e) {
-    if (e.key !== 'Enter') return;
-    var f = document.querySelector('#dropdown .mn-sec:not([hidden]) .c-dropdown__item:not([hidden])');
-    if (mnFind.value.trim() && f) f.click();
-  });
 
   star.addEventListener('click', function () { send({ cmd: 'bookmark_toggle' }); });
   THEMES.forEach(function (t) {

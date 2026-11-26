@@ -2,7 +2,7 @@
 
 A fast, private web browser from 360Digital, Co., written in Rust. It uses the web engine your operating system already ships (WebView2 on Windows, WebKit on macOS and Linux) through [wry](https://github.com/tauri-apps/wry), so the binary stays small.
 
-Every feature and how it works is written up in [docs/FEATURES.md](docs/FEATURES.md).
+Every feature and how it works is written up in [docs/FEATURES.md](docs/FEATURES.md). To add a search engine, see [docs/SEARCH-ENGINES.md](docs/SEARCH-ENGINES.md).
 
 Orbit is licensed under the **GNU AGPL v3.0**. It bundles work by 360Digital, Co., Daniel Johnson, the EasyList authors, Raymond Hill and the uBlock Origin contributors, and Kevin Röbert and the ClearURLs contributors. See [CREDITS.md](CREDITS.md), or `orbit://credits` inside the browser.
 
