@@ -91,6 +91,8 @@ body { height: 100%; overflow: hidden; overflow: clip; }
 .search button { width: 32px; height: 32px; top: 5px; right: 5px; }
 .search button { width: 34px; height: 34px; top: 4px; right: 4px; }
 .search button svg { width: 18px !important; height: 18px !important; flex: none; }
+.search button, .add button { padding: 0 !important; }
+.search button svg, .add button svg { max-width: none !important; }
 .grid { flex: 1; min-height: 0; grid-template-columns: var(--gc, 1.15fr 0.95fr 0.95fr); gap: 12px; }
 .col { gap: 12px; min-height: 0; height: 100%; }
 .card { padding: 12px 14px; border-radius: 16px; }
@@ -131,7 +133,7 @@ body { height: 100%; overflow: hidden; overflow: clip; }
 #bgimg { position: fixed; inset: 0; z-index: 0; pointer-events: none; background-size: cover; background-position: center; display: none; }
 body.hasbg::before { display: none; }
 body.hasbg .brand b, body.hasbg .brand { text-shadow: 0 1px 8px rgba(0,0,0,.35); }
-#cust { position: fixed; right: 16px; bottom: 14px; z-index: 5; display: flex; align-items: center; gap: 7px; height: 36px; padding: 0 14px 0 11px; border: 1px solid var(--tab-line); border-radius: 18px; background: var(--paper); color: var(--ink); font-weight: 600; font-size: 13px; box-shadow: var(--shadow); cursor: pointer; }
+#cust { position: fixed; left: 16px; bottom: 14px; z-index: 5; display: flex; align-items: center; gap: 7px; height: 36px; padding: 0 14px 0 11px; border: 1px solid var(--tab-line); border-radius: 18px; background: var(--paper); color: var(--ink); font-weight: 600; font-size: 13px; box-shadow: var(--shadow); cursor: pointer; }
 #cust:hover { border-color: var(--accent); background: var(--accent-soft); }
 #cust svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 #panel { position: fixed; top: 0; right: 0; bottom: 0; width: 340px; max-width: 92vw; z-index: 20; background: var(--paper); color: var(--ink); border-left: 1px solid var(--tab-line); box-shadow: -8px 0 30px rgba(0,0,0,.2); transform: translateX(105%); transition: transform .2s; display: flex; flex-direction: column; }

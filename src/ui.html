@@ -557,7 +557,7 @@
   var ctx = document.getElementById('ctx');
   var rModal = document.getElementById('renameModal');
   var rInput = document.getElementById('renameInput');
-  var swatches = document.getElementById('swatches');
+  var swatches = document.getElementById('swatches') || document.createElement('div');
   var GROUP_COLORS = [['Blue', '#4a86f0'], ['Red', '#e5534b'], ['Yellow', '#d99a1f'], ['Green', '#2ea06b'], ['Purple', '#a66bd6'], ['Pink', '#e06aa0'], ['Cyan', '#25a8b6'], ['Grey', '#7d879b']];
   var THEMES = [['blue', 'Blue', '#1a62e6'], ['teal', 'Teal', '#049a8b'], ['violet', 'Violet', '#6e2fda'], ['rose', 'Rose', '#d11a57'], ['amber', 'Amber', '#c26c0a'], ['graphite', 'Graphite', '#4c5361']];
   var renameGid = 0;
