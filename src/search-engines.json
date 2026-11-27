@@ -1,7 +1,12 @@
 [
   { "name": "360 Search", "url": "https://360-search.com/search?q=%s", "note": "The default. Made by the team behind Orbit." },
+  { "name": "360 Acadia", "url": "https://acadia.360-search.com/search?q=%s", "note": "Acadia. Scholarly search by 360." },
   { "name": "DuckDuckGo", "url": "https://duckduckgo.com/?q=%s", "note": "Private search." },
   { "name": "Brave Search", "url": "https://search.brave.com/search?q=%s", "note": "Independent index." },
   { "name": "Startpage", "url": "https://www.startpage.com/do/search?q=%s", "note": "Google results, anonymised." },
-  { "name": "Ecosia", "url": "https://www.ecosia.org/search?q=%s", "note": "Plants trees." }
+  { "name": "Ecosia", "url": "https://www.ecosia.org/search?q=%s", "note": "Plants trees." },
+  { "name": "TraceBreak", "url": "https://zakii360.github.io/TraceBreak/search?q=%s", "note": "Don't hide them. Break the traces." },
+  { "name": "Kagi Search", "url": "https://kagi.com/search?q=%s", "note": "Better search results. No ads." },
+  { "name": "Arlen Search", "url": "https://arlensearch.com/search?q=%s", "note": "Search the consensus." },
+
 ]
