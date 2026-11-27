@@ -138,22 +138,23 @@ body.hasbg .brand b, body.hasbg .brand { text-shadow: 0 1px 8px rgba(0,0,0,.35);
 #cust svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 #panel { position: fixed; top: 0; right: 0; bottom: 0; width: 340px; max-width: 92vw; z-index: 20; background: var(--paper); color: var(--ink); border-left: 1px solid var(--tab-line); box-shadow: -8px 0 30px rgba(0,0,0,.2); transform: translateX(105%); transition: transform .2s; display: flex; flex-direction: column; }
 #panel.open { transform: none; }
+#panel header .x, #pclose { width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--ink-soft); }
 #panel header { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; border-bottom: 1px solid var(--tab-line); font-weight: 700; font-size: 15px; }
 #panel .body { flex: 1; overflow-y: auto; padding: 6px 16px 18px; }
 #panel h4 { margin: 18px 0 8px; font-size: 11px; letter-spacing: .07em; text-transform: uppercase; color: var(--ink-soft); }
-.sw { display: flex; flex-wrap: wrap; gap: 8px; }
-.sw button { width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--tab-line); cursor: pointer; padding: 0; }
-.sw button.on { border-color: var(--ink); box-shadow: 0 0 0 2px var(--paper) inset; }
-.sw.bgs button { width: 58px; height: 38px; border-radius: 9px; }
+.czsw { display: flex; flex-wrap: wrap; gap: 8px; }
+.czsw button { width: 34px; height: 34px; padding: 0; border-radius: 50%; border: 2px solid var(--tab-line); cursor: pointer; padding: 0; }
+.czsw button.on { border-color: var(--ink); box-shadow: 0 0 0 2px var(--paper) inset; }
+.czsw.bgs button { width: 58px; height: 38px; border-radius: 9px; }
 .seg { display: flex; border: 1px solid var(--tab-line); border-radius: 10px; overflow: hidden; }
-.seg button { flex: 1; padding: 8px 0; border: 0; background: var(--paper); color: var(--ink); font-weight: 600; cursor: pointer; }
+.seg button { flex: 1; padding: 8px 0; border: 0; border-radius: 0; background: var(--paper); color: var(--ink); font-weight: 600; cursor: pointer; }
 .seg button.on { background: var(--accent); color: #fff; }
 .pbtn { margin-top: 8px; padding: 8px 12px; border: 1px solid var(--tab-line); border-radius: 10px; background: var(--paper); color: var(--ink); font-weight: 600; cursor: pointer; }
 .pbtn:hover { border-color: var(--accent); background: var(--accent-soft); }
 .wrow { display: flex; align-items: center; gap: 6px; padding: 7px 8px; border: 1px solid var(--tab-line); border-radius: 10px; margin-bottom: 6px; }
 .wrow label { flex: 1; display: flex; align-items: center; gap: 8px; cursor: pointer; }
 .wrow input { accent-color: var(--accent); }
-.wrow button { width: 26px; height: 26px; border: 0; border-radius: 7px; background: var(--field); color: var(--ink); cursor: pointer; font-size: 13px; }
+.wrow button { width: 26px; height: 26px; padding: 0; border: 0; border-radius: 7px; font-weight: 700; background: var(--field); color: var(--ink); cursor: pointer; font-size: 13px; }
 .wrow button:hover:not(:disabled) { background: var(--accent-soft); color: var(--accent); }
 .wrow button:disabled { opacity: .3; cursor: default; }
 .wrow .col-n { font-size: 11px; color: var(--ink-faint); width: 34px; text-align: center; }
@@ -181,14 +182,14 @@ body.hasbg .brand b, body.hasbg .brand { text-shadow: 0 1px 8px rgba(0,0,0,.35);
   <header><span>Customize New Tab</span><button class="x" id="pclose" type="button" title="Close">✕</button></header>
   <div class="body">
     <h4>Background</h4>
-    <div class="sw bgs" id="bgs"></div>
+    <div class="czsw bgs" id="bgs"></div>
     <input type="file" id="bgfile" accept="image/*" hidden>
     <button class="pbtn" id="bgup" type="button">Upload an image…</button>
     <p class="note" id="bgnote">Images stay on this computer.</p>
     <h4>Color scheme</h4>
     <div class="seg" id="scheme"><button data-s="auto">Auto</button><button data-s="light">Light</button><button data-s="dark">Dark</button></div>
     <h4>Accent color</h4>
-    <div class="sw" id="accents"></div>
+    <div class="czsw" id="accents"></div>
     <h4>Widgets</h4>
     <div id="wlist"></div>
     <p class="note">Use the arrows to move a widget up or down, or to another column.</p>
@@ -422,11 +423,11 @@ $('music').addEventListener('click', function (e) { e.preventDefault(); send({ c
       cb.addEventListener('change', function () { w.on = cb.checked ? 1 : 0; save(); apply(); });
       lab.appendChild(cb); lab.appendChild(document.createTextNode(W[w.id])); row.appendChild(lab);
       function btn(t, tip, dis, fn) { var b = el('button', '', t); b.type = 'button'; b.title = tip; b.disabled = dis; b.addEventListener('click', fn); row.appendChild(b); }
-      btn('▲', 'Move up', !prev(i), function () { swap(i, prev(i)); });
-      btn('▼', 'Move down', !next(i), function () { swap(i, next(i)); });
-      btn('◀', 'Move to the previous column', w.c === 0, function () { w.c--; save(); apply(); drawPanel(); });
+      btn('↑', 'Move up', !prev(i), function () { swap(i, prev(i)); });
+      btn('↓', 'Move down', !next(i), function () { swap(i, next(i)); });
+      btn('←', 'Move to the previous column', w.c === 0, function () { w.c--; save(); apply(); drawPanel(); });
       row.appendChild(el('span', 'col-n', 'Col ' + (w.c + 1)));
-      btn('▶', 'Move to the next column', w.c === 2, function () { w.c++; save(); apply(); drawPanel(); });
+      btn('→', 'Move to the next column', w.c === 2, function () { w.c++; save(); apply(); drawPanel(); });
       wl.appendChild(row);
     });
   }
