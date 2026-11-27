@@ -351,20 +351,29 @@
   // Orbit's own address (it never touches the network) waits while Orbit shows its dialog.
   // If that request cannot be made (a page's security policy forbids it), alert() falls back to a
   // small in-page box, confirm() answers "cancel" and prompt() answers "no value".
-  var HOOK = __HOOK__, TOKEN = __TOKEN__, MSGKEY = __MSGKEY__;
+  var HOOK = __HOOK__, TOKEN = __TOKEN__, MSGKEY = __MSGKEY__, SLOT = __SLOT__;
+  // Everything the secrets travel through is captured now, before any page script runs, so a page
+  // that later replaces XMLHttpRequest or window.ipc.postMessage cannot read them.
+  var XHR = window.XMLHttpRequest, XP = XHR.prototype, xOpen = XP.open, xSend = XP.send, xHdr = XP.setRequestHeader;
+  var xStat = Object.getOwnPropertyDescriptor(XP, 'status').get, xText = Object.getOwnPropertyDescriptor(XP, 'responseText').get;
+  var ipcPost = window.ipc && window.ipc.postMessage ? window.ipc.postMessage.bind(window.ipc) : null;
+  function hookGet(url) {
+    var x = new XHR();
+    xOpen.call(x, 'GET', url, false);
+    xHdr.call(x, 'X-Orbit-K', TOKEN);
+    xSend.call(x);
+    return { status: xStat.call(x), text: xText.call(x) };
+  }
   try { Object.defineProperty(window, '__orbitLang', { value: __LANG__ }); } catch (e) {}
   var nativeFetch = window.fetch ? window.fetch.bind(window) : null;
 
   function ask(kind, msg, def) {
     try {
-      var x = new XMLHttpRequest();
-      x.open('GET', HOOK + '/dialog?k=' + TOKEN + '&kind=' + kind +
-        '&host=' + encodeURIComponent(location.host || '') +
+      var x = hookGet(HOOK + '/dialog?kind=' + kind +
         '&msg=' + encodeURIComponent(String(msg).slice(0, 2000)) +
         '&def=' + encodeURIComponent(String(def == null ? '' : def).slice(0, 500)) +
-        '&t=' + Date.now(), false);
-      x.send();
-      return x.status === 200 ? JSON.parse(x.responseText) : null;
+        '&t=' + Date.now());
+      return x.status === 200 ? JSON.parse(x.text) : null;
     } catch (e) { return null; }
   }
 
@@ -415,10 +424,8 @@
   // page can only ever read or change the settings and logins of its own address.
   function hookJson(path) {
     try {
-      var x = new XMLHttpRequest();
-      x.open('GET', HOOK + path + (path.indexOf('?') < 0 ? '?' : '&') + 'k=' + TOKEN + '&t=' + Date.now(), false);
-      x.send();
-      return x.status === 200 ? JSON.parse(x.responseText) : null;
+      var x = hookGet(HOOK + path + (path.indexOf('?') < 0 ? '?' : '&') + 't=' + Date.now());
+      return x.status === 200 ? JSON.parse(x.text) : null;
     } catch (e) { return null; }
   }
   var PERM_TEXT = { camera: 'use your camera', microphone: 'use your microphone', location: 'know your location',
@@ -427,9 +434,9 @@
     var r = hookJson('/perm?p=' + key), v = r ? r.v : 'ask';
     if (v === 'allow') return true;
     if (v === 'block') return false;
-    var a = ask('confirm', (location.host || 'This site') + ' wants to ' + PERM_TEXT[key] +
-      '.\n\nOK allows it and remembers. Cancel says no this time. Change it any time at orbit://permissions.');
-    if (a && a.ok) { hookJson('/perm/set?p=' + key + '&v=allow'); return true; }
+    // Orbit words the question itself and records a yes itself; the page only gets the answer.
+    var a = ask('perm', '', key);
+    if (a && a.ok) { r = hookJson('/perm?p=' + key); return !!(r && r.v === 'allow'); }
     return false;
   }
   function denied() { return new DOMException('Permission denied', 'NotAllowedError'); }
@@ -628,15 +635,15 @@
   // ---- file inputs: Orbit's own picker ----------------------------------------------------
   var pickReq = 0, pickInputs = {};
   function pickFor(input) {
-    if (!window.ipc) return;           // a frame without a link to the browser cannot pick
+    if (!ipcPost) return;           // a frame without a link to the browser cannot pick
     var req = ++pickReq;
     pickInputs[req] = input;
-    window.ipc.postMessage('pick:' + JSON.stringify({
+    ipcPost('pick:' + MSGKEY + '\n' + JSON.stringify({
       req: req, multiple: !!input.multiple, accept: String(input.accept || ''), host: location.host || ''
     }));
   }
   try {
-    Object.defineProperty(window, '__op' + TOKEN, {
+    Object.defineProperty(window, '__op' + SLOT, {
       enumerable: false,
       value: function (req, files) {
         var input = pickInputs[req];
@@ -644,7 +651,7 @@
         if (!input) return;
         if (!files || !files.length) { input.dispatchEvent(new Event('cancel', { bubbles: true })); return; }
         Promise.all(files.map(function (f) {
-          return nativeFetch(HOOK + '/file?k=' + TOKEN + '&id=' + f.id)
+          return nativeFetch(HOOK + '/file?id=' + encodeURIComponent(f.id), { headers: { 'X-Orbit-K': TOKEN } })
             .then(function (r) { return r.blob(); })
             .then(function (b) { return new File([b], f.name, { type: b.type }); });
         })).then(function (list) {
@@ -687,7 +694,7 @@
     try { document.execCommand('copy'); } catch (e) {}
     a.remove();
   }
-  function post(m) { if (window.ipc) window.ipc.postMessage(m); }
+  function post(m) { if (ipcPost) ipcPost(m); }
 
   // Web Install API (navigator.install and the <install> element), for engines without it.
   // The install goes through Orbit's own yes/no question, then lands in Orbit's Apps.
@@ -990,7 +997,7 @@
   setInterval(function () { if (mediaEls().length || mediaState) reportMedia(); }, 4000);
   if (TOP) {
     try {
-      Object.defineProperty(window, '__om' + TOKEN, {
+      Object.defineProperty(window, '__om' + SLOT, {
         enumerable: false,
         value: function (cmd) {
           var els = mediaEls().filter(function (m) { return !m.ended && (m.currentTime > 0 || !m.paused); });
@@ -1024,9 +1031,9 @@
       if (findHost && (e.key === 'F3' || (mod && fk === 'g'))) { e.preventDefault(); findGo(e.shiftKey); return; }
       if (!findHost && (e.key === 'F3' || (mod && fk === 'g'))) { e.preventDefault(); openFind(); return; }
       var k = orbitKeyCmd(e);
-      if (k && window.ipc) {
+      if (k && ipcPost) {
         e.preventDefault();
-        window.ipc.postMessage(k);
+        ipcPost(MSGKEY + '\n' + k);
       }
     }, false);
   }

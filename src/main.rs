@@ -574,6 +574,7 @@ fn build_inject(s: &Settings) -> String {
         .replace("__HOOK__", &js_string(hooks::ORIGIN))
         .replace("__TOKEN__", &js_string(hooks::token()))
         .replace("__MSGKEY__", &js_string(hooks::msg_key()))
+        .replace("__SLOT__", &js_string(hooks::slot()))
         .replace("__LANG__", &js_string(&s.language))
         .replace("__BLOCK_ALL__", &js_string(&all))
         .replace("__BLOCK_3P__", &js_string(&third))
@@ -1666,34 +1667,62 @@ impl App {
         let p_done = self.proxy.clone();
         let p_hook = Mutex::new(self.proxy.clone());
         let p_pdf = self.proxy.clone();
+        // Camera, microphone, location, notifications and clipboard reading reach the engine only
+        // after Orbit has checked this site's saved choice (see `hooks.rs`, "/perm"). That check
+        // marks the permission here for a few seconds; without the mark the engine says no.
+        let grants: Arc<Mutex<HashMap<&'static str, Instant>>> = Arc::new(Mutex::new(HashMap::new()));
+        let grants_engine = grants.clone();
         let mut builder = lock_down(WebViewBuilder::new())
             .with_bounds(content_rect(window))
             .with_background_color(page_bg(window))
             .with_url(real_url(url))
             .with_incognito(self.private)
             // Nothing that would raise a system or engine prompt is granted.
-            .with_permission_handler(|kind| match kind {
-                // Camera, microphone, location, notifications and clipboard reading are asked
-                // about by Orbit's own page script first (see orbit://permissions), and only
-                // a site you allowed gets as far as the engine.
-                PermissionKind::Camera
-                | PermissionKind::Microphone
-                | PermissionKind::Geolocation
-                | PermissionKind::Notifications
-                | PermissionKind::ClipboardRead
-                | PermissionKind::Autoplay
+            .with_permission_handler(move |kind| {
+                let need = match kind {
+                    PermissionKind::Camera => Some("camera"),
+                    PermissionKind::Microphone => Some("microphone"),
+                    PermissionKind::Geolocation => Some("location"),
+                    PermissionKind::Notifications => Some("notifications"),
+                    PermissionKind::ClipboardRead => Some("clipboard"),
+                    _ => None,
+                };
+                if let Some(key) = need {
+                    // A page that skips Orbit's own check (by calling the engine's original
+                    // function) has no mark, so it is refused.
+                    let ok = grants_engine
+                        .lock()
+                        .ok()
+                        .and_then(|g| g.get(key).map(|t| t.elapsed() < Duration::from_secs(15)))
+                        .unwrap_or(false);
+                    return if ok { PermissionResponse::Allow } else { PermissionResponse::Deny };
+                }
+                match kind {
+                PermissionKind::Autoplay
                 | PermissionKind::AutomaticDownloads
                 | PermissionKind::PointerLock
                 | PermissionKind::MediaKeySystemAccess => PermissionResponse::Allow,
                 _ => PermissionResponse::Deny,
+                }
             })
             .with_asynchronous_custom_protocol("orbit-hook".into(), move |_, req, responder| {
                 let p = p_hook.lock().ok().map(|g| g.clone());
-                hooks::handle(req, responder, move |d| {
-                    if let Some(p) = p {
-                        let _ = p.send_event(UserEvent::Dialog(d));
-                    }
-                });
+                let grants = grants.clone();
+                hooks::handle(
+                    req,
+                    responder,
+                    move |key| {
+                        const KEYS: [&str; 5] = ["camera", "microphone", "location", "notifications", "clipboard"];
+                        if let (Some(k), Ok(mut g)) = (KEYS.iter().find(|k| **k == key), grants.lock()) {
+                            g.insert(*k, Instant::now());
+                        }
+                    },
+                    move |d| {
+                        if let Some(p) = p {
+                            let _ = p.send_event(UserEvent::Dialog(d));
+                        }
+                    },
+                );
             })
             .with_initialization_script(self.inject.as_str())
             .with_navigation_handler(move |u| {
@@ -1751,7 +1780,9 @@ impl App {
                 } else if let Some(json) = body.strip_prefix("media:") {
                     let _ = p_key.send_event(UserEvent::Media(id, json.to_string()));
                 } else if let Some(json) = body.strip_prefix("pick:") {
-                    let _ = p_key.send_event(UserEvent::Pick(id, json.to_string()));
+                    if let Some(j) = authed(json) {
+                        let _ = p_key.send_event(UserEvent::Pick(id, j.to_string()));
+                    }
                 } else if let Some(u) = body.strip_prefix("open:") {
                     if let Some(u) = authed(u).filter(|u| page_may_open(u)) {
                         let _ = p_key.send_event(UserEvent::NewTab(u.to_string()));
@@ -1777,15 +1808,17 @@ impl App {
                     if authed(json).is_some() {
                         let _ = p_key.send_event(UserEvent::SendTab(id, "{}".to_string()));
                     }
-                } else {
-                    let _ = p_key.send_event(UserEvent::TabKey(id, body.clone()));
+                } else if let Some(k) = authed(body) {
+                    // Keyboard shortcuts forwarded by Orbit's own script. A page that merely calls
+                    // `window.ipc.postMessage` cannot drive the browser.
+                    let _ = p_key.send_event(UserEvent::TabKey(id, k.to_string()));
                 }
             });
         for js in &self.scripts_js {
             builder = builder.with_initialization_script(js.as_str());
         }
         if self.settings.fingerprint_protection {
-            let seed = js_string(&format!("{}fp", hooks::token()));
+            let seed = js_string(&format!("{}fp", hooks::slot()));
             builder = builder.with_initialization_script(FP_JS.replace("__SEED__", &seed).as_str());
         }
         if self.settings.devtools {
@@ -2911,7 +2944,7 @@ impl App {
         else {
             return;
         };
-        let name = format!("__op{}", hooks::token());
+        let name = format!("__op{}", hooks::slot());
         let _ = v.evaluate_script(&format!(
             "window[{}]&&window[{}]({req},{});",
             js_string(&name),
@@ -3407,7 +3440,7 @@ impl App {
             return;
         }
         if let Some(v) = &self.tabs[idx].view {
-            let name = format!("__om{}", hooks::token());
+            let name = format!("__om{}", hooks::slot());
             let _ = v.evaluate_script(&format!(
                 "window[{}]&&window[{}]({});",
                 js_string(&name),

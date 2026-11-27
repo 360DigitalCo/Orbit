@@ -17,6 +17,7 @@ chacha20poly1305 = "0.10"
 getrandom = "0.2"
 base64 = "0.22"
 miniz_oxide = "0.8"
+ed25519-dalek = { version = "2", default-features = false }
 zip = { version = "2", default-features = false, features = ["deflate"] }
 # The system's own file chooser (GTK on Linux, the native one on Windows and macOS).
 # Fetches PDFs for Orbit's own PDF viewer (see gamesrv.rs).

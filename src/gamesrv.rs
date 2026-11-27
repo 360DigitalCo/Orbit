@@ -13,7 +13,7 @@
 
 use std::{
     io::{Read, Write},
-    net::{TcpListener, TcpStream},
+    net::{IpAddr, SocketAddr, TcpListener, TcpStream, ToSocketAddrs},
     sync::{
         atomic::{AtomicUsize, Ordering},
         OnceLock,
@@ -105,12 +105,67 @@ pub fn has_pdf_viewer() -> bool {
             .is_ok()
 }
 
+/// True for addresses on the public internet. The viewer's downloader never connects to this
+/// computer itself, to the local network or to link-local addresses, so a link inside a page
+/// cannot make Orbit probe or read anything private.
+fn public_ip(ip: IpAddr) -> bool {
+    match ip {
+        IpAddr::V4(a) => {
+            let o = a.octets();
+            !(a.is_loopback()
+                || a.is_private()
+                || a.is_link_local()
+                || a.is_unspecified()
+                || a.is_broadcast()
+                || a.is_multicast()
+                || a.is_documentation()
+                || (o[0] == 100 && (o[1] & 0xc0) == 64)
+                || o[0] == 0)
+        }
+        IpAddr::V6(a) => {
+            if let Some(v4) = a.to_ipv4_mapped() {
+                return public_ip(IpAddr::V4(v4));
+            }
+            let s = a.segments();
+            !(a.is_loopback()
+                || a.is_unspecified()
+                || a.is_multicast()
+                || (s[0] & 0xfe00) == 0xfc00
+                || (s[0] & 0xffc0) == 0xfe80)
+        }
+    }
+}
+
+/// Looks names up itself and keeps only public answers, so the check and the connection use
+/// the same addresses (a name that changes its answer in between gains nothing). Redirects
+/// are resolved the same way.
+struct PublicOnly;
+
+impl ureq::Resolver for PublicOnly {
+    fn resolve(&self, netloc: &str) -> std::io::Result<Vec<SocketAddr>> {
+        let all: Vec<SocketAddr> = netloc.to_socket_addrs()?.filter(|a| public_ip(a.ip())).collect();
+        if all.is_empty() {
+            Err(std::io::Error::new(
+                std::io::ErrorKind::PermissionDenied,
+                "Orbit's PDF viewer only opens files from the public internet.",
+            ))
+        } else {
+            Ok(all)
+        }
+    }
+}
+
 /// Downloads a PDF for the viewer. Web addresses only, at most 60 MB, 25 seconds.
 fn fetch_pdf(url: &str) -> Result<Vec<u8>, String> {
     if !(url.starts_with("https://") || url.starts_with("http://")) || url.len() > 4000 {
         return Err("Not a web address.".into());
     }
-    let resp = ureq::get(url)
+    let agent = ureq::AgentBuilder::new()
+        .resolver(PublicOnly)
+        .redirects(5)
+        .build();
+    let resp = agent
+        .get(url)
         .timeout(Duration::from_secs(25))
         .set("Accept", "application/pdf,*/*")
         .call()
@@ -279,6 +334,17 @@ fn handle(mut s: TcpStream) {
         k.eq_ignore_ascii_case("sec-fetch-site")
             .then(|| v.trim().to_ascii_lowercase())
     });
+    // Only requests addressed to 127.0.0.1 are answered. A web site that points its own name at
+    // this computer (DNS rebinding) arrives with its own name in the Host header and is refused.
+    let host = text.split("\r\n").skip(1).find_map(|l| {
+        let (k, v) = l.split_once(':')?;
+        k.eq_ignore_ascii_case("host").then(|| v.trim().to_ascii_lowercase())
+    });
+    let expected = ORIGIN.get().and_then(|o| o.strip_prefix("http://")).map(str::to_string);
+    if host.is_none() || host != expected {
+        send(&mut s, "403 Forbidden", "text/plain", b"Forbidden", "", method == "HEAD");
+        return;
+    }
     let head_only = method == "HEAD";
     if method != "GET" && !head_only {
         send(

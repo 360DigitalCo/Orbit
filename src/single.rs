@@ -8,6 +8,36 @@ use std::time::Duration;
 const PORT: u16 = 47361;
 const HELLO: &str = "ORBIT1 ";
 
+/// A random secret kept in this person's own settings folder. A second launch reads it and
+/// sends it along, so another user of the same computer (or any program that cannot read
+/// this folder) cannot make the running Orbit open addresses.
+fn secret(create: bool) -> Option<String> {
+    let dir = directories::ProjectDirs::from("app", "orbit", "Orbit")?
+        .config_dir()
+        .to_path_buf();
+    let path = dir.join("instance.key");
+    if let Ok(s) = std::fs::read_to_string(&path) {
+        let s = s.trim().to_string();
+        if s.len() == 32 {
+            return Some(s);
+        }
+    }
+    if !create {
+        return None;
+    }
+    let mut b = [0u8; 16];
+    getrandom::getrandom(&mut b).ok()?;
+    let s: String = b.iter().map(|x| format!("{x:02x}")).collect();
+    std::fs::create_dir_all(&dir).ok()?;
+    std::fs::write(&path, &s).ok()?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let _ = std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600));
+    }
+    Some(s)
+}
+
 fn addr() -> SocketAddr {
     SocketAddr::from((Ipv4Addr::LOCALHOST, PORT))
 }
@@ -20,7 +50,10 @@ pub fn forward(url: &str) -> bool {
     };
     let _ = s.set_read_timeout(Some(Duration::from_millis(1500)));
     let _ = s.set_write_timeout(Some(Duration::from_millis(1500)));
-    if s.write_all(format!("{HELLO}{url}\n").as_bytes()).is_err() {
+    let Some(key) = secret(false) else {
+        return false;
+    };
+    if s.write_all(format!("{HELLO}{key} {url}\n").as_bytes()).is_err() {
         return false;
     }
     let mut buf = [0u8; 8];
@@ -41,6 +74,7 @@ pub fn listen<F: Fn(String) + Send + 'static>(on_url: F) {
             std::thread::sleep(Duration::from_millis(250));
         }
         let Some(l) = l else { return };
+        let Some(key) = secret(true) else { return };
         for s in l.incoming().flatten() {
             let mut s = s;
             let _ = s.set_read_timeout(Some(Duration::from_millis(1000)));
@@ -59,7 +93,11 @@ pub fn listen<F: Fn(String) + Send + 'static>(on_url: F) {
             }
             let line = String::from_utf8_lossy(&buf[..n]);
             let Some(rest) = line.trim_end().strip_prefix(HELLO) else { continue };
-            let url = rest.trim();
+            let (sent, url) = rest.split_once(' ').unwrap_or((rest, ""));
+            if sent != key {
+                continue;
+            }
+            let url = url.trim();
             let ok = url.is_empty() || url.starts_with("https://") || url.starts_with("http://") || url.starts_with("file:///");
             if ok {
                 on_url(url.to_string());

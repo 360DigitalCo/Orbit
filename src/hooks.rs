@@ -9,8 +9,7 @@
 
 use std::{
     cell::RefCell,
-    collections::{hash_map::RandomState, HashMap},
-    hash::{BuildHasher, Hasher},
+    collections::HashMap,
     path::PathBuf,
     sync::{
         atomic::{AtomicU64, Ordering},
@@ -44,7 +43,17 @@ pub struct Dialog {
 static NEXT: AtomicU64 = AtomicU64::new(1);
 static TOKEN: OnceLock<String> = OnceLock::new();
 static MSGKEY: OnceLock<String> = OnceLock::new();
-static FILES: OnceLock<Mutex<HashMap<u64, PathBuf>>> = OnceLock::new();
+static SLOT: OnceLock<String> = OnceLock::new();
+static FILES: OnceLock<Mutex<HashMap<String, PathBuf>>> = OnceLock::new();
+const MAX_FILES: usize = 256;
+
+/// `n` random bytes from the system's secure generator, as hex. If the system cannot provide
+/// any, the program stops rather than carry on with a guessable secret.
+fn random_hex(n: usize) -> String {
+    let mut b = vec![0u8; n];
+    getrandom::getrandom(&mut b).expect("the system has no secure random source");
+    b.iter().map(|x| format!("{x:02x}")).collect()
+}
 
 thread_local! {
     static PARKED: RefCell<HashMap<u64, RequestAsyncResponder>> = RefCell::new(HashMap::new());
@@ -54,39 +63,48 @@ thread_local! {
     static ADDR_GRANT: RefCell<Option<(String, std::time::Instant)>> = const { RefCell::new(None) };
     /// The same, for a saved payment card.
     static CARD_GRANT: RefCell<Option<(String, std::time::Instant)>> = const { RefCell::new(None) };
+    /// Questions about a site permission that are waiting for an answer: id, site and permission.
+    static PERM_ASK: RefCell<HashMap<u64, (String, String)>> = RefCell::new(HashMap::new());
 }
+
+/// The permissions a page may ask about, and how they read in the question.
+const PERM_TEXT: [(&str, &str); 5] = [
+    ("camera", "use your camera"),
+    ("microphone", "use your microphone"),
+    ("location", "know your location"),
+    ("notifications", "show notifications"),
+    ("clipboard", "read what you copied"),
+];
 
 /// A second secret that never appears in any web address (unlike `token`, which does, so a page
 /// can read it from its own network log). Messages from a page that cause an action carry this.
 pub fn msg_key() -> &'static str {
-    MSGKEY.get_or_init(|| {
-        let a = RandomState::new().build_hasher().finish();
-        let mut h = RandomState::new().build_hasher();
-        h.write_u64(a);
-        h.write_u128(
-            std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .map(|d| d.as_nanos())
-                .unwrap_or(0),
-        );
-        format!("{:016x}{:016x}", a, h.finish())
-    })
+    MSGKEY.get_or_init(|| random_hex(24))
+}
+
+/// A third random value, used only to name the functions Orbit calls inside a page. Unlike
+/// `token` it can be seen by a page that lists its own global names, so it opens nothing.
+pub fn slot() -> &'static str {
+    SLOT.get_or_init(|| random_hex(8))
 }
 
 /// A secret only Orbit's own injected script knows, so a page cannot ask for picked files.
 pub fn token() -> &'static str {
-    TOKEN.get_or_init(|| format!("{:016x}", RandomState::new().build_hasher().finish()))
+    TOKEN.get_or_init(|| random_hex(24))
 }
 
-fn files() -> &'static Mutex<HashMap<u64, PathBuf>> {
+fn files() -> &'static Mutex<HashMap<String, PathBuf>> {
     FILES.get_or_init(|| Mutex::new(HashMap::new()))
 }
 
 /// Remembers a file the person picked, so the page that asked can fetch it.
-pub fn register_file(path: PathBuf) -> u64 {
-    let id = NEXT.fetch_add(1, Ordering::SeqCst);
+pub fn register_file(path: PathBuf) -> String {
+    let id = random_hex(16);
     if let Ok(mut f) = files().lock() {
-        f.insert(id, path);
+        if f.len() >= MAX_FILES {
+            f.clear();
+        }
+        f.insert(id.clone(), path);
     }
     id
 }
@@ -166,6 +184,7 @@ fn mime(name: &str) -> &'static str {
 pub fn handle(
     req: Request<Vec<u8>>,
     responder: RequestAsyncResponder,
+    arm: impl Fn(&str),
     notify: impl FnOnce(Dialog),
 ) {
     let uri = req.uri();
@@ -173,7 +192,20 @@ pub fn handle(
     if req.method() == "OPTIONS" {
         return reply(responder, 204, "text/plain", Vec::new());
     }
-    if q.get("k").map(String::as_str) != Some(token()) {
+    // The secret travels in a header, which a page cannot read back from its own request log.
+    // The filter-list scripts (which run before any page script) still pass it in the address.
+    let sent = req
+        .headers()
+        .get("x-orbit-k")
+        .and_then(|v| v.to_str().ok())
+        .or_else(|| {
+            if uri.path().starts_with("/ubo/") {
+                q.get("k").map(String::as_str)
+            } else {
+                None
+            }
+        });
+    if sent != Some(token()) {
         return reply(responder, 403, "text/plain", b"no".to_vec());
     }
     match uri.path() {
@@ -187,32 +219,57 @@ pub fn handle(
                     br#"{"ok":false,"text":""}"#.to_vec(),
                 );
             }
-            let id = NEXT.fetch_add(1, Ordering::SeqCst);
-            PARKED.with(|p| p.borrow_mut().insert(id, responder));
             let get = |k: &str| q.get(k).cloned().unwrap_or_default();
             let mut kind = get("kind");
+            // The site named in the box is the one the engine says the request came from, never
+            // what the page claims. Internal pages have no such site.
+            let host = origin_host(&req).unwrap_or_default();
+            let mut message = get("msg");
+            let mut perm: Option<(String, String)> = None;
+            if kind == "perm" {
+                let key = get("def");
+                let text = PERM_TEXT.iter().find(|(k, _)| *k == key).map(|(_, t)| *t);
+                let Some(text) = text.filter(|_| !host.is_empty()) else {
+                    return reply(
+                        responder,
+                        200,
+                        "application/json",
+                        br#"{"ok":false,"text":""}"#.to_vec(),
+                    );
+                };
+                // The words come from here, not from the page.
+                message = format!(
+                    "{host} wants to {text}.\n\nOK allows it and remembers. Cancel says no this time. Change it any time at orbit://permissions."
+                );
+                kind = "confirm".into();
+                perm = Some((host.clone(), key));
+            }
+            let id = NEXT.fetch_add(1, Ordering::SeqCst);
+            PARKED.with(|p| p.borrow_mut().insert(id, responder));
+            if let Some(p) = perm {
+                PERM_ASK.with(|a| a.borrow_mut().insert(id, p));
+            }
             if kind == "addr" || kind == "card" {
                 // Shown as an ordinary yes/no question; a yes lets this site fetch one address
                 // (or one card), once.
                 let card = kind == "card";
                 kind = "confirm".into();
-                if let Some(h) = origin_host(&req) {
-                    ADDR_ASK.with(|a| a.borrow_mut().insert(id, (h, card)));
+                if !host.is_empty() {
+                    ADDR_ASK.with(|a| a.borrow_mut().insert(id, (host.clone(), card)));
                 }
             }
             notify(Dialog {
                 id,
                 kind,
-                host: get("host"),
-                message: get("msg"),
+                host,
+                message,
                 value: get("def"),
             });
         }
         "/file" => {
             let path = q
                 .get("id")
-                .and_then(|i| i.parse::<u64>().ok())
-                .and_then(|i| files().lock().ok().and_then(|f| f.get(&i).cloned()));
+                .and_then(|i| files().lock().ok().and_then(|f| f.get(i.as_str()).cloned()));
             let Some(path) = path else {
                 return reply(responder, 404, "text/plain", b"gone".to_vec());
             };
@@ -227,7 +284,10 @@ pub fn handle(
                 None => reply(responder, 404, "text/plain", b"unreadable".to_vec()),
             }
         }
-        "/perm" | "/perm/set" => {
+        // A site can ask what it is allowed to do, never change it: a yes is recorded only when
+        // the person clicks OK in Orbit's own question (see `resolve`). When the answer is "allow"
+        // for this site, the engine is told to let the request through for the next few seconds.
+        "/perm" => {
             let Some(host) = origin_host(&req) else {
                 return reply(
                     responder,
@@ -237,10 +297,10 @@ pub fn handle(
                 );
             };
             let key = q.get("p").cloned().unwrap_or_default();
-            if uri.path() == "/perm/set" {
-                crate::sites::set(&host, &key, q.get("v").map(String::as_str).unwrap_or(""));
-            }
             let v = crate::sites::get(&host, &key);
+            if v == "allow" {
+                arm(&key);
+            }
             reply(
                 responder,
                 200,
@@ -375,6 +435,11 @@ pub fn handle(
 
 /// Sends the person's answer back to the page that is waiting on it.
 pub fn resolve(id: u64, ok: bool, text: &str) {
+    if let Some((host, key)) = PERM_ASK.with(|a| a.borrow_mut().remove(&id)) {
+        if ok {
+            crate::sites::set(&host, &key, "allow");
+        }
+    }
     if let Some((host, card)) = ADDR_ASK.with(|a| a.borrow_mut().remove(&id)) {
         if ok {
             let slot = if card { &CARD_GRANT } else { &ADDR_GRANT };

@@ -265,6 +265,8 @@ Adds noise to canvas, audio and font measurements that sites use to recognise yo
 
 ### Site permissions
 
+A site can ask, but only you can say yes: Orbit words the question itself and records your answer; see [SECURITY.md](../SECURITY.md).
+
 Camera, microphone, location, notifications and clipboard reading are asked about by Orbit before the engine is involved. Answers are kept per site and can be changed any time.
 
 Address: `orbit://permissions`
