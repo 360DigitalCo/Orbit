@@ -1,0 +1,41 @@
+name: Servo spike
+
+# Builds the experiment in servo-spike/ so that compile errors against Servo's changing API show
+# up here instead of on someone's computer. Run it by hand from the Actions tab.
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: servo-spike
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Linux build tools
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends clang cmake nasm pkg-config python3 \
+            libfontconfig1-dev libfreetype-dev libx11-dev libxcb1-dev libxkbcommon-dev libwayland-dev \
+            libegl1-mesa-dev libgl1-mesa-dev libssl-dev
+      - name: Windows build tools
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: choco install cmake nasm llvm -y --no-progress --installargs 'ADD_CMAKE_TO_PATH=System'
+      - name: Build
+        run: cargo build --release
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: orbit-servo-spike-${{ matrix.os }}
+          path: |
+            servo-spike/target/release/orbit-servo-spike
+            servo-spike/target/release/orbit-servo-spike.exe
+          if-no-files-found: ignore

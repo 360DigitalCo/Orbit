@@ -1,0 +1,18 @@
+[package]
+name = "orbit-servo-spike"
+version = "0.0.1"
+edition = "2021"
+description = "Experiment: Orbit's window with the Servo engine instead of WebView2. Not part of the shipping browser."
+license = "AGPL-3.0-only"
+publish = false
+
+# Servo changes its embedding API every month. The version is pinned on purpose; move it
+# one release at a time and fix what breaks. See docs/SERVO.md.
+[dependencies]
+servo = "=0.2.0"
+winit = "0.30"
+softbuffer = "0.4"
+url = "2"
+
+[profile.release]
+opt-level = 3
