@@ -75,6 +75,8 @@ jobs:
         shell: bash
         env:
           ORBIT_REPO: ${{ github.repository }}
+          # Public half of the update-signing key (a repository variable). See docs/UPDATE-SIGNING.md.
+          ORBIT_UPDATE_PUBKEY: ${{ vars.ORBIT_UPDATE_PUBKEY }}
         run: |
           if [ -n "${{ matrix.target }}" ]; then
             cargo build --release --target "${{ matrix.target }}"
@@ -134,12 +136,23 @@ jobs:
         with:
           path: dist
       - name: Package
+        env:
+          ORBIT_UPDATE_KEY: ${{ secrets.ORBIT_UPDATE_KEY }}
         run: |
           cd dist
           for d in */; do
             n="${d%/}"
             if [ "$n" = "Orbit-Setup" ]; then cp "$n/Orbit-Setup.exe" ../Orbit-Setup.exe; continue; fi
             chmod +x "$n"/* || true
+            if [ -n "$ORBIT_UPDATE_KEY" ]; then
+              printf '%s\n' "$ORBIT_UPDATE_KEY" > "$RUNNER_TEMP/update-key.pem"
+              for f in "$n"/*; do
+                openssl pkeyutl -sign -rawin -inkey "$RUNNER_TEMP/update-key.pem" -in "$f" -out "$f.sig"
+              done
+              rm -f "$RUNNER_TEMP/update-key.pem"
+            else
+              echo "No ORBIT_UPDATE_KEY secret: the zips are not signed, so Orbit will not self-update from them."
+            fi
             zip -r "../$n.zip" "$n"
           done
       - uses: softprops/action-gh-release@v2
