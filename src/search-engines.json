@@ -1,5 +1,5 @@
 [
-  { "name": "360 Search", "url": "https://360-search.com/search?q=%s", "note": "The default. Made by the team behind Orbit." },
+  { "name": "360 Search", "url": "https://360-search.com/search?q=%s", "note": "The default. Ad-free privacy search - Made by the team behind Orbit." },
   { "name": "360 Acadia", "url": "https://acadia.360-search.com/search?q=%s", "note": "Acadia. Scholarly search by 360." },
   { "name": "DuckDuckGo", "url": "https://duckduckgo.com/?q=%s", "note": "Private search." },
   { "name": "Brave Search", "url": "https://search.brave.com/search?q=%s", "note": "Independent index." },
