@@ -1439,6 +1439,7 @@
     setTimeout(function () { cInput.focus(); }, 0);
   }
 
+  var ENGINE = '360';
   window.orbit = {
     mev: function (raw) {
       var m; try { m = JSON.parse(raw); } catch (e) { return; }
@@ -1464,7 +1465,7 @@
       send({ cmd: 'fs_list', text: '' });
     },
     fsList: function (r) { if (pk.open) renderPicker(r); },
-    set: function (s) { state = s; applyLook(s); if (drag && drag.moved) { pendingRender = true; return; } render(); },
+    set: function (s) { state = s; ENGINE = s.engine || '360'; addr.placeholder = 'Search ' + ENGINE + ' or type an address'; applyLook(s); if (drag && drag.moved) { pendingRender = true; return; } render(); },
     palette: function () { openPalette(); },
     blur: function () { closeMenusOnly(); },
     focusAddr: function () { addr.focus(); addr.select(); },
@@ -1644,7 +1645,7 @@
     if (conv) sugAdd(out, '=', conv, 'Conversion', function () { addr.value = conv.split(' = ')[1] || conv; addr.focus(); addr.select(); }, 'sgx');
     else if (calc !== null) { var txt = fmtNum(calc); sugAdd(out, '=', txt, q + '  ·  Calculator', function () { addr.value = txt; addr.focus(); addr.select(); }, 'sgx'); }
     if (looksLikeUrl(q)) sugAdd(out, '→', q, 'Go to this address', function () { send({ cmd: 'go', text: q }); });
-    sugAdd(out, '⌕', q, 'Search 360', function () { send({ cmd: 'go', text: q }); });
+    sugAdd(out, '⌕', q, 'Search ' + ENGINE, function () { send({ cmd: 'go', text: q }); });
     if (q.length >= 3 && !looksLikeUrl(q)) {
       var n = 0;
       COMMANDS.forEach(function (c) { if (n < 2 && c[0].toLowerCase().indexOf(lq) >= 0) { n++; sugAdd(out, '⚙', c[0], 'Action' + (c[1] ? '  ·  ' + c[1] : ''), function () { send(c[2]); }); } });

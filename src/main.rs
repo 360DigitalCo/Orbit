@@ -525,6 +525,20 @@ fn search_engines() -> &'static str {
     })
 }
 
+/// The name to show for the search engine in use: its name in search-engines.json, or else
+/// the site's own name (for an address set by hand in settings.json).
+fn engine_name(search_url: &str) -> String {
+    if let Ok(list) = serde_json::from_str::<Vec<serde_json::Value>>(search_engines()) {
+        if let Some(n) = list.iter().find(|e| e["url"] == search_url).and_then(|e| e["name"].as_str()) {
+            return n.to_string();
+        }
+    }
+    Url::parse(&search_url.replace("%s", "x"))
+        .ok()
+        .and_then(|u| u.host_str().map(|h| h.trim_start_matches("www.").to_string()))
+        .unwrap_or_else(|| "the web".into())
+}
+
 fn page_js() -> String {
     PAGE_JS
         .replace("/*__KEYS__*/", KEYS_JS)
@@ -1963,6 +1977,7 @@ impl App {
             "theme": self.theme_id(),
             "private": self.private,
             "split": self.split,
+            "engine": engine_name(&self.settings.search_url),
             "bmbar": BMBAR.load(Ordering::Relaxed),
             "bookmarks": self.store.data.bookmarks.iter().take(80).collect::<Vec<_>>(),
             "app": APPMODE.load(Ordering::Relaxed),
@@ -2400,6 +2415,7 @@ impl App {
             "private": self.private,
             "bookmarks": d.bookmarks,
             "bookmark_groups": self.bookmark_group_names(),
+            "engine": engine_name(&self.settings.search_url),
             "downloads": d.downloads,
             "kv": d.kv,
             "startup": d.prefs.get("startup").cloned().unwrap_or_else(|| "restore".into()),

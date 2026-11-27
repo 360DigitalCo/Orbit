@@ -470,6 +470,7 @@ $('music').addEventListener('click', function (e) { e.preventDefault(); send({ c
 })();
 window.render = function (d) {
   if (window.ntLoad) window.ntLoad(d.kv && d.kv.ntcfg);
+  $('q').placeholder = 'Search ' + (d.engine || '360') + ' or type an address';
   var raw = d.kv && d.kv.todos, list = [];
   try { list = JSON.parse(raw || '[]'); } catch (e) {}
   todos = Array.isArray(list) ? list.filter(function (t) { return t && typeof t.t === 'string'; }) : [];
