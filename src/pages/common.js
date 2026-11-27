@@ -8,7 +8,7 @@ function el(tag, cls, text) {
   if (text !== undefined) n.textContent = text;
   return n;
 }
-var ENGINES = /*__ENGINES__*/[];
+var ENGINES = [].concat(/*__ENGINES__*/);
 // A search engine's favicon, or a coloured letter when the site has none.
 function engineIcon(e) {
   var box = el('span', 'eicon');
