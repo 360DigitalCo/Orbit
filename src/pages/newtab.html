@@ -91,7 +91,7 @@ body { height: 100%; overflow: hidden; overflow: clip; }
 .search button { width: 32px; height: 32px; top: 5px; right: 5px; }
 .search button { width: 34px; height: 34px; top: 4px; right: 4px; }
 .search button svg { width: 18px !important; height: 18px !important; flex: none; }
-.grid { flex: 1; min-height: 0; grid-template-columns: 1.15fr 0.95fr 0.95fr; gap: 12px; }
+.grid { flex: 1; min-height: 0; grid-template-columns: var(--gc, 1.15fr 0.95fr 0.95fr); gap: 12px; }
 .col { gap: 12px; min-height: 0; height: 100%; }
 .card { padding: 12px 14px; border-radius: 16px; }
 .card h3 { margin-bottom: 8px; font-size: 11px; }
@@ -126,6 +126,36 @@ body { height: 100%; overflow: hidden; overflow: clip; }
   .grid { grid-template-columns: 1fr; }
   .col { height: auto; }
 }
+
+/* Customize */
+#bgimg { position: fixed; inset: 0; z-index: 0; pointer-events: none; background-size: cover; background-position: center; display: none; }
+body.hasbg::before { display: none; }
+body.hasbg .brand b, body.hasbg .brand { text-shadow: 0 1px 8px rgba(0,0,0,.35); }
+#cust { position: fixed; right: 16px; bottom: 14px; z-index: 5; display: flex; align-items: center; gap: 7px; height: 36px; padding: 0 14px 0 11px; border: 1px solid var(--tab-line); border-radius: 18px; background: var(--paper); color: var(--ink); font-weight: 600; font-size: 13px; box-shadow: var(--shadow); cursor: pointer; }
+#cust:hover { border-color: var(--accent); background: var(--accent-soft); }
+#cust svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#panel { position: fixed; top: 0; right: 0; bottom: 0; width: 340px; max-width: 92vw; z-index: 20; background: var(--paper); color: var(--ink); border-left: 1px solid var(--tab-line); box-shadow: -8px 0 30px rgba(0,0,0,.2); transform: translateX(105%); transition: transform .2s; display: flex; flex-direction: column; }
+#panel.open { transform: none; }
+#panel header { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; border-bottom: 1px solid var(--tab-line); font-weight: 700; font-size: 15px; }
+#panel .body { flex: 1; overflow-y: auto; padding: 6px 16px 18px; }
+#panel h4 { margin: 18px 0 8px; font-size: 11px; letter-spacing: .07em; text-transform: uppercase; color: var(--ink-soft); }
+.sw { display: flex; flex-wrap: wrap; gap: 8px; }
+.sw button { width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--tab-line); cursor: pointer; padding: 0; }
+.sw button.on { border-color: var(--ink); box-shadow: 0 0 0 2px var(--paper) inset; }
+.sw.bgs button { width: 58px; height: 38px; border-radius: 9px; }
+.seg { display: flex; border: 1px solid var(--tab-line); border-radius: 10px; overflow: hidden; }
+.seg button { flex: 1; padding: 8px 0; border: 0; background: var(--paper); color: var(--ink); font-weight: 600; cursor: pointer; }
+.seg button.on { background: var(--accent); color: #fff; }
+.pbtn { margin-top: 8px; padding: 8px 12px; border: 1px solid var(--tab-line); border-radius: 10px; background: var(--paper); color: var(--ink); font-weight: 600; cursor: pointer; }
+.pbtn:hover { border-color: var(--accent); background: var(--accent-soft); }
+.wrow { display: flex; align-items: center; gap: 6px; padding: 7px 8px; border: 1px solid var(--tab-line); border-radius: 10px; margin-bottom: 6px; }
+.wrow label { flex: 1; display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.wrow input { accent-color: var(--accent); }
+.wrow button { width: 26px; height: 26px; border: 0; border-radius: 7px; background: var(--field); color: var(--ink); cursor: pointer; font-size: 13px; }
+.wrow button:hover:not(:disabled) { background: var(--accent-soft); color: var(--accent); }
+.wrow button:disabled { opacity: .3; cursor: default; }
+.wrow .col-n { font-size: 11px; color: var(--ink-faint); width: 34px; text-align: center; }
+#panel .note { font-size: 12px; color: var(--ink-faint); margin-top: 6px; }
 </style>
 </head>
 <body>
@@ -143,6 +173,26 @@ body { height: 100%; overflow: hidden; overflow: clip; }
   <symbol id="i-apps" viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></symbol>
 </svg>
 
+<div id="bgimg"></div>
+<button id="cust" type="button" title="Customize this page"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg>Customize</button>
+<aside id="panel" aria-label="Customize this page">
+  <header><span>Customize New Tab</span><button class="x" id="pclose" type="button" title="Close">✕</button></header>
+  <div class="body">
+    <h4>Background</h4>
+    <div class="sw bgs" id="bgs"></div>
+    <input type="file" id="bgfile" accept="image/*" hidden>
+    <button class="pbtn" id="bgup" type="button">Upload an image…</button>
+    <p class="note" id="bgnote">Images stay on this computer.</p>
+    <h4>Color scheme</h4>
+    <div class="seg" id="scheme"><button data-s="auto">Auto</button><button data-s="light">Light</button><button data-s="dark">Dark</button></div>
+    <h4>Accent color</h4>
+    <div class="sw" id="accents"></div>
+    <h4>Widgets</h4>
+    <div id="wlist"></div>
+    <p class="note">Use the arrows to move a widget up or down, or to another column.</p>
+    <button class="pbtn" id="reset" type="button">Reset to default</button>
+  </div>
+</aside>
 <div class="page">
   <div class="hero">
     <div class="brand">
@@ -156,23 +206,23 @@ body { height: 100%; overflow: hidden; overflow: clip; }
   </div>
 
   <div class="grid">
-    <div class="col">
-      <div class="card clock">
+    <div class="col" id="c0">
+      <div class="card clock" data-w="clock">
         <div class="time" id="time">00:00</div>
         <div class="date" id="date"></div>
         <div class="greet" id="greet"></div>
       </div>
-      <div class="card"><h3>360 apps</h3><div class="tiles" id="apps"></div></div>
+      <div class="card" data-w="apps"><h3>360 apps</h3><div class="tiles" id="apps"></div></div>
     </div>
-    <div class="col">
-      <div class="card calc">
+    <div class="col" id="c1">
+      <div class="card calc" data-w="calc">
         <h3>Calculator</h3>
         <div class="display"><div class="expr" id="expr"></div><div class="val" id="val">0</div></div>
         <div class="keys" id="keys"></div>
       </div>
     </div>
-    <div class="col">
-      <div class="card todo-card">
+    <div class="col" id="c2">
+      <div class="card todo-card" data-w="todo">
         <h3>To-do</h3>
         <form class="add" id="addform" autocomplete="off">
           <input id="todo" maxlength="80" placeholder="Add a task">
@@ -180,7 +230,7 @@ body { height: 100%; overflow: hidden; overflow: clip; }
         </form>
         <div class="todos" id="todos"></div>
       </div>
-      <a class="card music" href="#" id="music">
+      <a class="card music" href="#" id="music" data-w="music">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg>
         <div><b>Music</b><span>Radio stations and free tracks</span></div>
         <i>Play</i>
@@ -280,7 +330,143 @@ $('addform').addEventListener('submit', function (e) {
 });
 
 $('music').addEventListener('click', function (e) { e.preventDefault(); send({ cmd: 'go', text: 'orbit://music' }); });
+
+// customize: background, color scheme, accent, widget layout. Saved by the browser (ntcfg);
+// an uploaded image stays in this page's own storage.
+(function () {
+  var W = { clock: 'Clock', apps: '360 apps', calc: 'Calculator', todo: 'To-do', music: 'Music' };
+  var DEF = { bg: 'default', scheme: 'auto', accent: '', w: [
+    { id: 'clock', on: 1, c: 0 }, { id: 'apps', on: 1, c: 0 }, { id: 'calc', on: 1, c: 1 },
+    { id: 'todo', on: 1, c: 2 }, { id: 'music', on: 1, c: 2 }] };
+  var BGS = [
+    ['default', 'Default', ''], ['#e9eef7', 'Mist', '#e9eef7'], ['#10151f', 'Night', '#10151f'], ['#1d3b2f', 'Forest', '#1d3b2f'],
+    ['g:#6a82fb,#fc5c7d', 'Dusk', 'linear-gradient(135deg,#6a82fb,#fc5c7d)'], ['g:#11998e,#38ef7d', 'Meadow', 'linear-gradient(135deg,#11998e,#38ef7d)'],
+    ['g:#f7971e,#ffd200', 'Sunrise', 'linear-gradient(135deg,#f7971e,#ffd200)'], ['g:#232526,#414345', 'Slate', 'linear-gradient(135deg,#232526,#414345)'],
+    ['g:#1a2980,#26d0ce', 'Ocean', 'linear-gradient(135deg,#1a2980,#26d0ce)']];
+  var ACC = ['', '#1a62e6', '#7c4dff', '#d6336c', '#e8590c', '#2f9e44', '#0c8599', '#495057'];
+  var cfg = clone(DEF), img = '';
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  function lsGet() { try { return localStorage.getItem('orbit.nt.bg') || ''; } catch (e) { return ''; } }
+  function lsSet(v) { try { if (v) localStorage.setItem('orbit.nt.bg', v); else localStorage.removeItem('orbit.nt.bg'); return true; } catch (e) { return false; } }
+  function sane(c) {
+    var o = clone(DEF);
+    if (!c || typeof c !== 'object') return o;
+    if (typeof c.bg === 'string' && /^(default|image|#[0-9a-f]{6}|g:#[0-9a-f]{6},#[0-9a-f]{6})$/i.test(c.bg)) o.bg = c.bg;
+    if (c.scheme === 'light' || c.scheme === 'dark') o.scheme = c.scheme;
+    if (typeof c.accent === 'string' && /^#[0-9a-f]{6}$/i.test(c.accent)) o.accent = c.accent;
+    if (Array.isArray(c.w)) {
+      var seen = {}, out = [];
+      c.w.forEach(function (x) { if (x && W[x.id] && !seen[x.id]) { seen[x.id] = 1; out.push({ id: x.id, on: x.on ? 1 : 0, c: Math.max(0, Math.min(2, x.c | 0)) }); } });
+      Object.keys(W).forEach(function (k) { if (!seen[k]) out.push(clone(DEF.w.filter(function (d) { return d.id === k; })[0])); });
+      o.w = out;
+    }
+    return o;
+  }
+  function save() { send({ cmd: 'kv_set', text: 'ntcfg', value: JSON.stringify(cfg) }); }
+  function hexAlpha(h, a) { var n = parseInt(h.slice(1), 16); return 'rgba(' + (n >> 16) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')'; }
+  function apply() {
+    var r = document.documentElement, b = document.body, bi = $('bgimg');
+    if (cfg.scheme === 'auto') r.removeAttribute('data-scheme'); else r.setAttribute('data-scheme', cfg.scheme);
+    if (cfg.accent) { r.style.setProperty('--accent', cfg.accent); r.style.setProperty('--accent-soft', hexAlpha(cfg.accent, 0.16)); }
+    else { r.style.removeProperty('--accent'); r.style.removeProperty('--accent-soft'); }
+    var v = '';
+    if (cfg.bg === 'image' && img) v = 'url("' + img + '")';
+    else if (cfg.bg.indexOf('g:') === 0) { var p = cfg.bg.slice(2).split(','); v = 'linear-gradient(135deg,' + p[0] + ',' + p[1] + ')'; }
+    else if (cfg.bg.charAt(0) === '#') v = cfg.bg;
+    bi.style.display = v ? 'block' : 'none';
+    bi.style.background = v; bi.style.backgroundSize = 'cover'; bi.style.backgroundPosition = 'center';
+    b.classList.toggle('hasbg', !!v);
+    place();
+  }
+  function place() {
+    var cols = [$('c0'), $('c1'), $('c2')], used = [0, 0, 0];
+    cfg.w.forEach(function (w) {
+      var n = document.querySelector('[data-w="' + w.id + '"]');
+      if (!n) return;
+      if (!w.on) { n.style.display = 'none'; return; }
+      n.style.display = ''; cols[w.c].appendChild(n); used[w.c]++;
+    });
+    var tpl = [];
+    cols.forEach(function (c, i) { c.style.display = used[i] ? '' : 'none'; if (used[i]) tpl.push(i === 0 ? '1.15fr' : '0.95fr'); });
+    $('c0').parentNode.style.setProperty('--gc', tpl.length ? tpl.join(' ') : '1fr');
+  }
+  function drawPanel() {
+    var bgs = $('bgs'); bgs.textContent = '';
+    BGS.forEach(function (b) {
+      var x = el('button', cfg.bg === b[0] ? 'on' : ''); x.title = b[1]; x.type = 'button';
+      x.style.background = b[2] || 'var(--field)';
+      if (!b[2]) x.textContent = 'Aa';
+      x.addEventListener('click', function () { cfg.bg = b[0]; save(); apply(); drawPanel(); });
+      bgs.appendChild(x);
+    });
+    if (img) {
+      var xi = el('button', cfg.bg === 'image' ? 'on' : ''); xi.type = 'button'; xi.title = 'Your image';
+      xi.style.background = 'center/cover url("' + img + '")';
+      xi.addEventListener('click', function () { cfg.bg = 'image'; save(); apply(); drawPanel(); });
+      bgs.appendChild(xi);
+    }
+    Array.prototype.forEach.call($('scheme').children, function (b) { b.classList.toggle('on', b.getAttribute('data-s') === cfg.scheme); });
+    var ac = $('accents'); ac.textContent = '';
+    ACC.forEach(function (a) {
+      var x = el('button', cfg.accent === a ? 'on' : ''); x.type = 'button'; x.title = a || 'Default';
+      x.style.background = a || 'conic-gradient(#1a62e6,#7c4dff,#d6336c,#e8590c,#2f9e44,#1a62e6)';
+      x.addEventListener('click', function () { cfg.accent = a; save(); apply(); drawPanel(); });
+      ac.appendChild(x);
+    });
+    var wl = $('wlist'); wl.textContent = '';
+    cfg.w.forEach(function (w, i) {
+      var row = el('div', 'wrow'), lab = document.createElement('label'), cb = document.createElement('input');
+      cb.type = 'checkbox'; cb.checked = !!w.on;
+      cb.addEventListener('change', function () { w.on = cb.checked ? 1 : 0; save(); apply(); });
+      lab.appendChild(cb); lab.appendChild(document.createTextNode(W[w.id])); row.appendChild(lab);
+      function btn(t, tip, dis, fn) { var b = el('button', '', t); b.type = 'button'; b.title = tip; b.disabled = dis; b.addEventListener('click', fn); row.appendChild(b); }
+      btn('▲', 'Move up', !prev(i), function () { swap(i, prev(i)); });
+      btn('▼', 'Move down', !next(i), function () { swap(i, next(i)); });
+      btn('◀', 'Move to the previous column', w.c === 0, function () { w.c--; save(); apply(); drawPanel(); });
+      row.appendChild(el('span', 'col-n', 'Col ' + (w.c + 1)));
+      btn('▶', 'Move to the next column', w.c === 2, function () { w.c++; save(); apply(); drawPanel(); });
+      wl.appendChild(row);
+    });
+  }
+  // neighbours in the same column
+  function prev(i) { for (var j = i - 1; j >= 0; j--) if (cfg.w[j].c === cfg.w[i].c) return j + 1; return 0; }
+  function next(i) { for (var j = i + 1; j < cfg.w.length; j++) if (cfg.w[j].c === cfg.w[i].c) return j + 1; return 0; }
+  function swap(i, k) { k = k - 1; var t = cfg.w[i]; cfg.w[i] = cfg.w[k]; cfg.w[k] = t; save(); apply(); drawPanel(); }
+  function open(o) { $('panel').classList.toggle('open', o); if (o) drawPanel(); }
+  $('cust').addEventListener('click', function () { open(!$('panel').classList.contains('open')); });
+  $('pclose').addEventListener('click', function () { open(false); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') open(false); });
+  Array.prototype.forEach.call($('scheme').children, function (b) {
+    b.addEventListener('click', function () { cfg.scheme = b.getAttribute('data-s'); save(); apply(); drawPanel(); });
+  });
+  $('reset').addEventListener('click', function () { cfg = clone(DEF); save(); apply(); drawPanel(); });
+  $('bgup').addEventListener('click', function () { $('bgfile').click(); });
+  $('bgfile').addEventListener('change', function () {
+    var f = this.files && this.files[0]; this.value = '';
+    if (!f || f.type.indexOf('image/') !== 0) return;
+    var u = URL.createObjectURL(f), im = new Image();
+    im.onload = function () {
+      var k = Math.min(1, 1920 / Math.max(im.width, im.height)), c = document.createElement('canvas');
+      c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(u);
+      var d = c.toDataURL('image/jpeg', 0.82);
+      if (!lsSet(d)) { $('bgnote').textContent = 'That image is too large to save. Try a smaller one.'; return; }
+      img = d; cfg.bg = 'image'; $('bgnote').textContent = 'Images stay on this computer.'; save(); apply(); drawPanel();
+    };
+    im.onerror = function () { URL.revokeObjectURL(u); $('bgnote').textContent = 'That file could not be read as an image.'; };
+    im.src = u;
+  });
+  window.ntLoad = function (raw) {
+    var c = null; try { c = JSON.parse(raw || 'null'); } catch (e) {}
+    cfg = sane(c); img = lsGet();
+    if (cfg.bg === 'image' && !img) cfg.bg = 'default';
+    apply();
+  };
+  apply();
+})();
 window.render = function (d) {
+  if (window.ntLoad) window.ntLoad(d.kv && d.kv.ntcfg);
   var raw = d.kv && d.kv.todos, list = [];
   try { list = JSON.parse(raw || '[]'); } catch (e) {}
   todos = Array.isArray(list) ? list.filter(function (t) { return t && typeof t.t === 'string'; }) : [];

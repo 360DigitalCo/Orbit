@@ -660,7 +660,7 @@ impl Store {
     // small values, theme, switches
 
     pub fn kv_set(&mut self, key: &str, value: &str) {
-        if !matches!(key, "todos" | "notes" | "reading") || value.len() > MAX_KV_BYTES {
+        if !matches!(key, "todos" | "notes" | "reading" | "ntcfg") || value.len() > MAX_KV_BYTES {
             return;
         }
         if self.path.is_none() {

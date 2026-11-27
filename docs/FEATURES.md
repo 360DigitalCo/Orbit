@@ -28,6 +28,8 @@ What each part of Orbit does and how to use it. Orbit draws pages with the web e
 
 Opens `orbit://newtab`: search box, shortcuts, a clock, a calculator and a to-do list. Searches go through the search engine you picked.
 
+**Customize** (button at the bottom right): pick a background (solid colour, gradient or your own image, which stays on this computer), a colour scheme for this page (Auto, Light, Dark), an accent colour, and which widgets show and where they sit (move up/down or between three columns). Reset restores the defaults.
+
 Shortcut: `Ctrl+T`
 
 ### Open links in the background
