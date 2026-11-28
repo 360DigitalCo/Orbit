@@ -10,9 +10,8 @@
 use std::{cell::Cell, num::NonZeroU32, rc::Rc, sync::Arc};
 
 use servo::{
-    webrender_api::units::{DeviceIntRect, DeviceIntSize},
-    EventLoopWaker, RenderingContext, ServoBuilder, SoftwareRenderingContext, WebView,
-    WebViewBuilder, WebViewDelegate,
+    DeviceIntRect, DeviceIntSize, EventLoopWaker, RenderingContext, ServoBuilder,
+    SoftwareRenderingContext, WebView, WebViewBuilder, WebViewDelegate,
 };
 use url::Url;
 use winit::{
