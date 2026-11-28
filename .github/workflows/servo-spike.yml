@@ -2,22 +2,53 @@ name: Servo spike
 
 # Builds the experiment in servo-spike/ so that compile errors against Servo's changing API show
 # up here instead of on someone's computer. Run it by hand from the Actions tab.
+#
+# Servo is a very large program and its first build is slow (30 to 90 minutes). To keep that
+# bearable:
+#   - the default is "check", which finds compile errors without producing a program and
+#     is much faster than "build";
+#   - Linux is the default (it is much quicker than Windows runners); tick "windows" only when
+#     you need the Windows program;
+#   - Rust's build cache is kept between runs, so the second run reuses Servo's compiled parts.
 on:
   workflow_dispatch:
+    inputs:
+      mode:
+        description: "check (fast, no program) or build (release program)"
+        type: choice
+        options: [check, build]
+        default: check
+      windows:
+        description: "Also run on Windows"
+        type: boolean
+        default: false
+
+concurrency:
+  group: servo-spike
+  cancel-in-progress: true
+
+env:
+  CARGO_INCREMENTAL: "0"
+  CARGO_TERM_COLOR: never
 
 jobs:
-  build:
+  spike:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, windows-2022]
+        os: ${{ fromJSON(inputs.windows && '["ubuntu-24.04","windows-2022"]' || '["ubuntu-24.04"]') }}
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 150
     defaults:
       run:
         working-directory: servo-spike
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: servo-spike
+          key: servo-${{ inputs.mode }}
       - name: Linux build tools
         if: runner.os == 'Linux'
         run: |
@@ -29,10 +60,14 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: choco install cmake nasm llvm -y --no-progress --installargs 'ADD_CMAKE_TO_PATH=System'
+      - name: Check
+        if: inputs.mode == 'check'
+        run: cargo check --release
       - name: Build
+        if: inputs.mode == 'build'
         run: cargo build --release
       - uses: actions/upload-artifact@v4
-        if: success()
+        if: success() && inputs.mode == 'build'
         with:
           name: orbit-servo-spike-${{ matrix.os }}
           path: |
