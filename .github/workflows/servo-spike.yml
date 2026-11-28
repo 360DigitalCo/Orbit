@@ -39,6 +39,11 @@ jobs:
         os: ${{ fromJSON(inputs.windows && '["ubuntu-24.04","windows-2022"]' || '["ubuntu-24.04"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 150
+    env:
+      # Orbit's root .cargo/config.toml links the C runtime statically (+crt-static). Servo's
+      # SpiderMonkey and ANGLE need the dynamic runtime; mixing them fails with LNK2038.
+      # RUSTFLAGS overrides the config file, so the spike links like Servo expects.
+      RUSTFLAGS: "-C target-feature=-crt-static"
     defaults:
       run:
         working-directory: servo-spike
