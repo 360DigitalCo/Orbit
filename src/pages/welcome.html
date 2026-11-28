@@ -163,7 +163,7 @@ function paint() {
     head(box, 'Choose a search engine', 'Used in the address bar and on the new tab page.');
     var g3 = el('div', 'card list');
     ENGINES.forEach(function (e) {
-      var r = el('div', 'row'); var rt = el('div', 'rt'); rt.appendChild(el('b', '', e.name)); rt.appendChild(el('span', '', e.note)); r.appendChild(engineIcon(e)); r.appendChild(rt);
+      var r = el('div', 'row'); var rt = el('div', 'rt'); rt.appendChild(el('b', '', e.name)); rt.appendChild(el('span', '', e.shortcut + '  \u00b7  ' + e.note)); r.appendChild(engineIcon(e)); r.appendChild(rt);
       r.appendChild(el('span', 'pill', s.search_url === e.url ? 'Selected' : ''));
       if (s.search_url === e.url) r.style.background = 'var(--accent-soft)'; else r.querySelector('.pill').style.display = 'none';
       r.addEventListener('click', function () { pref('search_url', e.url); }); g3.appendChild(r);

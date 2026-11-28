@@ -106,7 +106,7 @@
   #sug .sg { display: flex; align-items: center; gap: 12px; min-height: 38px; padding: 6px 12px; border-radius: 10px; cursor: pointer; }
   #sug .sg:hover, #sug .sg.on { background: var(--hover); }
   #sug .sg.on { background: var(--accent-soft); }
-  #sug .sgi { width: 18px; flex: none; text-align: center; color: var(--ink-faint); font-size: 14px; }
+  #sug .sgi { width: 18px; flex: none; text-align: center; color: var(--ink-faint); font-size: 18px; line-height: 1; }
   #sug .sgm { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); }
   #sug .sgs { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-faint); font-size: 12.5px; }
   #sug .sgx { font-size: 17px; font-weight: 600; }
@@ -1644,6 +1644,16 @@
     var conv = convert(q), calc = conv ? null : mathEval(q);
     if (conv) sugAdd(out, '=', conv, 'Conversion', function () { addr.value = conv.split(' = ')[1] || conv; addr.focus(); addr.select(); }, 'sgx');
     else if (calc !== null) { var txt = fmtNum(calc); sugAdd(out, '=', txt, q + '  ·  Calculator', function () { addr.value = txt; addr.focus(); addr.select(); }, 'sgx'); }
+    if (q.charAt(0) === '@') {
+      // @shortcut picks a search engine: "@ddg cats" searches DuckDuckGo for cats
+      var sp = q.search(/\s/), tag = (sp < 0 ? q : q.slice(0, sp)).toLowerCase(), rest = sp < 0 ? '' : q.slice(sp).trim();
+      (state.engines || []).forEach(function (e) {
+        if (rest ? e.shortcut === tag : e.shortcut.indexOf(tag) === 0) {
+          sugAdd(out, '\u2315', rest || e.shortcut, rest ? 'Search ' + e.name : e.name + '  \u00b7  type ' + e.shortcut + ' then your search',
+            function () { if (rest) send({ cmd: 'go', text: q }); else { addr.value = e.shortcut + ' '; addr.focus(); } });
+        }
+      });
+    }
     if (looksLikeUrl(q)) sugAdd(out, '→', q, 'Go to this address', function () { send({ cmd: 'go', text: q }); });
     sugAdd(out, '⌕', q, 'Search ' + ENGINE, function () { send({ cmd: 'go', text: q }); });
     if (q.length >= 3 && !looksLikeUrl(q)) {

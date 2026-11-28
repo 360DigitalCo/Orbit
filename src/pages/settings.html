@@ -171,7 +171,7 @@ window.render = function (d) {
   ENGINES.forEach(function (e) {
     var on = e.url === s.search_url; if (on) known = true;
     var r = el('button', 'eng' + (on ? ' on' : '')); r.type = 'button'; r.setAttribute('role', 'radio'); r.setAttribute('aria-checked', on ? 'true' : 'false');
-    var t = el('span', 'et'); t.appendChild(el('b', '', e.name)); if (e.note) t.appendChild(el('span', '', e.note));
+    var t = el('span', 'et'); t.appendChild(el('b', '', e.name)); t.appendChild(el('span', '', e.shortcut + (e.note ? '  \u00b7  ' + e.note : '')));
     r.appendChild(engineIcon(e)); r.appendChild(t); r.appendChild(el('span', 'tick', on ? '\u2713' : ''));
     r.addEventListener('click', function () { pref('search_url', e.url); });
     list.appendChild(r);
@@ -180,7 +180,7 @@ window.render = function (d) {
   url.placeholder = 'Or your own address, like https://example.com/search?q=%s';
   var save = function () { var v = url.value.trim(); if (!v) return; if (/^https?:\/\/.+%s/.test(v)) pref('search_url', v); else { url.value = known ? '' : s.search_url; } };
   url.addEventListener('change', save);
-  var se = row('Search engine used in the address bar and on the new tab page', 'Add yours to search-engines.json to have it listed here. Use %s where the search words go.', list);
+  var se = row('Search engine used in the address bar and on the new tab page', 'Type the shortcut (like @360 cats) in the address bar to use an engine once. Add yours to search-engines.json with its own shortcut; see docs/SEARCH-ENGINES.md.', list);
   se.querySelector('.rt').appendChild(url);
   put('s-search', [se]);
 

@@ -501,20 +501,76 @@ fn flag(b: bool) -> &'static str {
 /// The search engines Orbit offers: `search-engines.json` in the source tree, then any extra
 /// ones in the same format in the user's own `search-engines.json`. Anything that does not
 /// look like a web search address is skipped.
+/// JSON written by hand often has a comma after the last item. Remove those (outside of
+/// strings) so one stray comma cannot empty the whole engine list.
+fn lenient_json(text: &str) -> String {
+    let chars: Vec<char> = text.trim_start_matches('\u{feff}').chars().collect();
+    let mut out = String::with_capacity(text.len());
+    let (mut in_str, mut esc) = (false, false);
+    for (i, &c) in chars.iter().enumerate() {
+        if in_str {
+            out.push(c);
+            if esc {
+                esc = false;
+            } else if c == '\\' {
+                esc = true;
+            } else if c == '"' {
+                in_str = false;
+            }
+            continue;
+        }
+        if c == '"' {
+            in_str = true;
+        } else if c == ',' {
+            let next = chars[i + 1..].iter().find(|x| !x.is_whitespace());
+            if matches!(next, Some(']') | Some('}')) {
+                continue;
+            }
+        }
+        out.push(c);
+    }
+    out
+}
+
+/// `@name` as typed in the address bar: lower-case letters, digits, `-` and `_`, 2 to 20 long.
+fn valid_shortcut(s: &str) -> bool {
+    let Some(rest) = s.strip_prefix('@') else { return false };
+    (2..=20).contains(&rest.len())
+        && rest.starts_with(|c: char| c.is_ascii_lowercase() || c.is_ascii_digit())
+        && rest.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-' || c == '_')
+}
+
 fn search_engines() -> &'static str {
     static LIST: OnceLock<String> = OnceLock::new();
     LIST.get_or_init(|| {
         let mut out: Vec<serde_json::Value> = Vec::new();
         let mut take = |text: &str| {
-            let Ok(list) = serde_json::from_str::<Vec<serde_json::Value>>(text) else { return };
+            let list = match serde_json::from_str::<Vec<serde_json::Value>>(&lenient_json(text)) {
+                Ok(l) => l,
+                Err(e) => {
+                    eprintln!("orbit: search-engines.json is not valid JSON ({e}); skipped");
+                    return;
+                }
+            };
             for e in list {
                 let (Some(name), Some(url)) = (e["name"].as_str(), e["url"].as_str()) else { continue };
+                // The shortcut (like @360) is required: it is how the engine is picked from the
+                // address bar, and it must be unique.
+                let shortcut = e["shortcut"].as_str().unwrap_or("").trim().to_ascii_lowercase();
+                if !valid_shortcut(&shortcut) {
+                    eprintln!("orbit: search engine {name:?} needs a \"shortcut\" like \"@name\"; skipped");
+                    continue;
+                }
+                if out.iter().any(|o| o["shortcut"] == shortcut.as_str()) {
+                    eprintln!("orbit: search engine {name:?}: shortcut {shortcut} is already used; skipped");
+                    continue;
+                }
                 if !valid_search_url(url) || name.trim().is_empty() || out.iter().any(|o| o["url"] == url) {
                     continue;
                 }
                 let host = Url::parse(&url.replace("%s", "x")).ok().and_then(|u| u.host_str().map(str::to_string)).unwrap_or_default();
                 let icon = e["icon"].as_str().filter(|i| i.starts_with("https://")).map(str::to_string).unwrap_or_else(|| format!("https://{host}/favicon.ico"));
-                out.push(serde_json::json!({ "name": name.trim(), "url": url, "note": e["note"].as_str().unwrap_or(""), "icon": icon }));
+                out.push(serde_json::json!({ "name": name.trim(), "shortcut": shortcut, "url": url, "note": e["note"].as_str().unwrap_or(""), "icon": icon }));
             }
         };
         take(include_str!("search-engines.json"));
@@ -523,6 +579,26 @@ fn search_engines() -> &'static str {
         }
         serde_json::to_string(&out).unwrap_or_else(|_| "[]".into())
     })
+}
+
+/// `@ddg cats` to the DuckDuckGo search for "cats"; `@ddg` alone to that engine's own site.
+fn expand_shortcut(t: &str) -> Option<String> {
+    if !t.starts_with('@') {
+        return None;
+    }
+    let (sc, rest) = match t.split_once(char::is_whitespace) {
+        Some((a, b)) => (a, b.trim()),
+        None => (t, ""),
+    };
+    let sc = sc.to_ascii_lowercase();
+    let list = serde_json::from_str::<Vec<serde_json::Value>>(search_engines()).ok()?;
+    let url = list.iter().find(|e| e["shortcut"] == sc.as_str())?["url"].as_str()?;
+    if rest.is_empty() {
+        let u = Url::parse(&url.replace("%s", "x")).ok()?;
+        return Some(format!("{}://{}/", u.scheme(), u.host_str()?));
+    }
+    let q: String = url::form_urlencoded::byte_serialize(rest.as_bytes()).collect();
+    Some(url.replace("%s", &q))
 }
 
 /// The name to show for the search engine in use: its name in search-engines.json, or else
@@ -1139,6 +1215,9 @@ fn resolve_input(text: &str, s: &Settings) -> String {
                 return format!("view-source:{inner}");
             }
         }
+    }
+    if let Some(u) = expand_shortcut(t) {
+        return u;
     }
     if let Ok(u) = Url::parse(t) {
         if matches!(u.scheme(), "http" | "https" | "file" | "about") {
@@ -1978,6 +2057,7 @@ impl App {
             "private": self.private,
             "split": self.split,
             "engine": engine_name(&self.settings.search_url),
+            "engines": serde_json::from_str::<serde_json::Value>(search_engines()).unwrap_or_default(),
             "bmbar": BMBAR.load(Ordering::Relaxed),
             "bookmarks": self.store.data.bookmarks.iter().take(80).collect::<Vec<_>>(),
             "app": APPMODE.load(Ordering::Relaxed),
@@ -4818,10 +4898,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 mod engine_list_tests {
     #[test]
     fn bundled_engines_are_plain_web_searches() {
-        let list: Vec<serde_json::Value> = serde_json::from_str(include_str!("search-engines.json")).expect("search-engines.json is valid JSON");
+        let list: Vec<serde_json::Value> = serde_json::from_str(&super::lenient_json(include_str!("search-engines.json"))).expect("search-engines.json is valid JSON");
         assert_eq!(list[0]["name"], "360 Search", "360 Search stays first");
+        assert_eq!(list[0]["shortcut"], "@360");
         let mut seen = std::collections::HashSet::new();
+        let mut shortcuts = std::collections::HashSet::new();
         for e in &list {
+            let sc = e["shortcut"].as_str().unwrap_or("");
+            assert!(super::valid_shortcut(sc), "{}: needs a shortcut like @name (lower case, 2-20 letters, digits, - or _)", e["name"]);
+            assert!(shortcuts.insert(sc.to_string()), "{sc}: shortcut used twice");
             let url = e["url"].as_str().expect("url");
             assert!(url.starts_with("https://") && url.contains("%s"), "{url}: needs https and %s");
             assert!(seen.insert(url.to_string()), "{url}: listed twice");
@@ -4834,5 +4919,21 @@ mod engine_list_tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn trailing_commas_are_tolerated() {
+        let v: Vec<serde_json::Value> = serde_json::from_str(&super::lenient_json("[ {\"a\": \"x,]\", }, ]")).unwrap();
+        assert_eq!(v.len(), 1);
+        assert_eq!(v[0]["a"], "x,]");
+    }
+
+    #[test]
+    fn shortcuts_pick_the_engine() {
+        let u = super::expand_shortcut("@ddg cats & dogs").expect("known shortcut");
+        assert!(u.starts_with("https://duckduckgo.com/?q=cats"), "{u}");
+        assert_eq!(super::expand_shortcut("@DDG").as_deref(), Some("https://duckduckgo.com/"));
+        assert!(super::expand_shortcut("@nope cats").is_none());
+        assert!(super::expand_shortcut("hello @ddg").is_none());
     }
 }
