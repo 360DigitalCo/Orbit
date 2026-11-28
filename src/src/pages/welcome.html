@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Welcome to Orbit</title>
+<style>/*__COMMON_CSS__*/
+/*__SKIN_PAGE_CSS__*/
+body{overflow:auto}
+.stage{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px 20px;gap:22px}
+.card.step{width:min(720px,100%);padding:34px 38px 28px;position:relative}
+.step.in{animation:stepin .38s cubic-bezier(.2,.8,.2,1) both}
+@keyframes stepin{from{opacity:0;transform:translateX(26px)}to{opacity:1;transform:none}}
+.dots{display:flex;gap:8px}
+.dots i{width:8px;height:8px;border-radius:50%;background:var(--tab-line);transition:all .25s}
+.dots i.on{width:26px;border-radius:4px;background:var(--accent)}
+.dots i.done{background:var(--accent);opacity:.5}
+h2.t{margin:0 0 6px;font-size:26px;letter-spacing:-.01em}
+p.sub{margin:0 0 22px;color:var(--ink-soft);line-height:1.5}
+.nav{display:flex;align-items:center;gap:10px;margin-top:26px}
+.nav .g{flex:1}
+.hero{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:10px 0}
+.orb{width:120px;height:120px;position:relative;color:var(--accent)}
+.orb svg{width:100%;height:100%}
+.orb .sat{transform-origin:12px 12px;animation:spin 6s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.hero h1{margin:6px 0 0;font-size:40px;letter-spacing:-.02em}
+.grid3{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:12px}
+.opt{border:2px solid var(--tab-line);border-radius:14px;padding:12px;background:var(--paper);color:var(--ink);cursor:pointer;text-align:center;font-weight:600;transition:transform .15s,border-color .15s,box-shadow .15s}
+.opt:hover{transform:translateY(-2px)}
+.opt.on{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.opt .sw{height:42px;border-radius:9px;margin-bottom:8px}
+.lay{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.mini{height:90px;border-radius:8px;background:var(--field);margin-bottom:8px;position:relative;overflow:hidden}
+.mini b{position:absolute;background:var(--accent);opacity:.75;border-radius:3px}
+.set .row{cursor:default}
+.tips{display:grid;grid-template-columns:1fr 1fr;gap:8px 20px;margin:0;padding:0;list-style:none}
+.tips li{display:flex;gap:10px;align-items:center;color:var(--ink-soft)}
+kbd{padding:2px 7px;border:1px solid var(--tab-line);border-bottom-width:2px;border-radius:6px;background:var(--paper);font:12px ui-monospace,Consolas,monospace;color:var(--ink)}
+@media (max-width:620px){.tips,.lay{grid-template-columns:1fr}.card.step{padding:24px 20px}}
+.eicon{flex:none;width:22px;height:22px;margin-right:12px;display:flex;align-items:center;justify-content:center}.eicon img{width:20px;height:20px;border-radius:4px}.eicon .av{width:20px;height:20px;font-size:11px;line-height:20px}</style>
+</head>
+<body>
+<div class="stage">
+  <div class="card step" id="step"></div>
+  <div class="dots" id="dots"></div>
+</div>
+<script>/*__COMMON_JS__*/</script>
+<script>
+var THEMES = [['blue', 'Blue', '#1a62e6'], ['teal', 'Teal', '#049a8b'], ['violet', 'Violet', '#6e2fda'], ['rose', 'Rose', '#d11a57'], ['amber', 'Amber', '#c26c0a'], ['graphite', 'Graphite', '#4c5361']];
+var BGS = [['', 'None', 'var(--field)'], ['aurora', 'Aurora', 'linear-gradient(135deg,#e3f0ff,#efe3ff 55%,#ffe3f1)'], ['dusk', 'Dusk', 'linear-gradient(160deg,#ffe9d6,#ffd1e3 60%,#d9d3ff)'], ['forest', 'Forest', 'linear-gradient(150deg,#e4f5e3,#d2eee6)'], ['ocean', 'Ocean', 'linear-gradient(160deg,#dff3ff,#d3e4ff)'], ['midnight', 'Midnight', 'linear-gradient(160deg,#101830,#1b1245)']];
+var STEPS = ['welcome', 'region', 'import', 'look', 'layout', 'privacy', 'search', 'startup', 'done'];
+var LANGS = ['English', 'Spanish', 'French', 'German', 'Italian', 'Portuguese', 'Dutch', 'Russian', 'Polish', 'Ukrainian', 'Turkish', 'Greek', 'Arabic', 'Hebrew', 'Hindi', 'Chinese (Simplified)', 'Chinese (Traditional)', 'Japanese', 'Korean', 'Vietnamese', 'Thai', 'Indonesian', 'Swedish'];
+var REGIONS = [['US', 'United States'], ['CA', 'Canada'], ['GB', 'United Kingdom'], ['IE', 'Ireland'], ['AU', 'Australia'], ['NZ', 'New Zealand'], ['DE', 'Germany'], ['FR', 'France'], ['ES', 'Spain'], ['IT', 'Italy'], ['PT', 'Portugal'], ['NL', 'Netherlands'], ['BE', 'Belgium'], ['CH', 'Switzerland'], ['AT', 'Austria'], ['SE', 'Sweden'], ['NO', 'Norway'], ['DK', 'Denmark'], ['FI', 'Finland'], ['PL', 'Poland'], ['UA', 'Ukraine'], ['TR', 'Turkey'], ['GR', 'Greece'], ['IL', 'Israel'], ['SA', 'Saudi Arabia'], ['AE', 'United Arab Emirates'], ['EG', 'Egypt'], ['ZA', 'South Africa'], ['NG', 'Nigeria'], ['KE', 'Kenya'], ['IN', 'India'], ['PK', 'Pakistan'], ['BD', 'Bangladesh'], ['ID', 'Indonesia'], ['PH', 'Philippines'], ['VN', 'Vietnam'], ['TH', 'Thailand'], ['MY', 'Malaysia'], ['SG', 'Singapore'], ['JP', 'Japan'], ['KR', 'South Korea'], ['CN', 'China'], ['TW', 'Taiwan'], ['HK', 'Hong Kong'], ['MX', 'Mexico'], ['BR', 'Brazil'], ['AR', 'Argentina'], ['CL', 'Chile'], ['CO', 'Colombia'], ['PE', 'Peru']];
+function pick(label, list, cur, fn, blank) {
+  var wrap = el('div'); wrap.style.margin = '0 0 16px';
+  var l = el('p', 'sub', label); l.style.margin = '0 0 8px'; wrap.appendChild(l);
+  var s = document.createElement('select'); s.style.cssText = 'width:100%;padding:12px 14px;border-radius:12px;border:2px solid var(--tab-line);background:var(--paper);color:var(--ink);font:inherit';
+  if (blank) { var o0 = document.createElement('option'); o0.value = ''; o0.textContent = blank; s.appendChild(o0); }
+  list.forEach(function (x) { var o = document.createElement('option'); o.value = x[0]; o.textContent = x[1]; if (x[0] === cur) o.selected = true; s.appendChild(o); });
+  s.addEventListener('change', function () { fn(s.value); });
+  wrap.appendChild(s); return wrap;
+}
+var step = 0, data = null, fresh = true;
+function feature(k) { return function (on) { send({ cmd: 'feature', text: k, open: on }); }; }
+function pref(k, v) { send({ cmd: 'pref', text: k, value: String(v) }); }
+function toggle(on, fn) {
+  var b = el('button', 'sw'); b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', on ? 'true' : 'false');
+  b.addEventListener('click', function () { fn(b.getAttribute('aria-checked') !== 'true'); });
+  return b;
+}
+function row(t, d, c) { var r = el('div', 'row'); var x = el('div', 'rt'); x.appendChild(el('b', '', t)); if (d) { var s = el('span', '', d); s.style.whiteSpace = 'normal'; x.appendChild(s); } r.appendChild(x); if (c) r.appendChild(c); return r; }
+function finish() { pref('onboarded', '1'); send({ cmd: 'go', text: 'orbit://newtab' }); }
+function go(n) { step = Math.max(0, Math.min(STEPS.length - 1, n)); fresh = true; paint(); }
+function nav(back, nextLabel) {
+  var n = el('div', 'nav');
+  if (back) { var b = el('button', 'btn', 'Back'); b.addEventListener('click', function () { go(step - 1); }); n.appendChild(b); }
+  n.appendChild(el('span', 'g'));
+  if (step < STEPS.length - 1) { var s = el('button', 'btn', 'Skip setup'); s.addEventListener('click', finish); n.appendChild(s); }
+  var nx = el('button', 'btn primary', nextLabel || 'Next'); nx.addEventListener('click', function () { if (step === STEPS.length - 1) finish(); else go(step + 1); });
+  n.appendChild(nx);
+  return n;
+}
+function head(box, t, s) { box.appendChild(el('h2', 't', t)); box.appendChild(el('p', 'sub', s)); }
+
+function paint() {
+  if (!data) return;
+  var box = $('step'), s = data.settings, lk = data.look || {};
+  box.textContent = ''; box.className = 'card step' + (fresh ? ' in' : ''); fresh = false;
+  var id = STEPS[step];
+  if (id === 'welcome') {
+    var h = el('div', 'hero');
+    h.innerHTML = '<div class="orb"><svg viewBox="-2 -2 28 28" style="overflow:visible" aria-hidden="true"><defs><clipPath id="ob-f-wl"><rect x="-4" y="12" width="32" height="16"/></clipPath></defs><g transform="rotate(-24 12 12)"><ellipse cx="12" cy="12" rx="10.5" ry="3.7" fill="none" stroke="currentColor" stroke-width="1.1" opacity=".5"/><circle r="1.9" style="fill:var(--paper,#fff)" stroke="currentColor" stroke-width="1.1"><animateMotion dur="5s" repeatCount="indefinite" path="M22.5 12 A10.5 3.7 0 1 1 1.5 12 A10.5 3.7 0 1 1 22.5 12"/></circle><circle cx="12" cy="12" r="5.8" fill="currentColor"/><path d="M1.5 12 A10.5 3.7 0 0 0 22.5 12" fill="none" stroke="currentColor" stroke-width="1.1" opacity=".5"/><g clip-path="url(#ob-f-wl)"><circle r="1.9" style="fill:var(--paper,#fff)" stroke="currentColor" stroke-width="1.1"><animateMotion dur="5s" repeatCount="indefinite" path="M22.5 12 A10.5 3.7 0 1 1 1.5 12 A10.5 3.7 0 1 1 22.5 12"/></circle></g></g></svg></div>';
+    h.appendChild(el('h1', '', 'Welcome to Orbit'));
+    h.appendChild(el('p', 'sub', 'A fast, private browser from 360Digital, Co. Let’s make it yours. It takes about a minute, and you can change everything later in Settings.'));
+    box.appendChild(h); box.appendChild(nav(false, 'Get started'));
+  } else if (id === 'region') {
+    head(box, 'Language and region', 'Your language is the default for translating pages. Your region is saved with your profile.');
+    box.appendChild(pick('Your language', LANGS.map(function (x) { return [x, x]; }), s.language || 'English', function (v) { pref('language', v); }));
+    box.appendChild(pick('Your region', REGIONS, s.region || '', function (v) { pref('region', v); }, 'Not set'));
+    box.appendChild(nav(true));
+  } else if (id === 'import') {
+    head(box, 'Bring your bookmarks', 'Import from another browser on this computer, or from a bookmarks file. Nothing leaves your device.');
+    var found = data.found || [];
+    var ic = el('div', 'card list');
+    if (!found.length) { var e0 = el('div', 'row'); var et = el('div', 'rt'); et.appendChild(el('b', '', 'No other browsers found')); et.appendChild(el('span', '', 'You can still choose an exported bookmarks file.')); e0.appendChild(et); ic.appendChild(e0); }
+    found.forEach(function (f) {
+      var r = el('div', 'row'); var rt = el('div', 'rt'); rt.appendChild(el('b', '', f.browser)); rt.appendChild(el('span', '', f.count + ' bookmarks')); r.appendChild(rt);
+      var b = el('button', 'btn', 'Import'); b.addEventListener('click', function () { send({ cmd: 'import_auto', text: f.browser }); }); r.appendChild(b); ic.appendChild(r);
+    });
+    box.appendChild(ic);
+    var pk = el('button', 'btn', 'Choose a file…'); pk.style.marginTop = '14px'; pk.addEventListener('click', function () { send({ cmd: 'import_pick' }); }); box.appendChild(pk);
+    if (data.note) { var nt = el('p', 'sub', data.note); nt.style.margin = '14px 0 0'; nt.style.color = 'var(--accent)'; box.appendChild(nt); }
+    box.appendChild(nav(true));
+  } else if (id === 'startup') {
+    head(box, 'When Orbit starts', 'Pick what you see first. You can change this in Settings.');
+    var sg = el('div', 'lay');
+    [['New tab page', 'newtab'], ['Where you left off', 'restore']].forEach(function (o) {
+      var card = el('div', 'opt' + ((lk.startup || 'newtab') === o[1] ? ' on' : '')); card.style.padding = '22px 12px'; card.appendChild(document.createTextNode(o[0]));
+      card.addEventListener('click', function () { pref('startup', o[1]); }); sg.appendChild(card);
+    });
+    box.appendChild(sg);
+    var sc = el('div', 'card list set'); sc.style.marginTop = '18px';
+    sc.appendChild(row('Show the bookmarks bar', 'Keeps your bookmarks one click away under the address bar.', toggle(lk.bookmarks_bar !== false, function (on) { pref('bookmarks_bar', on ? '1' : '0'); })));
+    box.appendChild(sc); box.appendChild(nav(true));
+  } else if (id === 'look') {
+    head(box, 'Pick a look', 'Colours follow your system’s light or dark setting.');
+    var g = el('div', 'grid3');
+    THEMES.forEach(function (t) {
+      var o = el('div', 'opt' + (t[0] === data.theme ? ' on' : '')); var sw = el('div', 'sw'); sw.style.background = t[2]; o.appendChild(sw); o.appendChild(document.createTextNode(t[1]));
+      o.addEventListener('click', function () { send({ cmd: 'theme', text: t[0] }); }); g.appendChild(o);
+    });
+    box.appendChild(g);
+    var h2 = el('p', 'sub', 'Background for your new tab page'); h2.style.margin = '22px 0 10px'; box.appendChild(h2);
+    var g2 = el('div', 'grid3');
+    BGS.forEach(function (b) {
+      var o = el('div', 'opt' + ((lk.background || '') === b[0] ? ' on' : '')); var sw = el('div', 'sw'); sw.style.background = b[2]; sw.style.border = '1px solid var(--tab-line)'; o.appendChild(sw); o.appendChild(document.createTextNode(b[1]));
+      o.addEventListener('click', function () { pref('background', b[0]); }); g2.appendChild(o);
+    });
+    box.appendChild(g2);
+    var c = el('div', 'card list set'); c.style.marginTop = '18px';
+    c.appendChild(row('Animations', 'Smooth transitions and hover effects.', toggle(lk.motion !== 'off', function (on) { pref('motion', on ? 'on' : 'off'); })));
+    box.appendChild(c); box.appendChild(nav(true));
+  } else if (id === 'layout') {
+    head(box, 'Where should your tabs go?', 'Vertical tabs give long titles room and suit wide screens.');
+    var l = el('div', 'lay');
+    [['Across the top', false, '<b style="left:6px;top:6px;width:30%;height:10px"></b><b style="left:36%;top:6px;width:30%;height:10px;opacity:.35"></b>'], ['Down the side', true, '<b style="left:6px;top:8px;width:22%;height:9px"></b><b style="left:6px;top:22px;width:22%;height:9px;opacity:.35"></b><b style="left:6px;top:36px;width:22%;height:9px;opacity:.35"></b>']].forEach(function (o) {
+      var card = el('div', 'opt' + ((!!lk.vertical_tabs) === o[1] ? ' on' : ''));
+      var m = el('div', 'mini'); m.innerHTML = o[2]; card.appendChild(m); card.appendChild(document.createTextNode(o[0]));
+      card.addEventListener('click', function () { pref('vertical_tabs', o[1] ? '1' : '0'); }); l.appendChild(card);
+    });
+    box.appendChild(l); box.appendChild(nav(true));
+  } else if (id === 'privacy') {
+    head(box, 'Your privacy', 'These are on by default. Turn off anything that breaks a site you use.');
+    var c = el('div', 'card list set');
+    c.appendChild(row('Block ads and trackers', 'Stops known ad and tracking hosts.', toggle(s.block_trackers, feature('block_trackers'))));
+    c.appendChild(row('Hide cookie banners', 'Removes consent pop-ups.', toggle(s.hide_cookie_banners, feature('hide_cookie_banners'))));
+    c.appendChild(row('Remove tracking from links', 'Strips utm and click-ID parameters.', toggle(s.strip_tracking_params, feature('strip_tracking_params'))));
+    c.appendChild(row('Fingerprint protection', 'Makes you harder to recognise by canvas, audio and hardware details.', toggle(s.fingerprint_protection, feature('fingerprint_protection'))));
+    c.appendChild(row('Dark pages', 'Darken websites that only have a light design.', toggle(!!s.force_dark, feature('force_dark'))));
+    box.appendChild(c); box.appendChild(nav(true));
+  } else if (id === 'search') {
+    head(box, 'Choose a search engine', 'Used in the address bar and on the new tab page.');
+    var g3 = el('div', 'card list');
+    ENGINES.forEach(function (e) {
+      var r = el('div', 'row'); var rt = el('div', 'rt'); rt.appendChild(el('b', '', e.name)); rt.appendChild(el('span', '', e.shortcut + '  \u00b7  ' + e.note)); r.appendChild(engineIcon(e)); r.appendChild(rt);
+      r.appendChild(el('span', 'pill', s.search_url === e.url ? 'Selected' : ''));
+      if (s.search_url === e.url) r.style.background = 'var(--accent-soft)'; else r.querySelector('.pill').style.display = 'none';
+      r.addEventListener('click', function () { pref('search_url', e.url); }); g3.appendChild(r);
+    });
+    box.appendChild(g3); box.appendChild(nav(true));
+  } else {
+    head(box, 'You’re all set', 'A few things worth knowing:');
+    var u = el('ul', 'tips');
+    [['Ctrl+Shift+A', 'Command palette and tab search'], ['Ctrl+E', 'Jump to the address bar'], ['Ctrl+Shift+S', 'Split view'], ['Ctrl+Alt+R', 'Reader mode'], ['F12', 'Developer tools'], ['Ctrl+,', 'Settings']].forEach(function (t) {
+      var li = el('li'); li.appendChild(el('kbd', '', t[0])); li.appendChild(document.createTextNode(t[1])); u.appendChild(li);
+    });
+    box.appendChild(u); box.appendChild(nav(true, 'Start browsing'));
+  }
+  var dots = $('dots'); dots.textContent = '';
+  STEPS.forEach(function (_, i) { dots.appendChild(el('i', i === step ? 'on' : i < step ? 'done' : '')); });
+}
+window.render = function (d) { data = d; paint(); };
+</script>
+</body>
+</html>

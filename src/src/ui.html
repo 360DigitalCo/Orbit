@@ -1,0 +1,1814 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Orbit</title>
+<style>
+  :root {
+    --strip: #dee6f3;
+    --tab: transparent;
+    --tab-hover: #eaf0fa;
+    --tab-line: #cdd7e8;
+    --paper: #ffffff;
+    --field: #eef2fa;
+    --ink: #1b2433;
+    --ink-soft: #55607a;
+    --ink-faint: #8a94a8;
+    --accent: #1a62e6;
+    --accent-soft: rgba(26, 98, 230, 0.12);
+    --hover: rgba(27, 36, 51, 0.08);
+    --shadow: 0 8px 28px rgba(16, 32, 70, 0.22);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-scheme="light"]) {
+      --strip: #121722;
+      --tab: transparent;
+      --tab-hover: #1b2230;
+      --tab-line: #2c3649;
+      --paper: #1f2735;
+      --field: #141a26;
+      --ink: #e8edf7;
+      --ink-soft: #aab4c8;
+      --ink-faint: #7a859b;
+      --accent: #6fa3ff;
+      --accent-soft: rgba(111, 163, 255, 0.16);
+      --hover: rgba(255, 255, 255, 0.09);
+      --shadow: 0 8px 28px rgba(0, 0, 0, 0.55);
+    }
+  }
+
+    :root[data-scheme="dark"] {
+      --strip: #121722;
+      --tab: transparent;
+      --tab-hover: #1b2230;
+      --tab-line: #2c3649;
+      --paper: #1f2735;
+      --field: #141a26;
+      --ink: #e8edf7;
+      --ink-soft: #aab4c8;
+      --ink-faint: #7a859b;
+      --accent: #6fa3ff;
+      --accent-soft: rgba(111, 163, 255, 0.16);
+      --hover: rgba(255, 255, 255, 0.09);
+      --shadow: 0 8px 28px rgba(0, 0, 0, 0.55);
+    }
+  
+  /*__THEME_CSS__*/
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none;
+    background: var(--strip); color: var(--ink);
+    font: 13px system-ui, -apple-system, "Segoe UI", sans-serif;
+    -webkit-user-select: none; user-select: none; cursor: default;
+  }
+  /* The viewport cannot scroll at all: html is hidden and the body clips, so neither the wheel, focus,
+     selection auto-scroll nor scrollIntoView can ever shift the toolbar. */
+  html { overflow: hidden; }
+  body { position: fixed; inset: 0; width: 100%; overflow: clip; }
+  #chrome { position: relative; height: 78px; }
+  #tabs { height: 36px; display: flex; align-items: flex-end; gap: 0; padding: 0 8px 0 8px; }
+  #mark { width: 30px; height: 30px; margin: 0 4px 3px 0; display: flex; align-items: center; justify-content: center; flex: none; color: var(--accent); }
+  #mark svg { width: 20px; height: 20px; }
+  .tab {
+    position: relative; flex: 0 1 220px; min-width: 56px; height: 30px; margin-bottom: 3px; padding: 0 6px 0 12px;
+    display: flex; align-items: center; gap: 8px;
+    background: var(--tab); color: var(--ink-soft);
+    border-radius: 8px;
+  }
+  .tab::after { content: ""; position: absolute; right: -1px; top: 8px; bottom: 8px; width: 1px; background: var(--tab-line); }
+  .tab.active::after, .tab:hover::after { display: none; }
+  .tab:hover { background: var(--tab-hover); }
+  .tab.active {
+    height: 34px; margin-bottom: 0; padding-bottom: 0; background: var(--paper); color: var(--ink);
+    border-radius: 10px 10px 0 0; z-index: 1;
+  }
+  .tab.active::before, .tab.active .flare { content: none; }
+  .tab.pinned { flex: none; width: 40px; min-width: 40px; max-width: 40px; padding: 0; justify-content: center; }
+  .tab.pinned .t { flex: none; font-weight: 700; text-align: center; overflow: visible; }
+  .tab.pinned .x { display: none; }
+  .tab .t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tab.asleep .t { color: var(--ink-faint); font-style: italic; }
+  .tab .x { width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; display: flex; align-items: center; justify-content: center; flex: none; }
+  .tab .x:hover, button.nb:hover { background: var(--hover); }
+  svg.i { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  #newtab { width: 28px; height: 28px; margin: 0 0 4px 4px; border: 0; border-radius: 50%; background: none; color: var(--ink-soft); display: flex; align-items: center; justify-content: center; flex: none; }
+  #newtab:hover { background: var(--hover); }
+  #bar { height: 42px; display: flex; align-items: center; gap: 2px; padding: 0 8px; background: var(--paper); border-bottom: 1px solid var(--tab-line); }
+  button.nb { width: 32px; height: 32px; border: 0; border-radius: 50%; background: none; color: var(--ink-soft); display: flex; align-items: center; justify-content: center; flex: none; }
+  button.nb svg.i { width: 16px; height: 16px; }
+  button.nb:disabled { opacity: 0.4; }
+  #omni { position: relative; flex: 1; min-width: 0; margin: 0 6px; }
+  /* address bar suggestions */
+  #sug { display: none; position: fixed; z-index: 22; padding: 6px; border: 1px solid var(--tab-line); border-radius: 16px; background: var(--paper); box-shadow: var(--shadow); max-height: calc(100vh - 110px); overflow: auto; }
+  #sug.open { display: block; }
+  /* While a popup is drawn inside the page, the toolbar's own copy stays laid out but invisible, so a clipped ghost never shows. */
+  body.mp #dropdown, body.mp #ctx, body.mp #pop, body.mp #pal, body.mp #confirmModal, body.mp #renameModal, body.mp #dlgModal, body.mp #pickModal, body.mp #sug { opacity: 0 !important; pointer-events: none !important; }
+  #sug .sg { display: flex; align-items: center; gap: 12px; min-height: 38px; padding: 6px 12px; border-radius: 10px; cursor: pointer; }
+  #sug .sg:hover, #sug .sg.on { background: var(--hover); }
+  #sug .sg.on { background: var(--accent-soft); }
+  #sug .sgi { width: 18px; flex: none; text-align: center; color: var(--ink-faint); font-size: 18px; line-height: 1; }
+  #sug .sgm { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); }
+  #sug .sgs { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-faint); font-size: 12.5px; }
+  #sug .sgx { font-size: 17px; font-weight: 600; }
+  #star { position: absolute; right: 4px; top: 2px; width: 28px; height: 28px; border: 0; border-radius: 50%; background: none; color: var(--ink-soft); display: flex; align-items: center; justify-content: center; }
+  #star:hover { background: var(--hover); }
+  #star svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; }
+  #star.on { color: var(--accent); }
+  #star.on svg { fill: currentColor; }
+  #star[hidden] { display: none; }
+  #addr {
+    width: 100%; height: 32px; margin: 0; padding: 0 38px 0 38px;
+    border: 2px solid transparent; border-radius: 16px; background-color: var(--field); color: var(--ink);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%238a94a8' stroke-width='1.6' stroke-linecap='round'%3E%3Ccircle cx='7' cy='7' r='4.5'/%3E%3Cpath d='m10.5 10.5 3.5 3.5'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: 14px 50%; background-size: 14px 14px;
+    font: inherit; outline: none; -webkit-user-select: text; user-select: text; cursor: text;
+  }
+  #addr:hover { background-color: var(--hover); }
+  #addr:focus { border-color: var(--accent); background-color: var(--paper); box-shadow: 0 0 0 3px var(--accent-soft); }
+
+  .tab.grouped { box-shadow: inset 0 -2px 0 var(--g); }
+  .gchip { flex: none; align-self: center; margin: 0 3px 3px 5px; padding: 0 10px; height: 22px; max-width: 120px; border-radius: 11px; background: var(--g); color: #fff; font-size: 12px; font-weight: 600; line-height: 22px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .gchip.dot { width: 22px; padding: 0; }
+  .gchip.collapsed { opacity: 0.85; }
+  #privtag { display: none; margin: 0 8px 4px 0; padding: 0 10px; height: 22px; line-height: 22px; border-radius: 11px; background: var(--accent-soft); color: var(--accent); font-size: 12px; font-weight: 600; align-self: center; flex: none; }
+  body.private #privtag { display: block; }
+  #tabs .grow { flex: 1; }
+  /* Many tabs scroll sideways instead of running out of view; the + and the logo stay put. */
+  body:not(.rail) #tabs { overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+  body:not(.rail) #tabs::-webkit-scrollbar { display: none; }
+  body:not(.rail) #mark, body:not(.rail) #tabsearch { position: sticky; left: 0; z-index: 3; background: var(--strip); }
+  body:not(.rail) #newtab { position: sticky; right: 0; z-index: 3; box-shadow: -8px 0 8px -4px var(--strip); background: var(--strip); }
+  #tabsearch { width: 28px; height: 28px; margin: 0 4px 4px 0; border: 0; border-radius: 50%; background: none; color: var(--ink-soft); display: flex; align-items: center; justify-content: center; flex: none; }
+  #tabsearch:hover { background: var(--hover); }
+  body.rail #tabsearch { display: none; }
+  .ctx { display: none; position: fixed; z-index: 20; min-width: 210px; max-width: 300px; padding: 6px; border: 1px solid var(--tab-line); border-radius: 12px; background: var(--paper); box-shadow: var(--shadow); }
+  .ctx.open { display: block; }
+  .ctx button { display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 12px; border: 0; border-radius: 8px; background: none; color: var(--ink); font: inherit; text-align: left; }
+  .ctx button:hover { background: var(--accent-soft); color: var(--accent); }
+  .ctx .dot { width: 12px; height: 12px; border-radius: 50%; flex: none; background: var(--g); }
+  .ctx .sep { height: 1px; margin: 5px 4px; background: var(--tab-line); }
+  .menu-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 4px; }
+  .swatches { display: flex; gap: 10px; padding: 6px 12px 8px; }
+  .swatches button { width: 24px; height: 24px; padding: 0; border: 2px solid transparent; border-radius: 50%; background: var(--sw); box-shadow: 0 0 0 1px var(--tab-line); }
+  .swatches button[aria-checked="true"] { box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--sw); }
+
+  /* ----- overhaul: pill tabs, softer toolbar, site chip, command palette ----- */
+  :root { --lift: 0 1px 2px rgba(16, 32, 70, 0.12), 0 4px 14px rgba(16, 32, 70, 0.10); }
+  /* Tabs are the sides of folders: they sit on the toolbar, and the open one grows a curved foot on each side
+     so it runs into the toolbar. */
+  #tabs { padding: 0 14px 0 8px; gap: 0; }
+  .tab { height: 30px; margin-bottom: 0; padding: 0 6px 0 12px; border-radius: 9px 9px 0 0; font-weight: 500; }
+  .tab.active { height: 34px; border-radius: 10px 10px 0 0; background: var(--paper); box-shadow: none; }
+  .tab.active::before, .tab.active::after {
+    content: ""; display: block; position: absolute; bottom: 0; top: auto; width: 10px; height: 10px; background: none;
+  }
+  .tab.active::before { left: -10px; background: radial-gradient(circle at 0 0, transparent 9.5px, var(--paper) 10px); }
+  .tab.active::after { right: -10px; left: auto; background: radial-gradient(circle at 100% 0, transparent 9.5px, var(--paper) 10px); }
+  .tab.pinned.active::before, .tab.pinned.active::after { display: block; }
+  body.rail .tab::before, body.rail .tab.active::after { display: none; }
+  #bar { border-bottom: 0; box-shadow: 0 1px 0 var(--tab-line), 0 6px 14px -10px rgba(16, 32, 70, 0.35); position: relative; z-index: 2; }
+  button.nb { border-radius: 10px; width: 34px; height: 34px; }
+  button.nb:active:not(:disabled) { transform: scale(0.92); }
+  #newtab { border-radius: 10px; }
+  #addr { height: 34px; border-radius: 17px; padding-left: 40px; background-image: none; }
+  #sec { position: absolute; left: 6px; top: 3px; width: 28px; height: 28px; border: 0; border-radius: 50%; background: none; color: var(--ink-faint); display: flex; align-items: center; justify-content: center; pointer-events: none; }
+  #sec svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  #sec.ok { color: #2e9d62; }
+  #sec.warn { color: #c9791a; }
+  #sec.app { color: var(--accent); }
+  #star { top: 3px; }
+  #pal { display: none; position: fixed; inset: 0; z-index: 40; align-items: flex-start; justify-content: center; padding-top: 90px; background: rgba(8, 14, 30, 0.35); }
+  #pal.open { display: flex; animation: fadein 0.14s ease; }
+  #pal .box { width: min(620px, calc(100vw - 32px)); border: 1px solid var(--tab-line); border-radius: 16px; background: var(--paper); box-shadow: var(--shadow); overflow: hidden; animation: pop 0.18s var(--ease, ease); }
+  #pal input { width: 100%; height: 52px; padding: 0 20px; border: 0; border-bottom: 1px solid var(--tab-line); outline: none; background: none; color: var(--ink); font: 16px system-ui, sans-serif; -webkit-user-select: text; user-select: text; cursor: text; }
+  #pal .list { max-height: 360px; overflow: auto; padding: 6px; }
+  #pal .it { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 10px; color: var(--ink); }
+  #pal .it.on { background: var(--accent-soft); color: var(--accent); }
+  #pal .it .k { margin-left: auto; font-size: 11px; color: var(--ink-faint); }
+  #pal .it .tag { font-size: 11px; padding: 1px 7px; border-radius: 8px; background: var(--hover); color: var(--ink-soft); flex: none; }
+  #pal .none { padding: 22px; text-align: center; color: var(--ink-faint); }
+  @keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes pop { from { opacity: 0; transform: translateY(-8px) scale(0.98); } to { opacity: 1; transform: none; } }
+  /* ----- bookmarks bar ----- */
+  #bmbar { display: none; height: 30px; align-items: center; gap: 2px; padding: 0 8px; background: var(--paper); border-bottom: 1px solid var(--tab-line); overflow: hidden; position: relative; z-index: 1; }
+  body.bm #bmbar { display: flex; }
+  body.bm #chrome { height: 108px; }
+  body.bm #backdrop { top: 108px; }
+  body.vert.bm:not(.rail) #chrome { height: 72px; }
+  body.vert.bm:not(.rail) #backdrop { top: 72px; }
+  body.rail #bmbar { display: none; }
+  .bmc { display: flex; align-items: center; gap: 6px; height: 24px; max-width: 170px; padding: 0 9px; border: 0; border-radius: 12px; background: none; color: var(--ink-soft); font: 12px system-ui, sans-serif; white-space: nowrap; cursor: pointer; flex: none; }
+  .bmc:hover { background: var(--hover); color: var(--ink); }
+  .bmc .t { overflow: hidden; text-overflow: ellipsis; }
+  .bmc svg { width: 14px; height: 14px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linejoin: round; }
+  .bmc .av { width: 14px; height: 14px; flex: none; border-radius: 4px; background: var(--accent-soft); color: var(--accent); font-size: 9px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+  .bmc.all { margin-left: auto; }
+  .bmhint { color: var(--ink-faint); font-size: 12px; padding: 0 8px; }
+  /* ----- vertical tabs: the toolbar loses its tab row, the rail shows only the tabs ----- */
+  body.vert:not(.rail) #chrome { height: 42px; }
+  body.vert:not(.rail) #tabs { display: none; }
+  body.rail { background: var(--strip); }
+  body.rail #chrome { height: 100vh; }
+  body.rail #bar, body.rail #menuwrap, body.rail #mark, body.rail #privtag, body.rail .grow { display: none; }
+  body.rail #tabs { height: 100vh; flex-direction: column; align-items: stretch; padding: 8px 8px 8px 8px; gap: 2px; overflow-y: auto; overflow-x: hidden; }
+  body.rail #strip { display: contents; }
+  body.rail .tab { max-width: none; width: auto; height: 36px; margin: 0; flex: none; border-radius: 8px; }
+  body.rail .tab.active { height: 36px; border-radius: 8px; box-shadow: inset 3px 0 0 var(--accent); }
+  body.rail .tab::after { display: none; }
+  body.rail #newtab { width: auto; height: 34px; margin: 4px 0 0; border-radius: 8px; justify-content: flex-start; padding: 0 10px; gap: 8px; flex: none; }
+  body.rail #newtab::after { content: "New tab"; font-size: 13px; }
+  body.rail #hover { display: none; }
+  .tab.split-pair::before { content: ""; position: absolute; left: 6px; top: 6px; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+  /* ----- motion ----- */
+  :root { --ease: cubic-bezier(0.2, 0.8, 0.2, 1); --hover-hi: rgba(255, 255, 255, 0.55); }
+  @media (prefers-color-scheme: dark) { :root:not([data-scheme="light"]) { --hover-hi: rgba(255, 255, 255, 0.10); } }
+ :root[data-scheme="dark"] { --hover-hi: rgba(255, 255, 255, 0.10); } 
+  .tab { transition: background-color 0.16s var(--ease), color 0.16s var(--ease); }
+  .tab .fav { flex: none; width: 16px; height: 16px; border-radius: 3px; }
+  .tab.pinned .fav { margin: 0 auto; }
+  .tab.leaving { flex-basis: 0; min-width: 0; padding: 0; opacity: 0; overflow: hidden; pointer-events: none; transition: flex-basis 0.15s var(--ease), min-width 0.15s var(--ease), padding 0.15s var(--ease), opacity 0.12s linear; }
+  /* A new tab grows out of the strip's edge with a small overshoot. */
+  .tab.enter { animation: tabin 0.34s cubic-bezier(0.2, 0.9, 0.25, 1.12) both; transform-origin: left center; }
+  @keyframes tabin { 0% { opacity: 0; transform: translateX(-16px) scale(0.84, 0.9); } 55% { opacity: 1; } 100% { opacity: 1; transform: none; } }
+  body.rail .tab.enter { transform-origin: center top; animation-name: tabin-rail; }
+  @keyframes tabin-rail { 0% { opacity: 0; transform: translateY(-12px) scale(0.94, 0.8); } 55% { opacity: 1; } 100% { opacity: 1; transform: none; } }
+  .tab.dragging { position: relative; z-index: 5; opacity: 0.92; box-shadow: var(--shadow); transition: none; cursor: grabbing; }
+  .tab.shift { transition: transform 0.16s var(--ease); }
+  button.nb, #newtab, .tab .x { transition: background-color 0.15s var(--ease), transform 0.12s var(--ease), color 0.15s; }
+  button.nb:active, #newtab:active { transform: scale(0.9); }
+  .c-dropdown__menu { transition: opacity 0.14s var(--ease), transform 0.16s var(--ease); transform-origin: top right; }
+  .ctx.open, .pop.open { animation: popin 0.14s var(--ease); }
+  @keyframes popin { from { opacity: 0; transform: translateY(-4px) scale(0.97); } to { opacity: 1; transform: none; } }
+  .confirm-modal .confirm-box { transform: translateY(6px) scale(0.97); transition: transform 0.18s var(--ease); }
+  .confirm-modal.open .confirm-box { transform: none; }
+  .confirm-modal { transition: opacity 0.15s var(--ease), visibility 0.15s; }
+  html[data-motion="off"] *, html[data-motion="off"] *::before, html[data-motion="off"] *::after { animation: none !important; transition: none !important; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+  /* tab sound icon, hover bubble */
+  .tab .aud { width: 16px; height: 16px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--accent); display: flex; align-items: center; justify-content: center; flex: none; }
+  .tab .aud:hover { background: var(--hover); }
+  .tab .aud svg { width: 12px; height: 12px; }
+  #prof { position: relative; overflow: visible; }
+  #prof[data-sync]:not([data-sync="off"])::after { content: ""; position: absolute; right: -2px; bottom: -2px; width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--paper); background: #2f9e44; }
+  #prof[data-sync="stale"]::after { background: #c79200; }
+  #prof[data-sync="err"]::after { background: #d6336c; }
+  #prof img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; }
+  #prof { width: 26px; height: 26px; min-width: 26px; padding: 0; border-radius: 50%; background: var(--accent); color: #fff; font-size: 12px; font-weight: 700; margin: 0 4px 0 2px; }
+  body.app #prof { display: none; }
+  #hover { display: none; position: fixed; top: 38px; z-index: 30; max-width: 320px; padding: 7px 12px; border: 1px solid var(--tab-line); border-radius: 10px; background: var(--paper); box-shadow: var(--shadow); pointer-events: none; }
+  #hover.on { display: block; animation: popin 0.14s var(--ease); }
+  #hover b { display: block; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #hover span { display: block; color: var(--ink-faint); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* media and downloads popovers */
+  .pop { display: none; position: fixed; z-index: 20; top: 80px; right: 10px; width: 310px; max-height: calc(100vh - 100px); overflow: auto; padding: 8px; border: 1px solid var(--tab-line); border-radius: 14px; background: var(--paper); box-shadow: var(--shadow); }
+  .pop.open { display: block; }
+  .pop.site { width: 340px; padding: 6px 0; border-radius: 12px; }
+  .pop.site .si-head { padding: 12px 16px 10px; }
+  .pop.site .si-head b { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; }
+  .pop.site .si-head b svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+  .pop.site .si-head b.ok svg { color: var(--ok); } .pop.site .si-head b.warn svg { color: var(--danger); }
+  .pop.site .si-head p { margin: 6px 0 0; color: var(--ink-soft); font-size: 12.5px; line-height: 1.45; }
+  .pop.site .si-host { padding: 0 16px 8px; color: var(--ink-faint); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pf-av { flex: none; width: 40px; height: 40px; border-radius: 50%; overflow: hidden; display: flex; align-items: center; justify-content: center; background: var(--accent); color: #fff; font-size: 17px; font-weight: 600; }
+  .pf-av img { width: 100%; height: 100%; object-fit: cover; }
+  .pop .pf-head { display: flex; align-items: center; gap: 12px; }
+  .pf-who { display: flex; flex-direction: column; min-width: 0; line-height: 1.3; }
+  .pf-who b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; }
+  .pf-who em { color: var(--ink-soft); font-size: 12px; font-style: normal; }
+  .pf-dot { flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--accent); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; }
+  .pop.site h4 { margin: 6px 16px 4px; }
+  .pop.site .si-sep { height: 1px; margin: 4px 0; background: var(--tab-line); }
+  .pop.site .si-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 9px 16px; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; }
+  .pop.site .si-row:hover { background: var(--hover); }
+  .pop.site .si-row svg { width: 16px; height: 16px; flex: none; fill: none; stroke: var(--ink-soft); stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
+  .pop.site .si-row span { flex: 1; min-width: 0; }
+  .pop.site .si-row .go { flex: none; width: 12px; height: 12px; }
+  .pop.site .si-row .pf-dot { flex: none; min-width: 22px; }
+  #sec { cursor: pointer; border-radius: 50%; }
+  #sec:hover { background: var(--hover); }
+  .pop h4 { margin: 4px 8px 8px; font-size: 12px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-faint); }
+  .pop .item { padding: 8px; border-radius: 10px; }
+  .pop .item:hover { background: var(--hover); }
+  .pop .item b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pop .item span.s { display: block; color: var(--ink-faint); font-size: 12px; }
+  .pop .ctl { display: flex; gap: 2px; margin-top: 6px; }
+  .pop .ctl button { width: 32px; height: 28px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--ink); display: flex; align-items: center; justify-content: center; }
+  .pop .ctl button:hover { background: var(--accent-soft); color: var(--accent); }
+  .pop .ctl svg { width: 16px; height: 16px; fill: currentColor; }
+  .pop .foot { margin: 6px 4px 2px; padding-top: 6px; border-top: 1px solid var(--tab-line); }
+  .pop .foot button { width: 100%; padding: 7px; border: 0; border-radius: 8px; background: none; color: var(--accent); font: inherit; font-weight: 600; }
+  .pop .foot button:hover { background: var(--accent-soft); }
+  .pop .empty { padding: 14px 8px; color: var(--ink-faint); }
+  #dl, #med { position: relative; }
+  #dl[hidden], #med[hidden] { display: none; }
+  #dl .ring { display: none; position: absolute; inset: 3px; border: 2px solid transparent; border-top-color: var(--accent); border-radius: 50%; animation: spin 0.9s linear infinite; }
+  #dl.busy .ring { display: block; }
+  #dl .dot { display: none; position: absolute; right: 5px; top: 5px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+  #dl.unseen .dot { display: block; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  #med.playing svg { color: var(--accent); }
+
+  /* loading bar: only shown by the Windows skin */
+  #loadbar { display: none; position: absolute; left: 0; right: 0; top: 75px; height: 3px; pointer-events: none; }
+
+  /* overlay (menu and confirmation) */
+  #scrim { display: none; }
+  /* Shows behind the pages: while one is hidden (a menu is open) or has not drawn yet. */
+  #backdrop { position: fixed; top: 78px; left: 0; right: 0; bottom: 0; background: var(--paper); z-index: 0; }
+  body.vert:not(.rail) #backdrop { top: 42px; }
+  body.rail #backdrop, body.app #backdrop { display: none; }
+  body.app #chrome { display: none; }
+  body.overlay #backdrop { animation: fadein 0.18s ease; }
+  #menuwrap { position: absolute; top: 78px; right: 10px; width: 320px; height: 0; z-index: 5; }
+  .c-dropdown { position: relative; }
+  .c-dropdown__menu {
+    position: absolute; top: calc(100% + 4px); left: 0; right: 0;
+    max-height: calc(100vh - 100px); overflow: auto; padding: 6px;
+    border: 1px solid var(--tab-line); border-radius: 12px; background: var(--paper);
+    box-shadow: var(--shadow);
+    opacity: 0; visibility: hidden;
+  }
+  .c-dropdown[data-open="true"] .c-dropdown__menu { opacity: 1; visibility: visible; }
+  .c-dropdown__item {
+    display: block; width: 100%; padding: 8px 12px; border: 0; border-radius: 8px;
+    background: none; color: var(--ink); font: inherit; text-align: left; cursor: default;
+  }
+  .c-dropdown__item:hover, .c-dropdown__item:focus-visible { background: var(--accent-soft); color: var(--accent); outline: none; }
+  .menu-label { padding: 8px 12px 4px; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+  .menu-sep { height: 1px; margin: 6px 4px; background: var(--tab-line); }
+
+  /* The three-dot menu follows Chrome's: one flat list, icon, label, shortcut. Selectors start at
+     #dropdown because the copy drawn over a page does not include #menuwrap. */
+  #dropdown .c-dropdown__menu { padding: 6px 0; border: 1px solid var(--tab-line); border-radius: 12px; background: var(--paper); backdrop-filter: none; color: var(--ink); box-shadow: var(--shadow); max-height: calc(100vh - 96px); overflow-y: auto; scrollbar-width: thin; }
+  #dropdown .c-dropdown__item { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 32px; padding: 0 16px; border: 0; border-radius: 0; background: none; color: var(--ink); font-size: 13px; text-align: left; }
+  #dropdown .c-dropdown__item:hover, #dropdown .c-dropdown__item:focus-visible { background: var(--hover); color: var(--ink); outline: none; }
+  #dropdown .menu-sep { height: 1px; margin: 6px 0; background: var(--tab-line); }
+  .mn-ic { flex: none; display: inline-flex; width: 18px; height: 18px; color: var(--ink-soft); }
+  .mn-ic svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+  .mn-tx { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mn-sc { flex: none; margin-left: 16px; color: var(--ink-faint); font-size: 12px; white-space: nowrap; }
+  .mn-zoom { display: flex; align-items: center; gap: 4px; min-height: 36px; padding: 0 8px 0 52px; color: var(--ink); font-size: 13px; }
+  #dropdown .mn-zoom .zb { flex: none; width: 32px; min-height: 32px; padding: 0; justify-content: center; border-radius: 6px; font-size: 16px; }
+  .mn-zoom .zv { flex: none; min-width: 44px; text-align: center; color: var(--ink-soft); font-size: 12px; }
+
+  .dlg-box { text-align: left; }
+  .dlg-box .confirm-message { white-space: pre-wrap; word-break: break-word; max-height: 40vh; overflow: auto; }
+  /* Page dialogs (alert, confirm, prompt) the way Chrome draws them: a card that drops from the top
+     of the page, no dimming, left-aligned text, OK and Cancel at the right. */
+  #dlgModal { background: transparent; align-items: flex-start; padding: 54px 20px 20px; }
+  #dlgModal .dlg-box { width: min(100%, 480px); padding: 20px 22px 16px; border-radius: 12px; box-shadow: 0 10px 34px rgba(0, 0, 0, 0.3), 0 0 0 1px var(--tab-line); transform: translateY(-10px); }
+  #dlgModal.open .dlg-box { transform: none; }
+  #dlgModal .confirm-title { margin-bottom: 10px; font-size: 15px; font-weight: 600; }
+  #dlgModal .confirm-message { margin-bottom: 14px; color: var(--ink); font-size: 13.5px; line-height: 1.45; }
+  #dlgModal .confirm-input { border-radius: 8px; }
+  #dlgModal .confirm-actions { flex-direction: row-reverse; justify-content: flex-start; margin-top: 12px; }
+  #dlgModal .confirm-button { padding: 7px 20px; border-radius: 18px; }
+  .pick-box { display: flex; flex-direction: column; width: min(100%, 680px); height: min(100%, 460px); padding: 16px; text-align: left; }
+  .pick-main { display: flex; flex: 1; min-height: 0; gap: 12px; margin-top: 10px; }
+  .pick-places { flex: none; width: 130px; overflow: auto; }
+  .pick-places button { display: block; width: 100%; padding: 6px 10px; border: 0; border-radius: 8px; background: none; color: var(--ink); font: inherit; text-align: left; cursor: default; }
+  .pick-places button:hover { background: var(--accent-soft); color: var(--accent); }
+  .pick-list { flex: 1; min-width: 0; overflow: auto; border: 1px solid var(--tab-line); border-radius: 10px; }
+  .pick-row { display: flex; align-items: center; gap: 8px; padding: 6px 10px; cursor: default; }
+  .pick-row:hover { background: var(--accent-soft); }
+  .pick-row.sel { background: var(--accent); color: #fff; }
+  .pick-row .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pick-row .sz { flex: none; font-size: 12px; opacity: 0.7; }
+  .pick-path { font-size: 12px; color: var(--ink-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pick-foot { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 12px; color: var(--ink-soft); }
+  .pick-foot label { flex: 1; }
+  .confirm-modal {
+    position: fixed; inset: 0; z-index: 10000; display: flex; align-items: center; justify-content: center;
+    padding: 20px; background: rgba(10, 20, 40, 0.5); opacity: 0; visibility: hidden; pointer-events: none;
+  }
+  .confirm-modal.open { opacity: 1; visibility: visible; pointer-events: auto; }
+  .confirm-box { width: min(100%, 360px); padding: 22px; background: var(--paper); border: 1px solid var(--tab-line); border-radius: 16px; box-shadow: var(--shadow); text-align: center; }
+  .confirm-title { margin-bottom: 8px; font-size: 16px; font-weight: 600; }
+  .confirm-message { margin-bottom: 14px; color: var(--ink-soft); line-height: 1.5; }
+  .confirm-type-label { display: block; margin-bottom: 6px; text-align: left; font-size: 12px; color: var(--ink-soft); }
+  .confirm-required { font-family: ui-monospace, Consolas, monospace; font-weight: 700; color: var(--ink); }
+  .confirm-input { width: 100%; height: 34px; padding: 0 12px; border: 2px solid transparent; border-radius: 10px; background: var(--field); color: var(--ink); font: inherit; outline: none; -webkit-user-select: text; user-select: text; cursor: text; }
+  ::selection { background: var(--accent); color: #fff; }
+  * { scrollbar-width: thin; scrollbar-color: var(--ink-faint) transparent; }
+  input[type=checkbox] { accent-color: var(--accent); }
+  .confirm-input:focus { border-color: var(--accent); }
+  .confirm-input.valid { border-color: #2e9d62; }
+  .confirm-hint { min-height: 16px; margin-top: 6px; text-align: left; font-size: 11px; color: var(--ink-faint); }
+  .confirm-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+  .confirm-button { padding: 8px 18px; border: 1px solid var(--tab-line); border-radius: 18px; background: none; color: var(--accent); font: inherit; font-weight: 600; }
+  .confirm-button:hover { background: var(--accent-soft); }
+  .confirm-button.danger { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .confirm-button.danger:hover { filter: brightness(1.08); }
+  .confirm-button.danger:disabled { opacity: 0.4; }
+</style>
+<style id="skin">/*__SKIN_CSS__*/</style>
+</head>
+<body>
+<div id="chrome">
+  <div id="tabs">
+    <div id="mark" title="Orbit">
+      <svg viewBox="-2 -2 28 28" style="overflow:visible" aria-hidden="true"><defs><clipPath id="ob-f-ui"><rect x="-4" y="12" width="32" height="16"/></clipPath></defs><g transform="rotate(-24 12 12)"><ellipse cx="12" cy="12" rx="10.5" ry="3.7" fill="none" stroke="currentColor" stroke-width="1.1" opacity=".5"/><circle r="1.9" style="fill:var(--paper,#fff)" stroke="currentColor" stroke-width="1.1"><animateMotion dur="5s" repeatCount="indefinite" path="M22.5 12 A10.5 3.7 0 1 1 1.5 12 A10.5 3.7 0 1 1 22.5 12"/></circle><circle cx="12" cy="12" r="5.8" fill="currentColor"/><path d="M1.5 12 A10.5 3.7 0 0 0 22.5 12" fill="none" stroke="currentColor" stroke-width="1.1" opacity=".5"/><g clip-path="url(#ob-f-ui)"><circle r="1.9" style="fill:var(--paper,#fff)" stroke="currentColor" stroke-width="1.1"><animateMotion dur="5s" repeatCount="indefinite" path="M22.5 12 A10.5 3.7 0 1 1 1.5 12 A10.5 3.7 0 1 1 22.5 12"/></circle></g></g></svg>
+    </div>
+    <button id="tabsearch" title="Search tabs"><svg class="i" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3.5 3.5"/></svg></button>
+    <div id="strip" style="display:contents"></div>
+    <button id="newtab" title="New tab"><svg class="i" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></svg></button>
+    <div class="grow"></div>
+    <div id="privtag">Private</div>
+  </div>
+  <div id="bar">
+    <button class="nb" id="back" title="Back"><svg class="i" viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg></button>
+    <button class="nb" id="fwd" title="Forward"><svg class="i" viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></button>
+    <button class="nb" id="reload" title="Reload"><svg class="i" viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.8-3.8"/><path d="M13 2.5v3h-3"/></svg></button>
+    <button class="nb" id="home" title="Home"><svg class="i" viewBox="0 0 16 16"><path d="M2.5 8 8 3l5.5 5M4 7v6h8V7"/></svg></button>
+    <div id="omni">
+      <span id="sec"></span>
+      <input id="addr" type="text" spellcheck="false" autocomplete="off" placeholder="Search 360 or type an address">
+      <button id="star" title="Bookmark this page (Ctrl+D)" hidden><svg viewBox="0 0 16 16"><path d="M8 1.8l1.9 3.9 4.3.6-3.1 3 .7 4.3L8 11.6l-3.8 2 .7-4.3-3.1-3 4.3-.6z"/></svg></button>
+    </div>
+    <button class="nb" id="med" title="Media controls" hidden><svg class="i" viewBox="0 0 16 16"><path d="M6 11.5V4l6-1.5V10"/><circle cx="4.5" cy="11.5" r="1.8"/><circle cx="10.5" cy="10" r="1.8"/></svg></button>
+    <button class="nb" id="dl" title="Downloads" hidden><svg class="i" viewBox="0 0 16 16"><path d="M8 2.5v8M4.5 7.5 8 11l3.5-3.5M3 13.5h10"/></svg><span class="ring"></span><span class="dot"></span></button>
+    <button class="nb" id="prof" title="You"></button>
+    <button class="nb" id="menu" title="Menu" aria-haspopup="menu"><svg class="i" viewBox="0 0 16 16"><circle cx="8" cy="3.5" r="1.25" fill="currentColor" stroke="none"/><circle cx="8" cy="8" r="1.25" fill="currentColor" stroke="none"/><circle cx="8" cy="12.5" r="1.25" fill="currentColor" stroke="none"/></svg></button>
+  </div>
+  <div id="sug" role="listbox" aria-label="Suggestions"></div>
+  <div id="bmbar"></div>
+  <div id="loadbar" aria-hidden="true"><div class="loading-progress"></div></div>
+</div>
+
+<div id="hover"><b></b><span></span></div>
+<div id="pal"><div class="box" role="dialog" aria-label="Command palette"><input id="palq" type="text" spellcheck="false" autocomplete="off" placeholder="Type a command, or the name of an open tab"><div class="list" id="pall"></div></div></div>
+<div class="pop" id="pop"></div>
+<div id="scrim"></div>
+<div id="backdrop"></div>
+
+<div id="menuwrap">
+  <div class="c-dropdown" id="dropdown" data-open="false">
+    <div class="c-dropdown__menu" role="menu" aria-label="Orbit menu">
+      <button class="c-dropdown__item mn-row" role="menuitem" data-cmd="newtab" data-i="plus"><span class="mn-ic"></span><span class="mn-tx">New tab</span><span class="mn-sc">Ctrl+T</span></button>
+      <button class="c-dropdown__item mn-row" role="menuitem" data-key="newwindow" data-i="window"><span class="mn-ic"></span><span class="mn-tx">New window</span><span class="mn-sc">Ctrl+N</span></button>
+      <button class="c-dropdown__item mn-row" role="menuitem" data-cmd="private" data-i="mask"><span class="mn-ic"></span><span class="mn-tx">New private window</span><span class="mn-sc">Ctrl+Shift+N</span></button>
+      <div class="menu-sep"></div>
+      <button class="c-dropdown__item mn-row" role="menuitem" data-open="orbit://passwords" data-i="key"><span class="mn-ic"></span><span class="mn-tx">Passwords</span></button>
+      <button class="c-dropdown__item mn-row" role="menuitem" data-open="orbit://history" data-i="clock"><span class="mn-ic"></span><span class="mn-tx">History</span><span class="mn-sc">Ctrl+H</span></button>
+      <button class="c-dropdown__item mn-row" role="menuitem" data-open="orbit://downloads" data-i="down"><span class="mn-ic"></span><span class="mn-tx">Downloads</span><span class="mn-sc">Ctrl+J</span></button>
+      <button class="c-dropdown__item mn-row" role="menuitem" data-open="orbit://bookmarks" data-i="star"><span class="mn-ic"></span><span class="mn-tx">Bookmarks</span><span class="mn-sc">Ctrl+Shift+O</span></button>
+      <button class="c-dropdown__item mn-row" role="menuitem" data-open="orbit://reading" data-i="book"><span class="mn-ic"></span><span class="mn-tx">Reading list</span></button>
+      <button class="c-dropdown__item mn-row" role="menuitem" data-open="orbit://notes" data-i="note"><span class="mn-ic"></span><span class="mn-tx">Notes</span></button>
+      <button class="c-dropdown__item mn-row" role="menuitem" data-open="orbit://apps" data-i="grid"><span class="mn-ic"></span><span class="mn-tx">Apps</span></button>
+      <button class="c-dropdown__item mn-row" role="menuitem" data-open="orbit://extensions" data-i="puzzle"><span class="mn-ic"></span><span class="mn-tx">Extensions</span></button>
+      <button class="c-dropdown__item mn-row" role="menuitem" data-cmd="clear" data-i="trash"><span class="mn-ic"></span><span class="mn-tx">Delete browsing data…</span><span class="mn-sc">Ctrl+Shift+Del</span></button>
+      <div class="menu-sep"></div>
+      <div class="mn-zoom"><span class="mn-tx">Zoom</span>
+        <button class="c-dropdown__item zb" role="menuitem" data-key="zoom_out" data-keep="1" aria-label="Zoom out">−</button>
+        <span class="zv" id="mnzoom">100%</span>
+        <button class="c-dropdown__item zb" role="menuitem" data-key="zoom_in" data-keep="1" aria-label="Zoom in">+</button>
+        <button class="c-dropdown__item zb" role="menuitem" data-key="fullscreen" aria-label="Full screen" data-i="full"><span class="mn-ic"></span></button>
+      </div>
+      <div class="menu-sep"></div>
+      <button class="c-dropdown__item mn-row" role="menuitem" data-key="print" data-i="print"><span class="mn-ic"></span><span class="mn-tx">Print…</span><span class="mn-sc">Ctrl+P</span></button>
+      <button class="c-dropdown__item mn-row" role="menuitem" data-key="find" data-i="find"><span class="mn-ic"></span><span class="mn-tx">Find in page…</span><span class="mn-sc">Ctrl+F</span></button>
+      <button class="c-dropdown__item mn-row" role="menuitem" data-cmd="reader" data-i="read"><span class="mn-ic"></span><span class="mn-tx">Reader mode</span><span class="mn-sc">Ctrl+Alt+R</span></button>
+      <button class="c-dropdown__item mn-row" role="menuitem" data-cmd="dark" data-i="moon"><span class="mn-ic"></span><span class="mn-tx">Dark pages</span><span class="mn-sc">Ctrl+Alt+D</span></button>
+      <button class="c-dropdown__item mn-row" role="menuitem" data-cmd="split" data-i="split"><span class="mn-ic"></span><span class="mn-tx">Split view</span><span class="mn-sc">Ctrl+Shift+S</span></button>
+      <button class="c-dropdown__item mn-row" role="menuitem" data-cmd="install_app" data-i="down"><span class="mn-ic"></span><span class="mn-tx">Install this site as an app</span></button>
+      <button class="c-dropdown__item mn-row" role="menuitem" data-cmd="devtools" data-i="code"><span class="mn-ic"></span><span class="mn-tx">Developer tools</span><span class="mn-sc">F12</span></button>
+      <button class="c-dropdown__item mn-row" role="menuitem" data-open="orbit://performance" data-i="gauge"><span class="mn-ic"></span><span class="mn-tx">Task manager</span></button>
+      <button class="c-dropdown__item mn-row" role="menuitem" data-open="orbit://ublock" data-i="shield"><span class="mn-ic"></span><span class="mn-tx">Ad blocker</span></button>
+      <button class="c-dropdown__item mn-row" role="menuitem" data-cmd="palette" data-i="cmd"><span class="mn-ic"></span><span class="mn-tx">Command palette</span><span class="mn-sc">Ctrl+Shift+A</span></button>
+      <div class="menu-sep"></div>
+      <button class="c-dropdown__item mn-row" role="menuitem" data-open="orbit://settings" data-i="gear"><span class="mn-ic"></span><span class="mn-tx">Settings</span><span class="mn-sc">Ctrl+,</span></button>
+      <button class="c-dropdown__item mn-row" role="menuitem" data-open="orbit://version" data-i="info"><span class="mn-ic"></span><span class="mn-tx">About Orbit</span></button>
+      <button class="c-dropdown__item mn-row" role="menuitem" data-open="orbit://credits" data-i="doc"><span class="mn-ic"></span><span class="mn-tx">Credits</span></button>
+      <button class="c-dropdown__item mn-row" role="menuitem" data-cmd="quit" data-i="power"><span class="mn-ic"></span><span class="mn-tx">Exit</span></button>
+    </div>
+  </div>
+</div>
+
+<div class="confirm-modal" id="confirmModal" aria-hidden="true">
+  <div class="confirm-box" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmMessage">
+    <div class="confirm-title" id="confirmTitle">Clear browsing data?</div>
+    <div class="confirm-message" id="confirmMessage">This removes cookies, cache and site data for every tab, and signs you out of sites. Open tabs stay open.</div>
+    <label class="confirm-type-label" for="confirmInput">Type <span class="confirm-required" id="confirmRequired">CLEAR</span> to confirm.</label>
+    <input class="confirm-input" id="confirmInput" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="CLEAR">
+    <div class="confirm-hint" id="confirmHint">Enter the exact text shown above.</div>
+    <div class="confirm-actions">
+      <button class="confirm-button" id="confirmCancel" type="button">Cancel</button>
+      <button class="confirm-button danger" id="confirmAccept" type="button" disabled>Clear data</button>
+    </div>
+  </div>
+</div>
+
+<div class="ctx" id="ctx" role="menu"></div>
+
+<div class="confirm-modal" id="dlgModal" aria-hidden="true">
+  <div class="confirm-box dlg-box" role="alertdialog" aria-modal="true" aria-labelledby="dlgTitle" aria-describedby="dlgMsg">
+    <div class="confirm-title" id="dlgTitle"></div>
+    <div class="confirm-message" id="dlgMsg"></div>
+    <input class="confirm-input" id="dlgInput" type="text" autocomplete="off" spellcheck="false" hidden>
+    <div class="confirm-actions">
+      <button class="confirm-button" id="dlgCancel" type="button">Cancel</button>
+      <button class="confirm-button danger" id="dlgOk" type="button">OK</button>
+    </div>
+  </div>
+</div>
+
+<div class="confirm-modal" id="pickModal" aria-hidden="true">
+  <div class="confirm-box pick-box" role="dialog" aria-modal="true" aria-labelledby="pickTitle">
+    <div class="confirm-title" id="pickTitle" style="margin:0">Choose a file</div>
+    <div class="pick-path" id="pickPath"></div>
+    <div class="pick-main">
+      <div class="pick-places" id="pickPlaces"></div>
+      <div class="pick-list" id="pickList"></div>
+    </div>
+    <div class="pick-foot">
+      <label><input type="checkbox" id="pickAll"> Show all files</label>
+      <span id="pickCount"></span>
+      <button class="confirm-button" id="pickCancel" type="button">Cancel</button>
+      <button class="confirm-button danger" id="pickOk" type="button" disabled>Choose</button>
+    </div>
+  </div>
+</div>
+
+<div class="confirm-modal" id="renameModal" aria-hidden="true">
+  <div class="confirm-box" role="dialog" aria-modal="true" aria-labelledby="renameTitle">
+    <div class="confirm-title" id="renameTitle">Name this group</div>
+    <input class="confirm-input" id="renameInput" type="text" maxlength="30" autocomplete="off" spellcheck="false" placeholder="Group name">
+    <div class="confirm-actions">
+      <button class="confirm-button" id="renameCancel" type="button">Cancel</button>
+      <button class="confirm-button danger" id="renameSave" type="button">Save</button>
+    </div>
+  </div>
+</div>
+
+<script>/*__SKIN_JS__*/</script>
+<script>
+(function () {
+/*__KEYS__*/
+  var state = { tabs: [], groups: [], theme: 'blue', private: false };
+  var strip = document.getElementById('strip');
+  var addr = document.getElementById('addr');
+  var dropdown = document.getElementById('dropdown');
+  var loadbar = document.getElementById('loadbar');
+  var modal = document.getElementById('confirmModal');
+  var cInput = document.getElementById('confirmInput');
+  var cAccept = document.getElementById('confirmAccept');
+  var star = document.getElementById('star');
+  var ctx = document.getElementById('ctx');
+  var rModal = document.getElementById('renameModal');
+  var rInput = document.getElementById('renameInput');
+  var swatches = document.getElementById('swatches') || document.createElement('div');
+  var GROUP_COLORS = [['Blue', '#4a86f0'], ['Red', '#e5534b'], ['Yellow', '#d99a1f'], ['Green', '#2ea06b'], ['Purple', '#a66bd6'], ['Pink', '#e06aa0'], ['Cyan', '#25a8b6'], ['Grey', '#7d879b']];
+  var THEMES = [['blue', 'Blue', '#1a62e6'], ['teal', 'Teal', '#049a8b'], ['violet', 'Violet', '#6e2fda'], ['rose', 'Rose', '#d11a57'], ['amber', 'Amber', '#c26c0a'], ['graphite', 'Graphite', '#4c5361']];
+  var renameGid = 0;
+  var REQUIRED = 'CLEAR';
+  var overlay = false;
+
+  function send(o) { try { window.ipc.postMessage(JSON.stringify(o)); } catch (e) {} }
+  document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  function active() { return state.tabs.filter(function (t) { return t.active; })[0]; }
+
+  function xIcon() {
+    var s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    s.setAttribute('class', 'i'); s.setAttribute('viewBox', '0 0 16 16');
+    var p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    p.setAttribute('d', 'M4.5 4.5l7 7M11.5 4.5l-7 7');
+    s.appendChild(p);
+    return s;
+  }
+
+  function groupById(id) {
+    var list = state.groups || [];
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+    return null;
+  }
+  function gcolor(g) { return GROUP_COLORS[g.color % GROUP_COLORS.length][1]; }
+  function gname(g) { return g.name || (GROUP_COLORS[g.color % GROUP_COLORS.length][0] + ' group'); }
+
+  // The tab shrinks away first, then Orbit closes it.
+  function closeTab(el, id) {
+    if (el.classList.contains('leaving')) return;
+    el.classList.add('leaving');
+    setTimeout(function () { send({ cmd: 'closetab', id: id }); }, 150);
+  }
+  function render() {
+    document.documentElement.dataset.theme = state.private ? 'private' : (state.theme || 'blue');
+    document.body.classList.toggle('private', !!state.private);
+    Array.prototype.forEach.call(swatches.children, function (b) {
+      b.setAttribute('aria-checked', b.dataset.theme === (state.theme || 'blue') ? 'true' : 'false');
+    });
+    strip.textContent = '';
+    var prev = null;
+    state.tabs.forEach(function (t) {
+      var g = t.group ? groupById(t.group) : null;
+      if (g && g.id !== prev) {
+        var chip = document.createElement('div');
+        chip.className = 'gchip' + (g.name ? '' : ' dot') + (g.collapsed ? ' collapsed' : '');
+        chip.style.setProperty('--g', gcolor(g));
+        chip.textContent = g.name || '';
+        chip.title = gname(g);
+        chip.addEventListener('click', function () { send({ cmd: 'group_toggle', gid: g.id }); });
+        chip.addEventListener('contextmenu', function (e) { e.preventDefault(); groupMenu(g, e.clientX, e.clientY); });
+        strip.appendChild(chip);
+      }
+      prev = g ? g.id : null;
+      if (g && g.collapsed) return;
+      var el = document.createElement('div');
+      el.className = 'tab' + (t.active ? ' active' : '') + (t.asleep ? ' asleep' : '') + (t.pinned ? ' pinned' : '') + (g ? ' grouped' : '');
+      if (g) el.style.setProperty('--g', gcolor(g));
+      el.dataset.id = t.id;
+      if (knownIds && !knownIds[t.id]) el.classList.add('enter');
+      if (state.split === t.id) { el.classList.add('split-pair'); el.title = t.title + ' (split view)'; }
+      var label = document.createElement('span');
+      label.className = 't';
+      label.textContent = t.pinned ? ((t.title || '').trim().charAt(0).toUpperCase() || '\u2022') : t.title;
+      var x = document.createElement('button');
+      x.className = 'x'; x.title = 'Close tab';
+      x.appendChild(xIcon());
+      x.addEventListener('click', function (e) { e.stopPropagation(); closeTab(el, t.id); });
+      if (t.icon && /^https?:/.test(t.icon)) {
+        var fav = document.createElement('img');
+        fav.className = 'fav'; fav.alt = ''; fav.referrerPolicy = 'no-referrer'; fav.src = t.icon;
+        fav.addEventListener('error', function () { fav.remove(); });
+        el.appendChild(fav);
+        if (t.pinned) label.style.display = 'none';
+      }
+      el.appendChild(label);
+      if (t.media && t.media.on) {
+        var aud = document.createElement('button');
+        aud.className = 'aud'; aud.title = t.media.muted ? 'Unmute tab' : 'Mute tab';
+        aud.appendChild(speaker(!!t.media.muted));
+        aud.addEventListener('mousedown', function (e) { e.stopPropagation(); });
+        aud.addEventListener('click', function (e) { e.stopPropagation(); send({ cmd: 'media', id: t.id, text: 'mute' }); });
+        el.appendChild(aud);
+      }
+      el.appendChild(x);
+      el.addEventListener('mousedown', function (e) { tabDown(e, t, el); });
+      el.addEventListener('mousemove', function (e) {
+        var r = el.getBoundingClientRect();
+        el.style.setProperty('--mx', (e.clientX - r.left) + 'px'); el.style.setProperty('--my', (e.clientY - r.top) + 'px');
+      });
+      el.addEventListener('mouseenter', function () { showHover(t, el); });
+      el.addEventListener('mouseleave', hideHover);
+      el.addEventListener('auxclick', function (e) { if (e.button === 1) closeTab(el, t.id); });
+      el.addEventListener('contextmenu', function (e) { e.preventDefault(); tabMenu(t, e.clientX, e.clientY); });
+      strip.appendChild(el);
+    });
+    var activeTab = strip.querySelector('.tab.active');
+    if (activeTab && !RAIL) revealTab(activeTab);
+    updateSec();
+    renderBm();
+    knownIds = {};
+    state.tabs.forEach(function (t) { knownIds[t.id] = true; });
+    updateButtons();
+    var a = active();
+    if (a && document.activeElement !== addr) addr.value = shownUrl(a);
+    loadbar.classList.toggle('on', !!(a && a.loading));
+    star.hidden = !(a && a.bookmarkable);
+    star.classList.toggle('on', !!(a && a.bookmarked));
+  }
+
+  /*__RIPPLE__*/
+  var RAIL = !!window.__RAIL;
+  document.body.classList.toggle('rail', RAIL);
+  function applyLook(s) {
+    var l = s.look || {}, r = document.documentElement;
+    document.body.classList.toggle('vert', !!s.vertical);
+    document.body.classList.toggle('app', !!s.app);
+    document.body.classList.toggle('bm', !!s.bmbar && !RAIL && !s.app);
+    r.dataset.motion = l.motion === 'off' ? 'off' : 'on';
+    if (l.scheme === 'light' || l.scheme === 'dark') r.dataset.scheme = l.scheme; else delete r.dataset.scheme;
+    canMirror = !!s.mirror && !RAIL;
+    paintMenu(s);
+    var me = s.me || {}, pb = document.getElementById('prof');
+    if (pb) { pb.textContent = (me.name || '?').trim().charAt(0).toUpperCase(); pb.style.background = me.color || ''; if (me.avatar) { var im = document.createElement('img'); im.src = me.avatar; im.alt = ''; im.referrerPolicy = 'no-referrer'; im.addEventListener('error', function () { im.remove(); }); pb.textContent = ''; pb.appendChild(im); } pb.title = (me.name || 'You') + (me.guest ? ' (Guest)' : '');
+      var sy = me.sync || {}, age = sy.synced ? (Date.now() / 1000 - sy.synced) : 0, ss = 'off', tip = '';
+      if (sy.signed) {
+        if (sy.err) { ss = 'err'; tip = 'Sync problem: ' + sy.err; }
+        else if (!sy.synced) { ss = 'stale'; tip = 'Signed in to 360, not synced yet'; }
+        else if (age > 86400) { ss = 'stale'; tip = 'Last synced ' + Math.floor(age / 86400) + ' day(s) ago'; }
+        else { ss = 'ok'; tip = age < 120 ? 'Synced just now' : 'Synced ' + (age < 7200 ? Math.floor(age / 60) + ' min' : Math.floor(age / 3600) + ' h') + ' ago'; }
+        pb.title += ' \u2014 ' + tip;
+      }
+      pb.dataset.sync = ss; }
+    if (/^#[0-9a-fA-F]{6}$/.test(l.accent || '')) {
+      var n = parseInt(l.accent.slice(1), 16);
+      r.style.setProperty('--accent', l.accent);
+      r.style.setProperty('--accent-soft', 'rgba(' + (n >> 16) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',0.14)');
+    } else { r.style.removeProperty('--accent'); r.style.removeProperty('--accent-soft'); }
+  }
+  // The address bar hides https:// and a bare trailing slash until it is focused.
+  function shownUrl(a) {
+    if (!a || a.url === 'about:blank' || a.url.indexOf('orbit://newtab') === 0) return '';
+    return a.url.replace(/^https:\/\//, '').replace(/^([^\/?#]+)\/$/, '$1');
+  }
+  addr.addEventListener('focus', function () {
+    var a = active();
+    if (a && a.url !== 'about:blank' && a.url.indexOf('orbit://newtab') !== 0 && addr.value === shownUrl(a)) { addr.value = a.url; addr.select(); }
+  });
+  addr.addEventListener('blur', function () { var a = active(); if (a) addr.value = shownUrl(a); });
+  // bookmarks bar: groups first, then loose bookmarks
+  var bmbar = document.getElementById('bmbar');
+  var FOLDER = 'M1.8 4.2V12.5h12.4V5.8H7.6L6.4 4.2z';
+  function bmGo(url) { send({ cmd: 'go', text: url }); }
+  function bmChip(b) {
+    var c = document.createElement('button'); c.type = 'button'; c.className = 'bmc'; c.title = b.title + '\n' + b.url;
+    var av = document.createElement('span'); av.className = 'av'; av.textContent = (b.title || b.url).replace(/^https?:\/\/(www\.)?/, '').charAt(0).toUpperCase();
+    var t = document.createElement('span'); t.className = 't'; t.textContent = b.title || b.url;
+    c.appendChild(av); c.appendChild(t);
+    c.addEventListener('click', function () { bmGo(b.url); });
+    c.addEventListener('auxclick', function (e) { if (e.button === 1) { e.preventDefault(); send({ cmd: 'open_new', text: b.url }); } });
+    c.addEventListener('contextmenu', function (e) { e.preventDefault(); e.stopPropagation(); bmMenu(b, e.clientX, e.clientY); });
+    return c;
+  }
+  function bmGroups() { var g = []; (state.bookmarks || []).forEach(function (b) { if (b.group && g.indexOf(b.group) < 0) g.push(b.group); }); return g; }
+  function bmMenu(b, x, y) {
+    var items = [{ label: 'Open in new tab', fn: function () { send({ cmd: 'open_new', text: b.url }); } }, '-'];
+    bmGroups().forEach(function (g) { if (g !== b.group) items.push({ label: 'Move to \u201c' + g + '\u201d', fn: function () { send({ cmd: 'bookmark_group', text: b.url, value: g }); } }); });
+    items.push({ label: 'Move to a new group', fn: function () { var n = 'Group ' + (bmGroups().length + 1); send({ cmd: 'bookmark_group', text: b.url, value: n }); } });
+    if (b.group) items.push({ label: 'Remove from group', fn: function () { send({ cmd: 'bookmark_group', text: b.url, value: '' }); } });
+    items.push('-'); items.push({ label: 'Delete', fn: function () { send({ cmd: 'bookmark_remove', text: b.url }); } });
+    openCtx(x, y, items);
+  }
+  function renderBm() {
+    bmbar.textContent = '';
+    if (!state.bmbar || RAIL) return;
+    var bms = state.bookmarks || [];
+    bmGroups().forEach(function (g) {
+      var members = bms.filter(function (b) { return b.group === g; });
+      var c = document.createElement('button'); c.type = 'button'; c.className = 'bmc'; c.title = g;
+      c.appendChild(svgPath(FOLDER));
+      var t = document.createElement('span'); t.className = 't'; t.textContent = g; c.appendChild(t);
+      c.addEventListener('click', function () {
+        var r = c.getBoundingClientRect(), items = members.map(function (b) { return { label: b.title || b.url, fn: function () { bmGo(b.url); } }; });
+        items.push('-'); items.push({ label: 'Open all in new tabs', fn: function () { members.forEach(function (b) { send({ cmd: 'open_new', text: b.url }); }); } });
+        openCtx(r.left, r.bottom + 2, items);
+      });
+      bmbar.appendChild(c);
+    });
+    bms.filter(function (b) { return !b.group; }).forEach(function (b) { bmbar.appendChild(bmChip(b)); });
+    if (!bms.length) { var h = document.createElement('span'); h.className = 'bmhint'; h.textContent = 'Bookmarks you save with the star appear here.'; bmbar.appendChild(h); }
+    var all = document.createElement('button'); all.type = 'button'; all.className = 'bmc all';
+    all.appendChild(svgPath(FOLDER)); var at = document.createElement('span'); at.className = 't'; at.textContent = 'All bookmarks'; all.appendChild(at);
+    all.addEventListener('click', function () { send({ cmd: 'open', text: 'orbit://bookmarks' }); });
+    bmbar.appendChild(all);
+  }
+  var secEl = document.getElementById('sec');
+  var SEC_ICONS = {
+    ok: 'M4 7V5a4 4 0 0 1 8 0v2M3 7h10v7H3z',
+    warn: 'M8 2l6.5 11.5h-13zM8 6.5v3.2M8 11.6v.1',
+    app: 'M8 1.8a6.2 6.2 0 1 0 0 12.4A6.2 6.2 0 0 0 8 1.8zM2 8h12M8 2c2 2 2.6 4 2.6 6S10 12 8 14c-2-2-2.6-4-2.6-6S6 4 8 2z',
+    home: 'M2.5 8 8 3l5.5 5M4 7v6h8V7'
+  };
+  // Keeps the chosen tab in view by moving only the tab strip. (scrollIntoView also scrolls the
+  // window itself, which is how the toolbar used to end up shifted out of place.)
+  function revealTab(t) {
+    var bar = document.getElementById('tabs'), tr = t.getBoundingClientRect(), br = bar.getBoundingClientRect();
+    if (tr.left < br.left + 40) bar.scrollLeft -= br.left + 40 - tr.left;
+    else if (tr.right > br.right - 44) bar.scrollLeft += tr.right - (br.right - 44);
+  }
+  // The toolbar never scrolls: anything that tries to move it (focus, drag, wheel) is undone.
+  window.addEventListener('scroll', function () { if (window.scrollX || window.scrollY) window.scrollTo(0, 0); }, true);
+  document.addEventListener('scroll', function () { var d = document.scrollingElement; if (d && (d.scrollTop || d.scrollLeft)) { d.scrollTop = 0; d.scrollLeft = 0; } }, true);
+  function updateSec() {
+    var a = active(), kind = 'app', tip = 'Orbit page';
+    if (a) {
+      if (/^https:/.test(a.url)) { kind = 'ok'; tip = 'Connection is secure'; }
+      else if (/^http:/.test(a.url)) { kind = 'warn'; tip = 'Connection is not secure'; }
+      else if (/^orbit:\/\/games/.test(a.url)) { kind = 'app'; tip = 'Built-in game'; }
+    }
+    secEl.className = kind; secEl.title = tip; secEl.textContent = '';
+    secEl.appendChild(svgPath(SEC_ICONS[kind]));
+  }
+
+  // command palette
+  var palEl = document.getElementById('pal'), palQ = document.getElementById('palq'), palL = document.getElementById('pall');
+  var palItems = [], palSel = 0;
+  var COMMANDS = [
+    ['New tab', 'Ctrl+T', { cmd: 'key', text: 'newtab' }],
+    ['New private window', 'Ctrl+Shift+N', { cmd: 'key', text: 'private' }],
+    ['Duplicate tab', '', { cmd: 'key', text: 'duplicate' }],
+    ['Close other tabs', '', { cmd: 'key', text: 'close_others' }],
+    ['Reopen closed tab', 'Ctrl+Shift+T', { cmd: 'key', text: 'reopen_tab' }],
+    ['Split view', 'Ctrl+Shift+S', { cmd: 'key', text: 'split' }],
+    ['Translate this page', '', { cmd: 'translate_bar' }],
+    ['Send page to your devices', '', { cmd: 'send_tab' }],
+    ['Picture in picture', '', { cmd: 'pip' }],
+    ['Save page as\u2026', 'Ctrl+S', { cmd: 'save_page' }],
+    ['Vertical tabs', '', { cmd: 'key', text: 'vertical_tabs' }],
+    ['Show or hide bookmarks bar', 'Ctrl+Shift+B', { cmd: 'key', text: 'bookmarks_bar' }],
+    ['Music', '', { cmd: 'open', text: 'orbit://music' }],
+    ['Ad blocker', '', { cmd: 'open', text: 'orbit://ublock' }],
+    ['Reader mode', 'Ctrl+Alt+R', { cmd: 'key', text: 'reader' }],
+    ['Dark pages on / off', 'Ctrl+Alt+D', { cmd: 'key', text: 'dark' }],
+    ['Developer tools', 'F12', { cmd: 'key', text: 'devtools' }],
+    ['Find in page', 'Ctrl+F', { cmd: 'key', text: 'find' }],
+    ['View page source', 'Ctrl+U', { cmd: 'key', text: 'view_source' }],
+    ['Install this site as an app', '', { cmd: 'install_app' }],
+    ['Make Orbit your default browser', '', { cmd: 'default_browser' }],
+    ['Task manager', 'Shift+Esc', { cmd: 'key', text: 'tasks' }],
+    ['Bookmark this page', 'Ctrl+D', { cmd: 'key', text: 'bookmark' }],
+    ['Zoom in', 'Ctrl++', { cmd: 'key', text: 'zoom_in' }],
+    ['Zoom out', 'Ctrl+\u2212', { cmd: 'key', text: 'zoom_out' }],
+    ['Reset zoom', 'Ctrl+0', { cmd: 'key', text: 'zoom_reset' }],
+    ['Full screen', 'F11', { cmd: 'key', text: 'fullscreen' }],
+    ['Bookmarks', 'Ctrl+Shift+B', { cmd: 'open', text: 'orbit://bookmarks' }],
+    ['History', 'Ctrl+H', { cmd: 'open', text: 'orbit://history' }],
+    ['Downloads', 'Ctrl+J', { cmd: 'open', text: 'orbit://downloads' }],
+    ['Passwords', '', { cmd: 'open', text: 'orbit://passwords' }],
+    ['Site permissions', '', { cmd: 'open', text: 'orbit://permissions' }],
+    ['Autofill', '', { cmd: 'open', text: 'orbit://autofill' }],
+    ['Privacy', '', { cmd: 'open', text: 'orbit://privacy' }],
+    ['Reading list', '', { cmd: 'open', text: 'orbit://reading' }],
+    ['Notes', '', { cmd: 'open', text: 'orbit://notes' }],
+    ['Apps', '', { cmd: 'open', text: 'orbit://apps' }],
+    ['Performance', '', { cmd: 'open', text: 'orbit://performance' }],
+    ['Extensions', '', { cmd: 'open', text: 'orbit://extensions' }],
+    ['Settings', 'Ctrl+,', { cmd: 'open', text: 'orbit://settings' }],
+    ['Take the welcome tour', '', { cmd: 'open', text: 'orbit://welcome' }],
+    ['About Orbit', '', { cmd: 'open', text: 'orbit://version' }],
+    ['Clear browsing data', 'Ctrl+Shift+Del', { cmd: 'key', text: 'clear_data' }],
+    ['Games', '', { cmd: 'open', text: 'orbit://games' }]
+  ];
+  function score(q, text) {
+    text = text.toLowerCase();
+    if (!q) return 1;
+    var i = text.indexOf(q); if (i >= 0) return 100 - i;
+    var j = 0; for (var k = 0; k < text.length && j < q.length; k++) if (text[k] === q[j]) j++;
+    return j === q.length ? 10 : 0;
+  }
+  function paintPalette() {
+    var q = palQ.value.trim().toLowerCase(), out = [];
+    state.tabs.forEach(function (t) {
+      var sc = Math.max(score(q, t.title || ''), score(q, t.url || '') - 1);
+      if (q && sc > 0) out.push({ sc: sc + 5, label: t.title || t.url, tag: 'Tab', run: { cmd: 'switch', id: t.id } });
+    });
+    COMMANDS.forEach(function (c) { var sc = score(q, c[0]); if (sc > 0) out.push({ sc: sc, label: c[0], key: c[1], run: c[2] }); });
+    if (q && /^[\w.-]+\.[a-z]{2,}(\/\S*)?$/i.test(q)) out.unshift({ sc: 999, label: 'Go to ' + q, tag: 'Open', run: { cmd: 'newtab_go', text: q } });
+    else if (q) out.push({ sc: 1, label: 'Search for \u201c' + palQ.value.trim() + '\u201d', tag: 'Search', run: { cmd: 'newtab_go', text: palQ.value.trim() } });
+    out.sort(function (a, b) { return b.sc - a.sc; });
+    palItems = out.slice(0, 12); if (palSel >= palItems.length) palSel = 0;
+    palL.textContent = '';
+    if (!palItems.length) { palL.appendChild(Object.assign(document.createElement('div'), { className: 'none', textContent: 'Nothing matches.' })); return; }
+    palItems.forEach(function (it, i) {
+      var r = document.createElement('div'); r.className = 'it' + (i === palSel ? ' on' : '');
+      if (it.tag) { var g = document.createElement('span'); g.className = 'tag'; g.textContent = it.tag; r.appendChild(g); }
+      var l = document.createElement('span'); l.textContent = it.label; r.appendChild(l);
+      if (it.key) { var k = document.createElement('span'); k.className = 'k'; k.textContent = it.key; r.appendChild(k); }
+      r.addEventListener('mousemove', function () { if (palSel !== i) { palSel = i; paintPalette(); } });
+      r.addEventListener('mousedown', function (e) { e.preventDefault(); runPalette(i); });
+      palL.appendChild(r);
+    });
+    var on = palL.querySelector('.on');
+    if (on) { if (on.offsetTop < palL.scrollTop) palL.scrollTop = on.offsetTop; else if (on.offsetTop + on.offsetHeight > palL.scrollTop + palL.clientHeight) palL.scrollTop = on.offsetTop + on.offsetHeight - palL.clientHeight; }
+  }
+  function openPalette() {
+    dropdown.dataset.open = 'false'; ctx.classList.remove('open'); pop.classList.remove('open');
+    palQ.value = ''; palSel = 0; palEl.classList.add('open'); popKind = 'pal';
+    setOverlay(true); paintPalette(); palQ.focus();
+  }
+  function closePalette() { palEl.classList.remove('open'); if (popKind === 'pal') popKind = ''; }
+  function runPalette(i) {
+    var it = palItems[i]; if (!it) return;
+    closeAll();
+    if (it.run.cmd === 'newtab_go') { send({ cmd: 'go', text: it.run.text }); } else send(it.run);
+  }
+  palQ.addEventListener('input', function () { palSel = 0; paintPalette(); });
+  palQ.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowDown') { e.preventDefault(); palSel = (palSel + 1) % Math.max(1, palItems.length); paintPalette(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); palSel = (palSel + palItems.length - 1) % Math.max(1, palItems.length); paintPalette(); }
+    else if (e.key === 'Enter') { e.preventDefault(); runPalette(palSel); }
+    else if (e.key === 'Escape') { e.preventDefault(); closeAll(); }
+  });
+  palEl.addEventListener('mousedown', function (e) { if (e.target === palEl) closeAll(); });
+
+  addr.addEventListener('contextmenu', function (e) {
+    e.preventDefault(); e.stopPropagation();
+    var a = active(), has = addr.selectionStart !== addr.selectionEnd;
+    function run(c) { return function () { addr.focus(); try { document.execCommand(c); } catch (x) {} }; }
+    var items = [];
+    if (has) { items.push({ label: 'Cut', fn: run('cut') }); items.push({ label: 'Copy', fn: run('copy') }); }
+    items.push({ label: 'Paste', fn: function () {
+      addr.focus();
+      var ok = false; try { ok = document.execCommand('paste'); } catch (x) {}
+      if (!ok && navigator.clipboard && navigator.clipboard.readText) navigator.clipboard.readText().then(function (t) { addr.setRangeText(t, addr.selectionStart, addr.selectionEnd, 'end'); }, function () {});
+    } });
+    items.push({ label: 'Paste and go', fn: function () {
+      var go = function (t) { if (t) send({ cmd: 'go', text: t }); };
+      if (navigator.clipboard && navigator.clipboard.readText) navigator.clipboard.readText().then(go, function () {});
+    } });
+    items.push({ label: 'Select all', fn: function () { addr.focus(); addr.select(); } });
+    if (a && /^https?:/.test(a.url)) { items.push('-'); items.push({ label: 'Copy page address', fn: function () { addr.focus(); var v = addr.value; addr.value = a.url; addr.select(); try { document.execCommand('copy'); } catch (x) {} addr.value = v; } }); }
+    openCtx(e.clientX, e.clientY, items);
+  });
+  var knownIds = null, drag = null, pendingRender = false, hoverTimer = 0, popKind = '', seenDl = 0;
+  var pop = document.getElementById('pop'), hoverEl = document.getElementById('hover');
+  var medBtn = document.getElementById('med'), dlBtn = document.getElementById('dl');
+  var NS = 'http://www.w3.org/2000/svg';
+  function svgPath(d, vb) {
+    var s = document.createElementNS(NS, 'svg'); s.setAttribute('viewBox', vb || '0 0 16 16');
+    var p = document.createElementNS(NS, 'path'); p.setAttribute('d', d); s.appendChild(p); return s;
+  }
+  function speaker(muted) {
+    var s = svgPath(muted ? 'M2 6v4h3l4 3V3L5 6zM11 6l3 4M14 6l-3 4' : 'M2 6v4h3l4 3V3L5 6zM11 5.5a3.5 3.5 0 0 1 0 5');
+    s.style.fill = muted ? 'none' : 'currentColor'; s.style.stroke = 'currentColor'; s.style.strokeWidth = muted ? '1.5' : '0';
+    return s;
+  }
+
+  // hover bubble over the toolbar, like Chrome's tab hover card
+  function hideHover() { clearTimeout(hoverTimer); if (tipOn) { tipOn = false; send({ cmd: 'tip_hide' }); } }
+  var tipOn = false;
+  function showHover(t, el) {
+    clearTimeout(hoverTimer);
+    if (drag && drag.moved) return;
+    hoverTimer = setTimeout(function () {
+      if (overlay) return;
+      var r = el.getBoundingClientRect();
+      var sch = document.documentElement.dataset.scheme;
+      var dark = sch === 'dark' || (sch !== 'light' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+      tipOn = true;
+      // The card is drawn inside the page, whose origin is the toolbar's bottom edge (or the rail's right edge).
+      send({ cmd: 'tip', id: t.id, x: RAIL ? 8 : Math.round(r.left), y: RAIL ? Math.round(r.top) : 8, open: dark });
+    }, 420);
+  }
+
+  // drag a tab sideways to reorder
+  function tabDown(e, t, el) {
+    if (e.button !== 0) return;
+    hideHover();
+    if (e.target.closest && e.target.closest('.x,.aud')) return;
+    send({ cmd: 'switch', id: t.id });
+    drag = { id: t.id, el: el, x0: RAIL ? e.clientY : e.clientX, moved: false };
+  }
+  function dragTarget(dx) {
+    var rs = drag.rects, from = drag.from, to = from;
+    var lo = function (r) { return RAIL ? r.top : r.left; }, hi = function (r) { return RAIL ? r.bottom : r.right; };
+    var cx = lo(rs[from]) + (hi(rs[from]) - lo(rs[from])) / 2 + dx;
+    rs.forEach(function (r, i) { if (cx >= lo(r) && cx < hi(r)) to = i; });
+    if (cx < lo(rs[0])) to = 0;
+    if (cx >= hi(rs[rs.length - 1])) to = rs.length - 1;
+    return to;
+  }
+  window.addEventListener('mousemove', function (e) {
+    if (!drag) return;
+    var dx = (RAIL ? e.clientY : e.clientX) - drag.x0;
+    if (!drag.moved) {
+      if (Math.abs(dx) < 6) return;
+      drag.moved = true;
+      drag.els = Array.prototype.slice.call(strip.querySelectorAll('.tab'));
+      drag.rects = drag.els.map(function (el) { return el.getBoundingClientRect(); });
+      drag.from = drag.els.indexOf(drag.el);
+      drag.el.classList.add('dragging');
+    }
+    var AX = RAIL ? 'translateY(' : 'translateX(';
+    drag.el.style.transform = AX + dx + 'px)';
+    var to = dragTarget(dx), w = RAIL ? drag.rects[drag.from].height : drag.rects[drag.from].width;
+    drag.els.forEach(function (el, i) {
+      if (i === drag.from) return;
+      el.classList.add('shift');
+      var move = 0;
+      if (drag.from < to && i > drag.from && i <= to) move = -w;
+      if (drag.from > to && i >= to && i < drag.from) move = w;
+      el.style.transform = move ? AX + move + 'px)' : '';
+    });
+  });
+  function endDrag(commit, e) {
+    if (!drag) return;
+    var d = drag; drag = null;
+    if (d.moved) {
+      var to = commit ? dragTarget((RAIL ? e.clientY : e.clientX) - d.x0) : d.from;
+      d.els.forEach(function (el) { el.style.transform = ''; el.classList.remove('shift', 'dragging'); });
+      if (commit && to !== d.from) {
+        var targetId = +d.els[to].dataset.id, n = -1;
+        state.tabs.forEach(function (t, i) { if (t.id === targetId) n = i; });
+        if (n >= 0) send({ cmd: 'tab_move', id: d.id, n: n });
+      }
+    }
+    if (pendingRender) { pendingRender = false; render(); }
+  }
+  window.addEventListener('mouseup', function (e) { endDrag(true, e); });
+  window.addEventListener('blur', function () { endDrag(false); });
+
+  // media and download buttons
+  function updateButtons() {
+    var mt = state.tabs.filter(function (t) { return t.media; });
+    medBtn.hidden = !mt.length;
+    medBtn.classList.toggle('playing', mt.some(function (t) { return t.media.playing; }));
+    var dls = state.downloads || [];
+    dlBtn.hidden = !dls.length;
+    dlBtn.classList.toggle('busy', dls.some(function (d) { return d.state === 'active'; }));
+    var fresh = dls.some(function (d) { return d.state === 'done' && d.id > seenDl; });
+    dlBtn.classList.toggle('unseen', fresh && popKind !== 'dl');
+    if (pop.classList.contains('open') && popKind) fillPop();
+  }
+  function fillPop() {
+    pop.textContent = '';
+    if (popKind === 'media') {
+      pop.appendChild(Object.assign(document.createElement('h4'), { textContent: 'Media' }));
+      var mt = state.tabs.filter(function (t) { return t.media; });
+      if (!mt.length) pop.appendChild(Object.assign(document.createElement('div'), { className: 'empty', textContent: 'Nothing is playing.' }));
+      mt.forEach(function (t) {
+        var it = document.createElement('div'); it.className = 'item';
+        var b = document.createElement('b'); b.textContent = t.media.title || t.title;
+        var sub = document.createElement('span'); sub.className = 's'; sub.textContent = t.media.artist || '';
+        var ctl = document.createElement('div'); ctl.className = 'ctl';
+        function btn(label, icon, cmd, title) {
+          var x = document.createElement('button'); x.type = 'button'; x.title = title;
+          if (icon) x.appendChild(svgPath(icon)); else x.textContent = label;
+          x.addEventListener('click', function () { send({ cmd: 'media', id: t.id, text: cmd }); });
+          ctl.appendChild(x);
+        }
+        if (t.media.prev) btn('', 'M13 2.5v11L6 8zM3 2.5h2v11H3z', 'prev', 'Previous');
+        btn('\u221210', '', 'back10', 'Back 10 seconds');
+        btn('', t.media.playing ? 'M4 2.5h3v11H4zM9 2.5h3v11H9z' : 'M4 2.5v11l9-5.5z', 'toggle', t.media.playing ? 'Pause' : 'Play');
+        btn('+10', '', 'fwd10', 'Forward 10 seconds');
+        if (t.media.next) btn('', 'M3 2.5v11l7-5.5zM11 2.5h2v11h-2z', 'next', 'Next');
+        btn('', t.media.muted ? 'M2 6v4h3l4 3V3L5 6zM11 6l3 4M14 6l-3 4' : 'M2 6v4h3l4 3V3L5 6zM11 5.5a3.5 3.5 0 0 1 0 5', 'mute', t.media.muted ? 'Unmute' : 'Mute');
+        var go = document.createElement('button'); go.type = 'button'; go.textContent = 'Go to tab'; go.style.cssText = 'width:auto;padding:0 10px;margin-left:auto;font-size:12px';
+        go.addEventListener('click', function () { closeAll(); send({ cmd: 'media', id: t.id, text: 'focus' }); });
+        ctl.appendChild(go);
+        it.appendChild(b); it.appendChild(sub); it.appendChild(ctl); pop.appendChild(it);
+      });
+    } else if (popKind === 'site') {
+      var a = active(), url = a ? a.url : '', host = '', kind = 'app';
+      try { host = new URL(url).hostname; } catch (e) {}
+      if (/^https:/.test(url)) kind = 'ok'; else if (/^http:/.test(url)) kind = 'warn';
+      var head = document.createElement('div'); head.className = 'si-head';
+      var hb = document.createElement('b'); hb.className = kind; hb.appendChild(svgPath(SEC_ICONS[kind]));
+      hb.appendChild(document.createTextNode(kind === 'ok' ? 'Connection is secure' : kind === 'warn' ? 'Connection is not secure' : 'This is an Orbit page'));
+      var hp = document.createElement('p');
+      hp.textContent = kind === 'ok' ? 'Your information (for example, passwords or credit card numbers) is private when it is sent to this site.'
+        : kind === 'warn' ? 'Do not enter anything private on this site (for example, passwords or credit cards): it could be read or changed by others.'
+        : 'This page is part of Orbit and does not use the internet.';
+      head.appendChild(hb); head.appendChild(hp); pop.appendChild(head);
+      if (host) { var hh = document.createElement('div'); hh.className = 'si-host'; hh.textContent = host; pop.appendChild(hh); }
+      pop.appendChild(Object.assign(document.createElement('div'), { className: 'si-sep' }));
+      function siRow(icon, label, url2) {
+        var r = document.createElement('button'); r.type = 'button'; r.className = 'si-row';
+        r.appendChild(svgPath(icon)); r.appendChild(Object.assign(document.createElement('span'), { textContent: label }));
+        var g = svgPath('M6 3l5 5-5 5'); g.setAttribute('class', 'go'); r.appendChild(g);
+        r.addEventListener('click', function () { closeAll(); send({ cmd: 'open', text: url2 }); });
+        pop.appendChild(r);
+      }
+      if (kind !== 'app') {
+        siRow('M8 1.8a6.2 6.2 0 1 0 0 12.4A6.2 6.2 0 0 0 8 1.8zM5.5 6.5h.01M10.5 9.5h.01M8 10.5h.01', 'Cookies and site data', 'orbit://privacy');
+        siRow('M2 4.5h12M2 8h12M2 11.5h12M5 3v3M10.5 6.5v3M7 10v3', 'Site settings', 'orbit://permissions');
+      }
+      siRow('M8 1.8a6.2 6.2 0 1 0 0 12.4A6.2 6.2 0 0 0 8 1.8zM8 7v4M8 4.8v.1', 'About Orbit', 'orbit://version');
+    } else if (popKind === 'prof') {
+      var me = state.me || {};
+      var who = document.createElement('div'); who.className = 'si-head pf-head';
+      var big = document.createElement('span'); big.className = 'pf-av'; big.style.background = me.color || '';
+      big.textContent = ((me.name || 'You').trim().charAt(0) || 'Y').toUpperCase();
+      if (me.avatar) { var im = document.createElement('img'); im.src = me.avatar; im.alt = ''; im.referrerPolicy = 'no-referrer'; im.addEventListener('error', function () { im.remove(); }); big.textContent = ''; big.appendChild(im); }
+      var wt = document.createElement('span'); wt.className = 'pf-who';
+      wt.appendChild(Object.assign(document.createElement('b'), { textContent: me.name || 'You' }));
+      wt.appendChild(Object.assign(document.createElement('em'), { textContent: state.private ? 'Private window' : me.guest ? 'Guest' : (me.sync && me.sync.signed) ? 'Signed in to 360' : 'This profile' }));
+      who.appendChild(big); who.appendChild(wt); pop.appendChild(who);
+      var others = (state.profiles || []).filter(function (p) { return p.id !== me.id; });
+      if (others.length) {
+        pop.appendChild(Object.assign(document.createElement('div'), { className: 'si-sep' }));
+        pop.appendChild(Object.assign(document.createElement('h4'), { textContent: 'Other profiles' }));
+        others.forEach(function (p) {
+          var r = document.createElement('button'); r.type = 'button'; r.className = 'si-row';
+          var d = document.createElement('span'); d.className = 'pf-dot'; d.style.background = p.color || ''; d.textContent = ((p.name || '?').trim().charAt(0) || '?').toUpperCase();
+          var l = document.createElement('span'); l.textContent = p.name;
+          r.appendChild(d); r.appendChild(l);
+          r.addEventListener('click', function () { closeAll(); send({ cmd: 'profile_open', text: p.id || 'default' }); });
+          pop.appendChild(r);
+        });
+      }
+      pop.appendChild(Object.assign(document.createElement('div'), { className: 'si-sep' }));
+      var pfRow = function (icon, label, fn) {
+        var r = document.createElement('button'); r.type = 'button'; r.className = 'si-row';
+        r.appendChild(svgPath(icon)); r.appendChild(Object.assign(document.createElement('span'), { textContent: label }));
+        r.addEventListener('click', function () { closeAll(); fn(); }); pop.appendChild(r);
+      };
+      pfRow('M8 2.500a2.800 2.800 0 1 0 0 5.600 2.800 2.800 0 0 0 0-5.600zM2.500 13.500c.6-2.600 2.800-4 5.500-4s4.900 1.400 5.500 4', 'Manage profiles', function () { send({ cmd: 'open', text: 'orbit://profile' }); });
+      pfRow('M8 3v10M3 8h10', 'Add profile', function () { send({ cmd: 'open', text: 'orbit://profile' }); });
+      pfRow('M5.500 6.500c.3-2 1.200-3 2.500-3s2.200 1 2.500 3M3 13.500c.4-2.400 2.400-3.800 5-3.800s4.600 1.400 5 3.800', 'Browse as Guest', function () { send({ cmd: 'guest_open' }); });
+    } else if (popKind === 'dl') {
+      pop.appendChild(Object.assign(document.createElement('h4'), { textContent: 'Downloads' }));
+      (state.downloads || []).forEach(function (d) {
+        var it = document.createElement('div'); it.className = 'item';
+        var b = document.createElement('b'); b.textContent = d.name;
+        var sub = document.createElement('span'); sub.className = 's';
+        sub.textContent = d.state === 'active' ? 'Downloading\u2026' : d.state === 'done' ? 'Done. Click to show in folder.' : 'Failed';
+        it.appendChild(b); it.appendChild(sub);
+        if (d.state === 'done') it.addEventListener('click', function () { send({ cmd: 'download_reveal', id: d.id }); closeAll(); });
+        pop.appendChild(it);
+      });
+      var foot = document.createElement('div'); foot.className = 'foot';
+      var all = document.createElement('button'); all.type = 'button'; all.textContent = 'Show all downloads';
+      all.addEventListener('click', function () { closeAll(); send({ cmd: 'open', text: 'orbit://downloads' }); });
+      foot.appendChild(all); pop.appendChild(foot);
+    }
+  }
+  function openPop(kind) {
+    if (pop.classList.contains('open') && popKind === kind) { closeAll(); return; }
+    dropdown.dataset.open = 'false'; ctx.classList.remove('open');
+    popKind = kind;
+    if (kind === 'dl') { (state.downloads || []).forEach(function (d) { seenDl = Math.max(seenDl, d.id); }); }
+    fillPop();
+    pop.classList.toggle('site', kind === 'site' || kind === 'prof');
+    if (kind === 'prof') {
+      var pb = document.getElementById('prof').getBoundingClientRect(), pw = Math.min(300, window.innerWidth - 16);
+      pop.style.width = pw + 'px'; pop.style.right = 'auto';
+      pop.style.left = Math.max(8, Math.min(pb.right - pw, window.innerWidth - pw - 8)) + 'px';
+      pop.style.top = (pb.bottom + 6) + 'px';
+    } else if (kind === 'site') {
+      // Hangs under the lock like Chrome's site information panel, kept inside the window.
+      var o = document.getElementById('omni').getBoundingClientRect(), w = Math.min(340, window.innerWidth - 16);
+      pop.style.width = w + 'px'; pop.style.right = 'auto';
+      pop.style.left = Math.max(8, Math.min(o.left, window.innerWidth - w - 8)) + 'px';
+      pop.style.top = (o.bottom + 6) + 'px';
+    } else { pop.style.width = ''; pop.style.right = ''; pop.style.left = ''; pop.style.top = ''; }
+    pop.classList.add('open');
+    hideHover();
+    setOverlay(true);
+    updateButtons();
+  }
+  medBtn.addEventListener('click', function () { openPop('media'); });
+  dlBtn.addEventListener('click', function () { openPop('dl'); });
+  secEl.addEventListener('click', function () { openPop('site'); });
+
+  function openCtx(x, y, items) {
+    ctx.textContent = '';
+    items.forEach(function (it) {
+      if (it === '-') { var sep = document.createElement('div'); sep.className = 'sep'; ctx.appendChild(sep); return; }
+      var b = document.createElement('button');
+      if (it.color) { var d = document.createElement('span'); d.className = 'dot'; d.style.setProperty('--g', it.color); b.appendChild(d); }
+      b.appendChild(document.createTextNode(it.label));
+      b.addEventListener('click', function () { if (!it.keep) closeAll(); it.fn(); });
+      ctx.appendChild(b);
+    });
+    setOverlay(true);
+    ctx.classList.add('open');
+    ctx.style.maxHeight = 'calc(100vh - 90px)';
+    ctx.style.overflow = 'auto';
+    ctx.style.left = Math.max(4, Math.min(x, window.innerWidth - 230)) + 'px';
+    ctx.style.top = Math.max(34, Math.min(y, window.innerHeight - ctx.offsetHeight - 6)) + 'px';
+  }
+
+  function tabMenu(t, x, y) {
+    var items = [];
+    if (t.group) items.push({ label: 'Remove from group', fn: function () { send({ cmd: 'tab_group_remove', id: t.id }); } });
+    items.push({ label: 'Add to new group', fn: function () { send({ cmd: 'tab_group_new', id: t.id }); } });
+    (state.groups || []).forEach(function (g) {
+      if (g.id !== t.group) items.push({ label: 'Add to ' + gname(g), color: gcolor(g), fn: function () { send({ cmd: 'tab_group_add', id: t.id, gid: g.id }); } });
+    });
+    items.push('-');
+    items.push({ label: 'New tab', fn: function () { send({ cmd: 'newtab' }); } });
+    items.push({ label: 'Reload', fn: function () { send({ cmd: 'tab_reload', id: t.id }); } });
+    items.push({ label: t.pinned ? 'Unpin tab' : 'Pin tab', fn: function () { send({ cmd: 'tab_pin', id: t.id }); } });
+    items.push({ label: 'Duplicate', fn: function () { send({ cmd: 'tab_duplicate', id: t.id }); } });
+    if (t.media && t.media.on) items.push({ label: t.media.muted ? 'Unmute site' : 'Mute site', fn: function () { send({ cmd: 'media', id: t.id, text: 'mute' }); } });
+    items.push({ label: t.id === state.split ? 'Leave split view' : 'Open in split view', fn: function () { send({ cmd: 'tab_split', id: t.id }); } });
+    if (!t.asleep && !t.active) items.push({ label: 'Put to sleep', fn: function () { send({ cmd: 'sleep_tab', id: t.id }); } });
+    items.push('-');
+    items.push({ label: 'Close tab', fn: function () { send({ cmd: 'closetab', id: t.id }); } });
+    items.push({ label: 'Close other tabs', fn: function () { send({ cmd: 'tab_close_others', id: t.id }); } });
+    items.push({ label: 'Close tabs to the right', fn: function () { send({ cmd: 'tab_close_right', id: t.id }); } });
+    items.push({ label: 'Reopen closed tab', fn: function () { send({ cmd: 'key', text: 'reopen_tab' }); } });
+    openCtx(x, y, items);
+  }
+
+  function groupMenu(g, x, y) {
+    var items = [{ label: 'Rename group…', keep: true, fn: function () { showRename(g); } }];
+    GROUP_COLORS.forEach(function (c, i) {
+      if (i !== g.color) items.push({ label: c[0], color: c[1], fn: function () { send({ cmd: 'group_color', gid: g.id, n: i }); } });
+    });
+    items.push('-');
+    items.push({ label: 'Ungroup', fn: function () { send({ cmd: 'group_ungroup', gid: g.id }); } });
+    items.push({ label: 'Close group', fn: function () { send({ cmd: 'group_close', gid: g.id }); } });
+    openCtx(x, y, items);
+  }
+
+  function showRename(g) {
+    ctx.classList.remove('open');
+    renameGid = g.id;
+    rInput.value = g.name || '';
+    rModal.classList.add('open');
+    rModal.setAttribute('aria-hidden', 'false');
+    setTimeout(function () { rInput.focus(); rInput.select(); }, 0);
+  }
+
+  function hideRename() {
+    rModal.classList.remove('open');
+    rModal.setAttribute('aria-hidden', 'true');
+  }
+
+  function setOverlay(on) {
+    if (overlay === on) return;
+    overlay = on;
+    document.body.classList.toggle('overlay', on);
+    // Popups are drawn inside the page being viewed when they can be, so the page stays visible.
+    // A page waiting on alert()/confirm()/prompt() is frozen and cannot draw anything, so those
+    // dialogs still take over the window.
+    if (!on) document.body.classList.remove('mp');
+    if (on) usedMirror = canMirror && !mirrorBroken && !dlgModal.classList.contains('open');
+    if (on) document.body.classList.toggle('mp', !!usedMirror);
+    if (usedMirror) { if (on) mirrorStart(); else mirrorStop(); if (!on) usedMirror = false; return; }
+    send({ cmd: 'overlay', open: on });
+  }
+
+  var usedMirror = false, canMirror = false, mirrorBroken = false, mirrorObs = null, mirrorT = 0, cssSent = false, cssCache = '';
+  function popupRoots() { return [dropdown, ctx, pop, palEl, modal, rModal, dlgModal, pickModal, sugEl].filter(function (e) { return e; }); }
+  function openRoots() { return popupRoots().filter(function (e) { return e.dataset.open === 'true' || e.classList.contains('open'); }); }
+  // The toolbar's own stylesheet, rewritten to work inside a shadow root.
+  function shadowCss() {
+    if (cssCache) return cssCache;
+    var out = '';
+    Array.prototype.forEach.call(document.styleSheets, function (ss) {
+      try { Array.prototype.forEach.call(ss.cssRules, function (r) { out += r.cssText + '\n'; }); } catch (e) {}
+    });
+    out = out
+      .replace(/:root((?::not\((?:[^()])*\)|\[[^\]]*\])*)/g, function (m, g) { return g ? ':host(' + g + ')' : ':host'; })
+      .replace(/(^|[\s,>+~}{])body(?![\w-])/g, '$1.__b')
+      .replace(/(^|[\s,}{])html(?![\w-])/g, '$1:host');
+    cssCache = out;
+    return out;
+  }
+  function mirrorPaint() {
+    var roots = openRoots();
+    if (!roots.length) return;
+    var k = 0, parts = [];
+    roots.forEach(function (r) {
+      [r].concat(Array.prototype.slice.call(r.querySelectorAll('*'))).forEach(function (n) { n.setAttribute('data-mid', String(k++)); });
+      var rc = r.getBoundingClientRect(), cs = getComputedStyle(r);
+      var full = cs.position === 'fixed' && rc.width > innerWidth * 0.8 && rc.height > innerHeight * 0.6;
+      var c = r.cloneNode(true);
+      var a = r.querySelectorAll('input,textarea'), b = c.querySelectorAll('input,textarea');
+      for (var i = 0; i < a.length; i++) { if (b[i]) b[i].setAttribute('value', a[i].value); if (b[i] && b[i].tagName === 'TEXTAREA') b[i].textContent = a[i].value; }
+      parts.push({ html: c.outerHTML, x: rc.left, y: rc.top, w: Math.ceil(rc.width), h: Math.ceil(rc.height), full: full });
+    });
+    var ds = document.documentElement.dataset, attrs = {};
+    Object.keys(ds).forEach(function (n) { attrs[n.replace(/[A-Z]/g, function (m) { return '-' + m.toLowerCase(); })] = ds[n]; });
+    var payload = { parts: parts, attrs: attrs, bodyClass: document.body.className.replace(/(^|\s)mp(?=\s|$)/g, ''), nofocus: document.activeElement === addr };
+    if (!cssSent) { payload.css = shadowCss(); cssSent = true; }
+    send({ cmd: 'mirror_show', text: JSON.stringify(payload) });
+  }
+  function mirrorStart() {
+    cssSent = false;
+    mirrorPaint();
+    if (!mirrorObs) {
+      mirrorObs = new MutationObserver(function () { clearTimeout(mirrorT); mirrorT = setTimeout(mirrorPaint, 30); });
+    }
+    popupRoots().forEach(function (r) { mirrorObs.observe(r, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class', 'style', 'data-open', 'disabled', 'hidden'] }); });
+    setTimeout(function () { if (overlay) mirrorPaint(); }, 260);
+  }
+  function mirrorStop() {
+    if (mirrorObs) mirrorObs.disconnect();
+    clearTimeout(mirrorT);
+    send({ cmd: 'mirror_hide' });
+  }
+
+  function hideConfirm() {
+    modal.classList.remove('open');
+    modal.setAttribute('aria-hidden', 'true');
+    cInput.value = '';
+    cInput.classList.remove('valid');
+    cAccept.disabled = true;
+  }
+
+  function closeMenusOnly() {
+    dropdown.dataset.open = 'false'; ctx.classList.remove('open'); pop.classList.remove('open'); closePalette(); popKind = ''; sugEl.classList.remove('open');
+    if (!dlgOpen() && !pickOpen()) setOverlay(false);
+  }
+  function dlgOpen() { var d = document.getElementById('dlgModal'); return !!(d && d.classList.contains('open')); }
+  function pickOpen() { var d = document.getElementById('pickModal'); return !!(d && d.classList.contains('open')); }
+  function closeAll() {
+    dropdown.dataset.open = 'false';
+    ctx.classList.remove('open');
+    hideRename();
+    hideConfirm();
+    cancelDialogs();
+    cancelPicker();
+    pop.classList.remove('open');
+    sugEl.classList.remove('open');
+    closePalette();
+    popKind = '';
+    setOverlay(false);
+  }
+
+  // ----- pop-ups asked for by pages (alert, confirm, prompt) -----
+  var dlgModal = document.getElementById('dlgModal');
+  var dlgInput = document.getElementById('dlgInput');
+  var dlgQueue = [], dlgCur = null;
+
+  function showNextDialog() {
+    if (dlgCur || !dlgQueue.length) return;
+    dlgCur = dlgQueue.shift();
+    var d = dlgCur;
+    document.getElementById('dlgTitle').textContent = (d.host || 'This page') + ' says';
+    document.getElementById('dlgMsg').textContent = d.message;
+    dlgInput.hidden = d.kind !== 'prompt';
+    dlgInput.value = d.value || '';
+    document.getElementById('dlgCancel').hidden = d.kind === 'alert';
+    dropdown.dataset.open = 'false';
+    dlgModal.classList.add('open');
+    dlgModal.setAttribute('aria-hidden', 'false');
+    setOverlay(true);
+    setTimeout(function () { (d.kind === 'prompt' ? dlgInput : document.getElementById('dlgOk')).focus(); }, 0);
+  }
+  function answerDialog(ok) {
+    var d = dlgCur;
+    if (!d) return;
+    dlgCur = null;
+    send({ cmd: 'dialog_answer', id: d.id, open: ok, text: ok && d.kind === 'prompt' ? dlgInput.value : '' });
+    dlgModal.classList.remove('open');
+    dlgModal.setAttribute('aria-hidden', 'true');
+    if (dlgQueue.length) showNextDialog(); else setOverlay(false);
+  }
+  function cancelDialogs() {
+    if (!dlgCur && !dlgQueue.length) return;
+    var all = (dlgCur ? [dlgCur] : []).concat(dlgQueue);
+    dlgCur = null; dlgQueue = [];
+    all.forEach(function (d) { send({ cmd: 'dialog_answer', id: d.id, open: false, text: '' }); });
+    dlgModal.classList.remove('open');
+    dlgModal.setAttribute('aria-hidden', 'true');
+  }
+
+  // ----- file picker for <input type="file"> -----
+  var pickModal = document.getElementById('pickModal');
+  var pk = { open: false, multiple: false, accept: [], sel: [], last: null };
+  var EXT = {
+    'image/': 'png jpg jpeg gif webp svg bmp ico avif heic',
+    'audio/': 'mp3 wav ogg m4a flac aac opus',
+    'video/': 'mp4 webm mov mkv avi m4v',
+    'text/': 'txt csv md html htm json xml log',
+    'application/pdf': 'pdf'
+  };
+  function acceptList(a) {
+    var out = [];
+    String(a || '').toLowerCase().split(',').forEach(function (t) {
+      t = t.trim();
+      if (!t) return;
+      if (t.charAt(0) === '.') { out.push(t.slice(1)); return; }
+      Object.keys(EXT).forEach(function (k) {
+        if (t === k + '*' || t === k) out = out.concat(EXT[k].split(' '));
+      });
+    });
+    return out;
+  }
+  function fits(name) {
+    if (!pk.accept.length || document.getElementById('pickAll').checked) return true;
+    var e = name.indexOf('.') < 0 ? '' : name.split('.').pop().toLowerCase();
+    return pk.accept.indexOf(e) >= 0;
+  }
+  function fmtSize(n) {
+    if (n < 1024) return n + ' B';
+    if (n < 1048576) return Math.round(n / 1024) + ' KB';
+    if (n < 1073741824) return (n / 1048576).toFixed(1) + ' MB';
+    return (n / 1073741824).toFixed(1) + ' GB';
+  }
+  function pickUpdate() {
+    var ok = document.getElementById('pickOk');
+    ok.disabled = !pk.sel.length;
+    document.getElementById('pickCount').textContent = pk.sel.length ? pk.sel.length + ' selected' : '';
+  }
+  function cancelPicker() {
+    if (!pk.open) return;
+    pk.open = false;
+    send({ cmd: 'pick_done', open: false, text: '[]' });
+    pickModal.classList.remove('open');
+    pickModal.setAttribute('aria-hidden', 'true');
+  }
+  function finishPicker() {
+    if (!pk.open || !pk.sel.length) return;
+    pk.open = false;
+    send({ cmd: 'pick_done', open: true, text: JSON.stringify(pk.sel) });
+    pickModal.classList.remove('open');
+    pickModal.setAttribute('aria-hidden', 'true');
+    setOverlay(false);
+  }
+  function renderPicker(r) {
+    pk.cur = r;
+    document.getElementById('pickPath').textContent = r.path;
+    var pl = document.getElementById('pickPlaces');
+    pl.textContent = '';
+    r.places.forEach(function (p) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.textContent = p.name;
+      b.addEventListener('click', function () { send({ cmd: 'fs_list', text: p.path }); });
+      pl.appendChild(b);
+    });
+    var list = document.getElementById('pickList');
+    list.textContent = '';
+    function row(label, size, cls) {
+      var d = document.createElement('div');
+      d.className = 'pick-row ' + (cls || '');
+      var n = document.createElement('span'); n.className = 'nm'; n.textContent = label; d.appendChild(n);
+      if (size) { var z = document.createElement('span'); z.className = 'sz'; z.textContent = size; d.appendChild(z); }
+      list.appendChild(d);
+      return d;
+    }
+    if (r.parent) {
+      var up = row('\u2191  Up one folder');
+      up.addEventListener('click', function () { send({ cmd: 'fs_list', text: r.parent }); });
+    }
+    r.entries.forEach(function (e) {
+      if (!e.dir && !fits(e.name)) return;
+      var d = row((e.dir ? '\uD83D\uDCC1  ' : '') + e.name, e.dir ? '' : fmtSize(e.size), pk.sel.indexOf(e.path) >= 0 ? 'sel' : '');
+      d.addEventListener('click', function () {
+        if (e.dir) { send({ cmd: 'fs_list', text: e.path }); return; }
+        var i = pk.sel.indexOf(e.path);
+        if (pk.multiple) { if (i >= 0) pk.sel.splice(i, 1); else pk.sel.push(e.path); }
+        else pk.sel = i >= 0 ? [] : [e.path];
+        renderPicker(r);
+      });
+      d.addEventListener('dblclick', function () {
+        if (!e.dir) { pk.sel = pk.multiple && pk.sel.length ? pk.sel : [e.path]; finishPicker(); }
+      });
+    });
+    pickUpdate();
+  }
+
+  function openMenu() {
+    setOverlay(true);
+    dropdown.dataset.open = 'true';
+  }
+
+  function showConfirm() {
+    dropdown.dataset.open = 'false';
+    cInput.value = '';
+    cAccept.disabled = true;
+    modal.classList.add('open');
+    modal.setAttribute('aria-hidden', 'false');
+    setTimeout(function () { cInput.focus(); }, 0);
+  }
+
+  var ENGINE = '360';
+  window.orbit = {
+    mev: function (raw) {
+      var m; try { m = JSON.parse(raw); } catch (e) { return; }
+      if (m.t === 'outside') { closeMenusOnly(); return; }
+      if (m.t === 'fail') { mirrorBroken = true; if (overlay) { mirrorObs && mirrorObs.disconnect(); send({ cmd: 'mirror_hide' }); send({ cmd: 'overlay', open: true }); } return; }
+      var el = (typeof m.mid === 'string' && /^[A-Za-z0-9_-]{1,24}$/.test(m.mid)) ? document.querySelector('[data-mid="' + m.mid + '"]') : null;
+      if (m.t === 'click' && el) el.click();
+      else if (m.t === 'input' && el) { el.value = m.v; el.dispatchEvent(new Event('input', { bubbles: true })); }
+      else if (m.t === 'key') {
+        var tg = el || document.activeElement || document.body;
+        tg.dispatchEvent(new KeyboardEvent('keydown', { key: m.key, shiftKey: !!m.shift, bubbles: true, cancelable: true }));
+      }
+    },
+    dialog: function (d) { dlgQueue.push(d); showNextDialog(); },
+    picker: function (o) {
+      pk.open = true; pk.multiple = !!o.multiple; pk.accept = acceptList(o.accept); pk.sel = [];
+      document.getElementById('pickAll').checked = false;
+      document.getElementById('pickTitle').textContent = (o.multiple ? 'Choose files' : 'Choose a file') + (o.host ? ' for ' + o.host : '');
+      dropdown.dataset.open = 'false';
+      pickModal.classList.add('open');
+      pickModal.setAttribute('aria-hidden', 'false');
+      setOverlay(true);
+      send({ cmd: 'fs_list', text: '' });
+    },
+    fsList: function (r) { if (pk.open) renderPicker(r); },
+    set: function (s) { state = s; ENGINE = s.engine || '360'; addr.placeholder = 'Search ' + ENGINE + ' or type an address'; applyLook(s); if (drag && drag.moved) { pendingRender = true; return; } render(); },
+    palette: function () { openPalette(); },
+    blur: function () { closeMenusOnly(); },
+    focusAddr: function () { addr.focus(); addr.select(); },
+    suggest: function (q, list) { if (q === sugQ) { sugHist = list || []; sugPaint(); } }
+  };
+
+  document.getElementById('newtab').addEventListener('click', function () { send({ cmd: 'newtab' }); });
+  document.getElementById('tabsearch').addEventListener('click', function () { openPalette(); });
+  (function () {
+    var tb = document.getElementById('tabs');
+    tb.addEventListener('wheel', function (e) {
+      if (RAIL || tb.scrollWidth <= tb.clientWidth) return;
+      tb.scrollLeft += Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY; e.preventDefault();
+    }, { passive: false });
+  })();
+  document.getElementById('back').addEventListener('click', function () { send({ cmd: 'back' }); });
+  document.getElementById('fwd').addEventListener('click', function () { send({ cmd: 'forward' }); });
+  document.getElementById('reload').addEventListener('click', function () { send({ cmd: 'reload' }); });
+  document.getElementById('home').addEventListener('click', function () { send({ cmd: 'home' }); });
+  document.getElementById('prof').addEventListener('click', function () { openPop('prof'); });
+  document.getElementById('menu').addEventListener('click', function () {
+    if (overlay) closeAll(); else openMenu();
+  });
+  document.getElementById('scrim').addEventListener('mousedown', closeAll);
+
+  // Menus close the moment the mouse goes down outside them, not when it comes back up.
+  function anyPopupOpen() {
+    return dropdown.dataset.open === 'true' || ctx.classList.contains('open') || pop.classList.contains('open') ||
+      palEl.classList.contains('open') || modal.classList.contains('open') || dlgOpen() || pickOpen() || sugEl.classList.contains('open');
+  }
+  document.addEventListener('mousedown', function (e) {
+    if (!overlay || dlgOpen() || pickOpen() || modal.classList.contains('open')) return;
+    var t = e.target;
+    if (t.closest && t.closest('#menu, #ctx, #pop, #pal, .c-dropdown, #dropdown, #sug, #omni')) return;
+    if (dropdown.contains(t) || ctx.contains(t) || pop.contains(t) || palEl.contains(t)) return;
+    closeMenusOnly();
+  }, true);
+  // If the page is hidden but no popup is open, something went wrong: give the page back.
+  setInterval(function () { if (overlay && !anyPopupOpen()) setOverlay(false); }, 1200);
+
+  Array.prototype.forEach.call(document.querySelectorAll('.c-dropdown__item'), function (item) {
+    item.addEventListener('click', function () {
+      var url = item.getAttribute('data-open');
+      var cmd = item.getAttribute('data-cmd');
+      var key = item.getAttribute('data-key');
+      if (key) { if (!item.hasAttribute('data-keep')) closeAll(); send({ cmd: 'key', text: key }); return; }
+      if (url) { closeAll(); send({ cmd: 'open', text: url }); }
+      else if (cmd === 'newtab') { closeAll(); send({ cmd: 'newtab' }); }
+      else if (cmd === 'private') { closeAll(); send({ cmd: 'private' }); }
+      else if (cmd === 'devtools') { closeAll(); send({ cmd: 'devtools' }); }
+      else if (cmd === 'split' || cmd === 'vertical' || cmd === 'install_app') { closeAll(); send({ cmd: cmd }); }
+      else if (cmd === 'reader' || cmd === 'dark') { closeAll(); send({ cmd: 'key', text: cmd }); }
+      else if (cmd === 'bmbar') { closeAll(); send({ cmd: 'key', text: 'bookmarks_bar' }); }
+      else if (cmd === 'palette') { closeAll(); openPalette(); }
+      else if (cmd === 'clear') { showConfirm(); }
+      else if (cmd === 'quit') { send({ cmd: 'quit' }); }
+    });
+  });
+
+  // ----- three-dot menu -----
+  var MENU_ICONS = {
+    plus: 'M8 3v10M3 8h10', mask: 'M2.5 6c1.5-1 3.5-1.5 5.5-1.5S12 5 13.5 6c.3 2.5-.7 5-2.3 5.5-1 .3-1.7-.5-3.2-.5s-2.200.8-3.200.5C3.200 11 2.200 8.500 2.500 6zM5.500 8h.01M10.500 8h.01',
+    down: 'M8 2.500v8M4.500 7.500 8 11l3.500-3.500M3 13.500h10', gear: 'M8 5.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5zM8 1.500v1.500M8 13v1.500M1.500 8H3M13 8h1.500M3.400 3.400l1 1M11.600 11.600l1 1M12.600 3.400l-1 1M4.400 11.600l-1 1',
+    star: 'M8 2l1.800 3.800 4.200.5-3.100 2.900.8 4.100L8 11.200 4.300 13.300l.8-4.100L2 6.300l4.200-.5z', clock: 'M8 2.500a5.500 5.500 0 1 0 0 11 5.500 5.500 0 0 0 0-11zM8 5v3.200l2 1.300',
+    book: 'M3 3.500h4a1 1 0 0 1 1 1V13a1 1 0 0 0-1-1H3zM13 3.500H9a1 1 0 0 0-1 1V13a1 1 0 0 1 1-1h4z', note: 'M3.500 2.500h9v11h-9zM6 6h4M6 8.500h4M6 11h2',
+    music: 'M6 11.500V4l6-1.500V10M4.500 13.300a1.800 1.800 0 1 0 0-3.600 1.800 1.800 0 0 0 0 3.600zM10.500 11.800a1.800 1.800 0 1 0 0-3.600 1.800 1.800 0 0 0 0 3.600z',
+    grid: 'M3 3h4v4H3zM9 3h4v4H9zM3 9h4v4H3zM9 9h4v4H9z', shield: 'M8 2l5 1.800v4c0 3-2.200 5-5 6-2.800-1-5-3-5-6v-4z', key: 'M5.500 10.500a3 3 0 1 1 2.200-1l5 .2V11.500M10.500 10v1.500',
+    lock: 'M4 7h8v6.500H4zM5.500 7V5a2.500 2.500 0 0 1 5 0v2', form: 'M3 3h10v10H3zM5.500 6.500h5M5.500 9.500h3', trash: 'M3 4.500h10M6.500 4.500V3h3v1.500M4.500 4.500l.6 8.500h5.800l.6-8.500',
+    read: 'M2.500 3.500h11v9h-11zM5 6.500h6M5 9.500h4', moon: 'M12.500 9.500A5 5 0 0 1 6.500 3.500a5 5 0 1 0 6 6z', code: 'M5.500 4.500 2 8l3.500 3.500M10.500 4.500 14 8l-3.500 3.500M9 3 7 13',
+    split: 'M2.500 3.500h11v9h-11zM8 3.500v9', vert: 'M2.500 3.500h11v9h-11zM6 3.500v9', bar: 'M2.500 3.500h11v3h-11zM4 9.500h8M4 12h5', cmd: 'M3 12.500l4-4.500-4-4.500M8.500 12.500H13',
+    puzzle: 'M6 3h2.500a1.200 1.200 0 0 1 2.400 0H13v3a1.200 1.200 0 0 0 0 2.400V13H9.800a1.200 1.200 0 0 0-2.400 0H3V9.500a1.200 1.200 0 0 1 0-2.400V3z', gauge: 'M2.500 11.500a5.500 5.500 0 1 1 11 0M8 11.500l2.500-3.500',
+    doc: 'M4 2.500h5.500L12.500 5.500v8H4zM9.500 2.500v3h3M6 8.500h4M6 11h4', info: 'M8 2.500a5.500 5.500 0 1 0 0 11 5.500 5.500 0 0 0 0-11zM8 7.500v3.500M8 5.200h.01', window: 'M2.500 3.500h11v9h-11zM2.500 6h11', print: 'M4.500 6V2.500h7V6M4.500 11.500h-2v-5h11v5h-2M4.500 9.500h7v4h-7z', find: 'M7 2.500a4.500 4.500 0 1 0 0 9 4.500 4.500 0 0 0 0-9zM10.500 10.500l3 3', full: 'M2.500 6V2.500H6M10 2.500h3.500V6M13.500 10v3.500H10M6 13.500H2.500V10', power: 'M8 2.500v5M4.700 4.700a5 5 0 1 0 6.600 0'
+  };
+  Array.prototype.forEach.call(document.querySelectorAll('#dropdown [data-i]'), function (b) {
+    var d = MENU_ICONS[b.getAttribute('data-i')], h = b.querySelector('.mn-ic');
+    if (!d || !h) return;
+    var sv = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), pa = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    sv.setAttribute('viewBox', '0 0 16 16'); pa.setAttribute('d', d); sv.appendChild(pa); h.appendChild(sv);
+  });
+  function paintMenu(s) {
+    var a = (s.tabs || []).filter(function (t) { return t.active; })[0];
+    var z = document.getElementById('mnzoom');
+    if (z) z.textContent = Math.round(((a && a.zoom) || 1) * 100) + '%';
+  }
+
+  star.addEventListener('click', function () { send({ cmd: 'bookmark_toggle' }); });
+  THEMES.forEach(function (t) {
+    var b = document.createElement('button');
+    b.type = 'button'; b.title = t[1]; b.dataset.theme = t[0];
+    b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', t[0] === 'blue' ? 'true' : 'false');
+    b.style.setProperty('--sw', t[2]);
+    b.addEventListener('click', function () { send({ cmd: 'theme', text: t[0] }); });
+    swatches.appendChild(b);
+  });
+  document.getElementById('dlgOk').addEventListener('click', function () { answerDialog(true); });
+  document.getElementById('dlgCancel').addEventListener('click', function () { answerDialog(false); });
+  dlgInput.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); answerDialog(true); } });
+  document.getElementById('pickCancel').addEventListener('click', closeAll);
+  document.getElementById('pickOk').addEventListener('click', finishPicker);
+  document.getElementById('pickAll').addEventListener('change', function () { if (pk.cur) renderPicker(pk.cur); });
+  document.getElementById('renameCancel').addEventListener('click', closeAll);
+  document.getElementById('renameSave').addEventListener('click', function () {
+    send({ cmd: 'group_rename', gid: renameGid, text: rInput.value });
+    closeAll();
+  });
+  rInput.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); document.getElementById('renameSave').click(); }
+  });
+
+  cInput.addEventListener('input', function () {
+    var ok = cInput.value === REQUIRED;
+    cAccept.disabled = !ok;
+    cInput.classList.toggle('valid', ok);
+  });
+  cInput.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && !cAccept.disabled) { e.preventDefault(); cAccept.click(); }
+  });
+  document.getElementById('confirmCancel').addEventListener('click', closeAll);
+  cAccept.addEventListener('click', function () {
+    if (cAccept.disabled) return;
+    closeAll();
+    send({ cmd: 'clear_data' });
+  });
+
+
+  // ----- address bar suggestions: answers, quick actions, open tabs, bookmarks and history -----
+  var sugEl = document.getElementById('sug'), sugItems = [], sugSel = -1, sugHist = [], sugQ = '', sugTimer = 0, sugTyped = false;
+  function mathEval(src) {
+    var s = src.replace(/×|x(?=\s*[\d(])/gi, '*').replace(/÷/g, '/').replace(/\*\*/g, '^').replace(/,/g, '').replace(/\s+/g, '');
+    if (!/^[\d.+\-*\/^%()]+$/.test(s) || !/[+\-*\/^%]/.test(s.replace(/^[-+]/, '')) || !/\d/.test(s)) return null;
+    var i = 0;
+    function peek() { return s.charAt(i); }
+    function num() {
+      if (peek() === '(') { i++; var v = add(); if (peek() !== ')') throw 0; i++; return v; }
+      var m = /^\d*\.?\d+(?:e[+-]?\d+)?|^\d+\./i.exec(s.slice(i)); if (!m) throw 0; i += m[0].length; return parseFloat(m[0]);
+    }
+    function un() { if (peek() === '-') { i++; return -un(); } if (peek() === '+') { i++; return un(); } return pow(); }
+    function pow() { var b = num(); if (peek() === '^') { i++; return Math.pow(b, un()); } if (peek() === '%') { i++; return b / 100; } return b; }
+    function mul() { var v = un(); for (;;) { var c = peek(); if (c === '*') { i++; v *= un(); } else if (c === '/') { i++; v /= un(); } else return v; } }
+    function add() { var v = mul(); for (;;) { var c = peek(); if (c === '+') { i++; v += mul(); } else if (c === '-') { i++; v -= mul(); } else return v; } }
+    try { var r = add(); if (i !== s.length || !isFinite(r)) return null; return r; } catch (e) { return null; }
+  }
+  var UNITS = {
+    length: { m: 1, km: 1000, cm: 0.01, mm: 0.001, mi: 1609.344, ft: 0.3048, 'in': 0.0254, yd: 0.9144 },
+    mass: { kg: 1, g: 0.001, mg: 0.000001, lb: 0.45359237, oz: 0.028349523125, st: 6.35029318 },
+    volume: { l: 1, ml: 0.001, gal: 3.785411784, qt: 0.946352946, pt: 0.473176473, cup: 0.2365882365, floz: 0.0295735295625, tbsp: 0.01478676478125, tsp: 0.00492892159375 },
+    data: { b: 1, kb: 1e3, mb: 1e6, gb: 1e9, tb: 1e12, kib: 1024, mib: 1048576, gib: 1073741824 },
+    time: { s: 1, min: 60, h: 3600, d: 86400, wk: 604800 },
+    speed: { 'm/s': 1, 'km/h': 0.2777777778, mph: 0.44704, kn: 0.5144444444 }
+  };
+  var UALIAS = { meter: 'm', meters: 'm', metre: 'm', metres: 'm', kilometer: 'km', kilometers: 'km', kilometre: 'km', kilometres: 'km', centimeter: 'cm', centimeters: 'cm', millimeter: 'mm', millimeters: 'mm', mile: 'mi', miles: 'mi', foot: 'ft', feet: 'ft', inch: 'in', inches: 'in', yard: 'yd', yards: 'yd', kilogram: 'kg', kilograms: 'kg', kgs: 'kg', gram: 'g', grams: 'g', pound: 'lb', pounds: 'lb', lbs: 'lb', ounce: 'oz', ounces: 'oz', stone: 'st', liter: 'l', liters: 'l', litre: 'l', litres: 'l', milliliter: 'ml', milliliters: 'ml', gallon: 'gal', gallons: 'gal', quart: 'qt', quarts: 'qt', pint: 'pt', pints: 'pt', cups: 'cup', tablespoon: 'tbsp', tablespoons: 'tbsp', teaspoon: 'tsp', teaspoons: 'tsp', second: 's', seconds: 's', sec: 's', secs: 's', minute: 'min', minutes: 'min', mins: 'min', hour: 'h', hours: 'h', hr: 'h', hrs: 'h', day: 'd', days: 'd', week: 'wk', weeks: 'wk', kph: 'km/h', kmh: 'km/h', knots: 'kn', celsius: 'c', fahrenheit: 'f', kelvin: 'k', '°c': 'c', '°f': 'f', byte: 'b', bytes: 'b', kilobytes: 'kb', megabytes: 'mb', gigabytes: 'gb', terabytes: 'tb' };
+  function unitKey(u) { u = u.toLowerCase(); return UALIAS[u] || u; }
+  function fmtNum(n) { var a = Math.abs(n); return String(parseFloat(a >= 1e9 || (a < 1e-4 && a > 0) ? n.toExponential(6) : n.toPrecision(10))); }
+  function convert(q) {
+    var m = /^(-?[\d.,]+)\s*([a-z°\/]+)\s*(?:to|in|into|as|=)\s*([a-z°\/]+)$/i.exec(q.trim()); if (!m) return null;
+    var v = parseFloat(m[1].replace(/,/g, '')), a = unitKey(m[2]), b = unitKey(m[3]); if (!isFinite(v)) return null;
+    var T = { c: 1, f: 1, k: 1 };
+    if (T[a] && T[b]) {
+      var c = a === 'c' ? v : a === 'f' ? (v - 32) * 5 / 9 : v - 273.15;
+      var r = b === 'c' ? c : b === 'f' ? c * 9 / 5 + 32 : c + 273.15;
+      return fmtNum(v) + ' °' + a.toUpperCase().replace('K', 'K') + ' = ' + fmtNum(r) + ' °' + b.toUpperCase();
+    }
+    for (var k in UNITS) if (UNITS[k][a] && UNITS[k][b]) return fmtNum(v) + ' ' + a + ' = ' + fmtNum(v * UNITS[k][a] / UNITS[k][b]) + ' ' + b;
+    return null;
+  }
+  function looksLikeUrl(q) { return /^[a-z][a-z0-9+.-]*:\/\//i.test(q) || (!/\s/.test(q) && /^[^\s.]+\.[a-z]{2,}(?:[\/:?#].*)?$/i.test(q)); }
+  function closeSug() {
+    sugQ = ''; sugItems = []; sugSel = -1; clearTimeout(sugTimer);
+    if (!sugEl.classList.contains('open')) return;
+    sugEl.classList.remove('open');
+    if (!anyPopupOpen()) setOverlay(false);
+  }
+  function sugAdd(list, icon, main, sub, run, cls) { list.push({ icon: icon, main: main, sub: sub || '', run: run, cls: cls || '' }); }
+  function sugBuild(q) {
+    var out = [], lq = q.toLowerCase(), seen = {};
+    // @tabs, @bookmarks and @history search your own things; "@h" and the like list what matches.
+    var SCOPES = [['@tabs', 'Tabs', '\u25ad'], ['@bookmarks', 'Bookmarks', '\u2605'], ['@history', 'History', '\u25f7']];
+    var sm = /^(@\S*)(?:\s+([\s\S]*))?$/.exec(q);
+    if (sm) {
+      var tg = sm[1].toLowerCase(), term = (sm[2] || '').trim().toLowerCase();
+      for (var si = 0; si < SCOPES.length; si++) {
+        if (SCOPES[si][0] !== tg) continue;
+        var kind = tg;
+        var hit = function (a, b) { return !term || (a || '').toLowerCase().indexOf(term) >= 0 || (b || '').toLowerCase().indexOf(term) >= 0; };
+        if (kind === '@tabs') (state.tabs || []).forEach(function (t) { if (out.length < 9 && hit(t.title, t.url)) sugAdd(out, '\u25ad', t.title || t.url, 'Switch to this tab', function () { send({ cmd: 'switch', id: t.id }); }); });
+        else if (kind === '@bookmarks') (state.bookmarks || []).forEach(function (b) { if (out.length < 9 && hit(b.title, b.url)) sugAdd(out, '\u2605', b.title || b.url, b.url, function () { send({ cmd: 'go', text: b.url }); }); });
+        else sugHist.forEach(function (h) { if (out.length < 9) sugAdd(out, '\u25f7', h.t || h.u, h.u, function () { send({ cmd: 'go', text: h.u }); }); });
+        if (!out.length) sugAdd(out, SCOPES[si][2], 'Nothing found in ' + SCOPES[si][1].toLowerCase(), term ? 'for \u201c' + sm[2].trim() + '\u201d' : '', function () {});
+        return out;
+      }
+      if (sm[2] === undefined) SCOPES.forEach(function (s) {
+        if (s[0].indexOf(tg) === 0) sugAdd(out, s[2], s[0], 'Search your ' + s[1].toLowerCase() + ': type ' + s[0] + ' then a word', function () { addr.value = s[0] + ' '; addr.focus(); sugQ = addr.value.trim(); sugPaint(); });
+      });
+    }
+    var conv = convert(q), calc = conv ? null : mathEval(q);
+    if (conv) sugAdd(out, '=', conv, 'Conversion', function () { addr.value = conv.split(' = ')[1] || conv; addr.focus(); addr.select(); }, 'sgx');
+    else if (calc !== null) { var txt = fmtNum(calc); sugAdd(out, '=', txt, q + '  ·  Calculator', function () { addr.value = txt; addr.focus(); addr.select(); }, 'sgx'); }
+    if (q.charAt(0) === '@') {
+      // @shortcut picks a search engine: "@ddg cats" searches DuckDuckGo for cats
+      var sp = q.search(/\s/), tag = (sp < 0 ? q : q.slice(0, sp)).toLowerCase(), rest = sp < 0 ? '' : q.slice(sp).trim();
+      (state.engines || []).forEach(function (e) {
+        if (rest ? e.shortcut === tag : e.shortcut.indexOf(tag) === 0) {
+          sugAdd(out, '\u2315', rest || e.shortcut, rest ? 'Search ' + e.name : e.name + '  \u00b7  type ' + e.shortcut + ' then your search',
+            function () { if (rest) send({ cmd: 'go', text: q }); else { addr.value = e.shortcut + ' '; addr.focus(); } });
+        }
+      });
+    }
+    if (looksLikeUrl(q)) sugAdd(out, '→', q, 'Go to this address', function () { send({ cmd: 'go', text: q }); });
+    sugAdd(out, '⌕', q, 'Search ' + ENGINE, function () { send({ cmd: 'go', text: q }); });
+    if (q.length >= 3 && !looksLikeUrl(q)) {
+      var n = 0;
+      COMMANDS.forEach(function (c) { if (n < 2 && c[0].toLowerCase().indexOf(lq) >= 0) { n++; sugAdd(out, '⚙', c[0], 'Action' + (c[1] ? '  ·  ' + c[1] : ''), function () { send(c[2]); }); } });
+    }
+    var tn = 0;
+    (state.tabs || []).forEach(function (t) {
+      if (tn >= 2 || t.active || !t.url || t.url.indexOf('orbit://') === 0) return;
+      if ((t.title || '').toLowerCase().indexOf(lq) >= 0 || t.url.toLowerCase().indexOf(lq) >= 0) { tn++; seen[t.url] = 1; sugAdd(out, '▭', t.title || t.url, 'Switch to this tab', function () { send({ cmd: 'switch', id: t.id }); }); }
+    });
+    var bn = 0;
+    (state.bookmarks || []).forEach(function (b) {
+      if (bn >= 3 || seen[b.url]) return;
+      if ((b.title || '').toLowerCase().indexOf(lq) >= 0 || b.url.toLowerCase().indexOf(lq) >= 0) { bn++; seen[b.url] = 1; sugAdd(out, '★', b.title || b.url, b.url, function () { send({ cmd: 'go', text: b.url }); }); }
+    });
+    sugHist.forEach(function (h) { if (!seen[h.u]) { seen[h.u] = 1; sugAdd(out, '◷', h.t || h.u, h.u, function () { send({ cmd: 'go', text: h.u }); }); } });
+    return out.slice(0, 9);
+  }
+  function sugPaint() {
+    var q = sugQ; if (!q) return;
+    sugItems = sugBuild(q); sugSel = Math.min(sugSel, sugItems.length - 1);
+    // typing "@tabs word" and pressing Enter opens the first match
+    if (sugSel < 0 && /^@(tabs|bookmarks|history)\s+\S/i.test(q) && sugItems.length) sugSel = 0;
+    sugEl.textContent = '';
+    sugItems.forEach(function (it, i) {
+      var r = document.createElement('div'); r.className = 'sg' + (i === sugSel ? ' on' : ''); r.setAttribute('role', 'option');
+      var ic = document.createElement('span'); ic.className = 'sgi'; ic.textContent = it.icon; r.appendChild(ic);
+      var m = document.createElement('span'); m.className = 'sgm ' + it.cls; m.textContent = it.main; r.appendChild(m);
+      var sb = document.createElement('span'); sb.className = 'sgs'; sb.textContent = it.sub; r.appendChild(sb);
+      r.addEventListener('mousedown', function (e) { e.preventDefault(); });
+      r.addEventListener('click', function () { var run = it.run; closeSug(); addr.blur(); run(); });
+      sugEl.appendChild(r);
+    });
+    var o = document.getElementById('omni').getBoundingClientRect();
+    sugEl.style.left = Math.max(6, o.left) + 'px'; sugEl.style.top = (o.bottom + 6) + 'px'; sugEl.style.width = Math.min(window.innerWidth - 12, Math.max(360, o.width)) + 'px';
+    if (!sugEl.classList.contains('open')) {
+      dropdown.dataset.open = 'false'; ctx.classList.remove('open'); pop.classList.remove('open'); closePalette();
+      sugEl.classList.add('open');
+      var a = addr.selectionStart, b = addr.selectionEnd;
+      setOverlay(true);
+      addr.focus(); try { addr.setSelectionRange(a, b); } catch (e) {}
+    }
+  }
+  addr.addEventListener('input', function () {
+    var q = addr.value.trim();
+    if (!q) { closeSug(); return; }
+    sugQ = q; sugSel = -1; sugHist = []; sugPaint();
+    clearTimeout(sugTimer); sugTimer = setTimeout(function () { send({ cmd: 'suggest', text: q }); }, 90);
+  });
+  addr.addEventListener('blur', function () { setTimeout(function () { if (document.activeElement !== addr) closeSug(); }, 220); });
+
+  addr.addEventListener('keydown', function (e) {
+    var open = sugEl.classList.contains('open') && sugItems.length;
+    if (open && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+      e.preventDefault();
+      sugSel = e.key === 'ArrowDown' ? (sugSel + 1) % sugItems.length : (sugSel <= 0 ? sugItems.length - 1 : sugSel - 1);
+      sugPaint(); return;
+    }
+    if (e.key === 'Enter') {
+      var it = open && sugSel >= 0 ? sugItems[sugSel] : null;
+      if (it) { var run = it.run; closeSug(); addr.blur(); run(); return; }
+      closeSug(); send({ cmd: 'go', text: addr.value }); addr.blur();
+    }
+    else if (e.key === 'Escape') { if (open) { closeSug(); return; } addr.blur(); render(); }
+  });
+  addr.addEventListener('focus', function () { addr.select(); });
+  addr.addEventListener('blur', render);
+
+  window.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && overlay) { e.preventDefault(); closeAll(); return; }
+    var cmd = orbitKeyCmd(e);
+    if (cmd) { e.preventDefault(); send({ cmd: 'key', text: cmd }); }
+  });
+
+  ['dragover', 'drop'].forEach(function (n) {
+    window.addEventListener(n, function (e) { e.preventDefault(); });
+  });
+  document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+
+  document.addEventListener('DOMContentLoaded', function () { send({ cmd: 'ready' }); });
+})();
+</script>
+<script>
+/* Spelling by region: Orbit's own text follows your region (colour / color). 0 British, 1 American, 2 by device language, 3 Canadian. */
+(function () {
+  var PAIRS = [["color", "colour"], ["colors", "colours"], ["colored", "coloured"], ["favorite", "favourite"], ["favorites", "favourites"], ["behavior", "behaviour"], ["center", "centre"], ["centered", "centred"], ["gray", "grey"], ["customize", "customise"], ["customized", "customised"], ["customization", "customisation"], ["organize", "organise"], ["organized", "organised"], ["recognize", "recognise"], ["personalize", "personalise"], ["anonymize", "anonymise"], ["anonymized", "anonymised"], ["analyze", "analyse"], ["optimize", "optimise"], ["minimize", "minimise"], ["maximize", "maximise"], ["summarize", "summarise"], ["authorize", "authorise"], ["synchronize", "synchronise"], ["canceled", "cancelled"], ["canceling", "cancelling"], ["defense", "defence"], ["catalog", "catalogue"], ["labeled", "labelled"], ["traveling", "travelling"], ["realize", "realise"], ["utilize", "utilise"], ["apologize", "apologise"], ["finalize", "finalise"]];
+  var SPELL0 = /*__SPELL__*/2, cache = {}, busy = false, timer = 0;
+  function mode() { return typeof window.ORBIT_SPELL === 'number' ? window.ORBIT_SPELL : SPELL0; }
+  function target() {
+    var m = mode();
+    if (m === 2) return /^en(-US)?$/i.test(navigator.language || 'en-US') ? 'us' : 'uk';
+    return m === 1 ? 'us' : m === 3 ? 'ca' : 'uk';
+  }
+  function build(t) {
+    if (cache[t]) return cache[t];
+    var map = {}, words = [];
+    PAIRS.forEach(function (p) {
+      if (t === 'ca' && /(ize|ise|izing|ising|ization|isation)/.test(p[0] + p[1]) && !/(our|centre|grey|catalogue|defence)/.test(p[1])) return;
+      var from = t === 'us' ? p[1] : p[0], to = t === 'us' ? p[0] : p[1];
+      if (t === 'ca' && /(ize|ise)/.test(p[0] + p[1])) return;
+      map[from] = to; words.push(from);
+    });
+    words.sort(function (a, b) { return b.length - a.length; });
+    cache[t] = { map: map, re: words.length ? new RegExp('\\b(' + words.join('|') + ')\\b', 'gi') : null };
+    return cache[t];
+  }
+  function conv(s, b) {
+    if (!b.re) return s;
+    return s.replace(b.re, function (w) {
+      var to = b.map[w.toLowerCase()]; if (!to) return w;
+      if (w.length > 1 && w === w.toUpperCase()) return to.toUpperCase();
+      return w.charAt(0) === w.charAt(0).toUpperCase() && w.charAt(0) !== w.charAt(0).toLowerCase() ? to.charAt(0).toUpperCase() + to.slice(1) : to;
+    });
+  }
+  function fix() {
+    if (busy || !document.body) return;
+    busy = true;
+    try {
+      var b = build(target()), tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null), n, list = [];
+      while ((n = tw.nextNode())) {
+        var p = n.parentNode, nm = p ? p.nodeName : '';
+        if (/^(SCRIPT|STYLE|TEXTAREA|CODE|PRE|A|OPTION)$/.test(nm)) continue;
+        list.push(n);
+      }
+      list.forEach(function (x) { var v = x.nodeValue, c = conv(v, b); if (c !== v) x.nodeValue = c; });
+      document.querySelectorAll('[placeholder],[title],[aria-label]').forEach(function (e) {
+        ['placeholder', 'title', 'aria-label'].forEach(function (a) { var v = e.getAttribute(a); if (v) { var c = conv(v, b); if (c !== v) e.setAttribute(a, c); } });
+      });
+    } catch (e) {}
+    busy = false;
+  }
+  function soon() { clearTimeout(timer); timer = setTimeout(fix, 40); }
+  function start() { fix(); try { new MutationObserver(soon).observe(document.documentElement, { childList: true, subtree: true, characterData: true }); } catch (e) {} }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
+</script>
+</body>
+</html>
