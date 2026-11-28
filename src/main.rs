@@ -534,6 +534,10 @@ fn lenient_json(text: &str) -> String {
 
 /// `@name` as typed in the address bar: lower-case letters, digits, `-` and `_`, 2 to 20 long.
 fn valid_shortcut(s: &str) -> bool {
+    // These three belong to Orbit: @tabs, @bookmarks and @history search your own data.
+    if matches!(s, "@tabs" | "@bookmarks" | "@history") {
+        return false;
+    }
     let Some(rest) = s.strip_prefix('@') else { return false };
     (2..=20).contains(&rest.len())
         && rest.starts_with(|c: char| c.is_ascii_lowercase() || c.is_ascii_digit())
@@ -1215,6 +1219,11 @@ fn resolve_input(text: &str, s: &Settings) -> String {
                 return format!("view-source:{inner}");
             }
         }
+    }
+    match t.split_whitespace().next().map(str::to_ascii_lowercase).as_deref() {
+        Some("@history") => return HISTORY_URL.to_string(),
+        Some("@bookmarks") => return BOOKMARKS_URL.to_string(),
+        _ => {}
     }
     if let Some(u) = expand_shortcut(t) {
         return u;
@@ -3719,9 +3728,17 @@ impl App {
             "dialog_answer" => hooks::resolve(u64::from(m.id), m.open, &m.text),
             "suggest" => {
                 // History matches for the address bar, newest first, best matches first.
-                let q = m.text.trim().to_lowercase();
+                // "@history words" searches only history (and lists the latest pages when there
+                // are no words).
+                let raw = m.text.trim();
+                let (scoped, words) = match raw.split_once(char::is_whitespace) {
+                    Some((a, b)) if a.eq_ignore_ascii_case("@history") => (true, b.trim()),
+                    None if raw.eq_ignore_ascii_case("@history") => (true, ""),
+                    _ => (false, raw),
+                };
+                let q = words.to_lowercase();
                 let mut hits: Vec<(u8, &crate::store::HistoryEntry)> = Vec::new();
-                if !q.is_empty() && q.len() <= 200 {
+                if (scoped || !q.is_empty()) && q.len() <= 200 {
                     let mut seen = std::collections::HashSet::new();
                     for h in self.store.data.history.iter().rev().take(4000) {
                         if !(h.url.starts_with("http://") || h.url.starts_with("https://")) {
@@ -3729,7 +3746,9 @@ impl App {
                         }
                         let u = h.url.to_lowercase();
                         let host = u.split("//").nth(1).unwrap_or("").trim_start_matches("www.");
-                        let score = if host.starts_with(&q) {
+                        let score = if q.is_empty() {
+                            1
+                        } else if host.starts_with(&q) {
                             3
                         } else if u.contains(&q) {
                             2
@@ -3749,7 +3768,7 @@ impl App {
                 }
                 let list: Vec<serde_json::Value> = hits
                     .iter()
-                    .take(5)
+                    .take(if scoped { 9 } else { 5 })
                     .map(|(_, h)| serde_json::json!({ "t": h.title, "u": h.url }))
                     .collect();
                 let qj = serde_json::Value::String(m.text.trim().to_string());
@@ -4933,6 +4952,7 @@ mod engine_list_tests {
         let u = super::expand_shortcut("@ddg cats & dogs").expect("known shortcut");
         assert!(u.starts_with("https://duckduckgo.com/?q=cats"), "{u}");
         assert_eq!(super::expand_shortcut("@DDG").as_deref(), Some("https://duckduckgo.com/"));
+        assert!(!super::valid_shortcut("@history") && !super::valid_shortcut("@tabs") && !super::valid_shortcut("@bookmarks"));
         assert!(super::expand_shortcut("@nope cats").is_none());
         assert!(super::expand_shortcut("hello @ddg").is_none());
     }

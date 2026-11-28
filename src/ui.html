@@ -1641,6 +1641,25 @@
   function sugAdd(list, icon, main, sub, run, cls) { list.push({ icon: icon, main: main, sub: sub || '', run: run, cls: cls || '' }); }
   function sugBuild(q) {
     var out = [], lq = q.toLowerCase(), seen = {};
+    // @tabs, @bookmarks and @history search your own things; "@h" and the like list what matches.
+    var SCOPES = [['@tabs', 'Tabs', '\u25ad'], ['@bookmarks', 'Bookmarks', '\u2605'], ['@history', 'History', '\u25f7']];
+    var sm = /^(@\S*)(?:\s+([\s\S]*))?$/.exec(q);
+    if (sm) {
+      var tg = sm[1].toLowerCase(), term = (sm[2] || '').trim().toLowerCase();
+      for (var si = 0; si < SCOPES.length; si++) {
+        if (SCOPES[si][0] !== tg) continue;
+        var kind = tg;
+        var hit = function (a, b) { return !term || (a || '').toLowerCase().indexOf(term) >= 0 || (b || '').toLowerCase().indexOf(term) >= 0; };
+        if (kind === '@tabs') (state.tabs || []).forEach(function (t) { if (out.length < 9 && hit(t.title, t.url)) sugAdd(out, '\u25ad', t.title || t.url, 'Switch to this tab', function () { send({ cmd: 'switch', id: t.id }); }); });
+        else if (kind === '@bookmarks') (state.bookmarks || []).forEach(function (b) { if (out.length < 9 && hit(b.title, b.url)) sugAdd(out, '\u2605', b.title || b.url, b.url, function () { send({ cmd: 'go', text: b.url }); }); });
+        else sugHist.forEach(function (h) { if (out.length < 9) sugAdd(out, '\u25f7', h.t || h.u, h.u, function () { send({ cmd: 'go', text: h.u }); }); });
+        if (!out.length) sugAdd(out, SCOPES[si][2], 'Nothing found in ' + SCOPES[si][1].toLowerCase(), term ? 'for \u201c' + sm[2].trim() + '\u201d' : '', function () {});
+        return out;
+      }
+      if (sm[2] === undefined) SCOPES.forEach(function (s) {
+        if (s[0].indexOf(tg) === 0) sugAdd(out, s[2], s[0], 'Search your ' + s[1].toLowerCase() + ': type ' + s[0] + ' then a word', function () { addr.value = s[0] + ' '; addr.focus(); sugQ = addr.value.trim(); sugPaint(); });
+      });
+    }
     var conv = convert(q), calc = conv ? null : mathEval(q);
     if (conv) sugAdd(out, '=', conv, 'Conversion', function () { addr.value = conv.split(' = ')[1] || conv; addr.focus(); addr.select(); }, 'sgx');
     else if (calc !== null) { var txt = fmtNum(calc); sugAdd(out, '=', txt, q + '  ·  Calculator', function () { addr.value = txt; addr.focus(); addr.select(); }, 'sgx'); }
@@ -1676,6 +1695,8 @@
   function sugPaint() {
     var q = sugQ; if (!q) return;
     sugItems = sugBuild(q); sugSel = Math.min(sugSel, sugItems.length - 1);
+    // typing "@tabs word" and pressing Enter opens the first match
+    if (sugSel < 0 && /^@(tabs|bookmarks|history)\s+\S/i.test(q) && sugItems.length) sugSel = 0;
     sugEl.textContent = '';
     sugItems.forEach(function (it, i) {
       var r = document.createElement('div'); r.className = 'sg' + (i === sugSel ? ' on' : ''); r.setAttribute('role', 'option');

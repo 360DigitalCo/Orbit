@@ -23,6 +23,8 @@ Orbit's list of search engines is one file, [`src/search-engines.json`](../src/s
 - `note` (optional): one short line.
 - `icon` (optional): an `https://` address for the engine's icon, used when it is not at `/favicon.ico` on the same host.
 
+`@tabs`, `@bookmarks` and `@history` are reserved: they search your open tabs, your bookmarks and your history (for example `@history invoice`), so no engine can use them.
+
 An engine without a valid, unique `shortcut` is skipped and the reason is printed to Orbit's console.
 
 ## Rules
