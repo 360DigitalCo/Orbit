@@ -155,3 +155,12 @@ function acctToken(a) {
   function start() { fix(); try { new MutationObserver(soon).observe(document.documentElement, { childList: true, subtree: true, characterData: true }); } catch (e) {} }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
+
+// "Today - Monday, November 30, 2026", "Yesterday - ...", or just the date.
+function dayLabel(d) {
+  var full = d.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+  var a = new Date(); a.setHours(0, 0, 0, 0);
+  var b = new Date(d); b.setHours(0, 0, 0, 0);
+  var n = Math.round((a - b) / 86400000);
+  return n === 0 ? 'Today - ' + full : n === 1 ? 'Yesterday - ' + full : full;
+}

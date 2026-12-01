@@ -8,38 +8,43 @@
 /*__SKIN_PAGE_CSS__*/</style>
 </head>
 <body>
-<div class="wrap">
-  <div class="head">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>
-    <h1>History</h1>
-    <button class="btn danger" id="clear">Clear history</button>
-  </div>
+<header class="appbar">
+  <h1><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>History</h1>
   <input class="filter" id="q" type="text" placeholder="Search history" autocomplete="off" spellcheck="false">
+  <div class="acts"><button class="btn danger" id="clear">Clear history</button></div>
+</header>
+<div class="wrap col">
   <div class="card list" id="list"></div>
   <p class="note" id="priv" hidden>Private windows do not save history.</p>
 </div>
 <script>/*__COMMON_JS__*/</script>
 <script>
-var all = [], armed = false;
+var all = [], marked = {}, armed = false;
 function draw() {
   var q = $('q').value.trim().toLowerCase();
   var list = $('list'); list.textContent = '';
-  var shown = all.filter(function (h) { return !q || (h.title + ' ' + h.url).toLowerCase().indexOf(q) >= 0; }).reverse().slice(0, 500);
+  var shown = all.filter(function (h) { return !q || (h.title + ' ' + h.url).toLowerCase().indexOf(q) >= 0; }).reverse();
+  // When searching, bookmarked pages come first (the sort keeps the newest-first order within each group).
+  if (q) shown = shown.filter(function (h) { return marked[h.url]; }).concat(shown.filter(function (h) { return !marked[h.url]; }));
+  shown = shown.slice(0, 500);
   if (!shown.length) { list.appendChild(el('div', 'empty', all.length ? 'Nothing matches.' : 'No history yet.')); return; }
-  var day = '';
+  var day = '', prev = 0;
   shown.forEach(function (h) {
-    var d = new Date(h.time * 1000), label = d.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
-    if (label !== day) { day = label; list.appendChild(el('div', 'day', label)); }
-    var row = el('div', 'row');
-    var t = el('div', 'rt'); t.appendChild(el('b', '', h.title || h.url)); t.appendChild(el('span', '', h.url));
-    row.appendChild(avatar(h.title || '', h.url)); row.appendChild(t);
-    row.appendChild(el('div', 'when', d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })));
+    var d = new Date(h.time * 1000), label = dayLabel(d);
+    if (label !== day) { day = label; prev = 0; list.appendChild(el('div', 'day', label)); }
+    // Browsing view: a little space wherever there was a long gap (30 minutes or more) between visits.
+    else if (!q && prev && prev - h.time >= 1800) { var gap = el('div', 'gap'); gap.style.height = '10px'; list.appendChild(gap); }
+    prev = h.time;
+    var row = el('div', 'row h');
+    var t = el('div', 'rt'); t.appendChild(el('b', '', (h.title || h.url) + (marked[h.url] ? ' \u2605' : ''))); t.appendChild(el('span', '', host(h.url)));
+    row.appendChild(el('div', 'tm', d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })));
+    var fav = avatar(h.title || '', h.url); fav.className += ' fav'; row.appendChild(fav); row.appendChild(t);
     row.appendChild(xButton('Remove from history', function () { send({ cmd: 'history_remove', text: h.url, id: h.time }); }));
     row.addEventListener('click', function () { send({ cmd: 'go', text: h.url }); });
     list.appendChild(row);
   });
 }
-window.render = function (d) { all = d.history; $('priv').hidden = !d.private; draw(); };
+window.render = function (d) { all = d.history; marked = {}; (d.marked || []).forEach(function (u) { marked[u] = 1; }); $('priv').hidden = !d.private; draw(); };
 $('q').addEventListener('input', draw);
 $('clear').addEventListener('click', function () {
   var b = $('clear');

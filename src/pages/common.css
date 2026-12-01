@@ -183,3 +183,31 @@ body { overflow-x: clip; }
 :where(img, svg) { max-width: 100%; }
 :where(blockquote) { margin: 12px 0; padding: 4px 14px; border-left: 3px solid var(--accent); color: var(--ink-soft); }
 :where(mark) { background: var(--accent-soft); color: var(--ink); border-radius: 3px; }
+
+/* ---- Page frame -------------------------------------------------------------------------
+   A bar across the top (title on the left, search in the middle, actions on the right) over one
+   centred column, the way most browsers lay out their history, downloads and bookmarks pages. */
+.appbar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 16px; height: 56px; padding: 0 24px; background: var(--paper); border-bottom: 1px solid var(--tab-line); }
+.appbar h1 { display: flex; align-items: center; gap: 10px; margin: 0; flex: none; font-size: 18px; font-weight: 600; letter-spacing: 0; }
+.appbar h1 svg { width: 22px; height: 22px; color: var(--ink-soft); flex: none; }
+.appbar .filter { flex: 1 1 auto; max-width: 640px; height: 36px; margin: 0 auto; border: 1px solid transparent; border-radius: 8px; background-color: var(--field); box-shadow: none; }
+.appbar .filter:focus { border-color: var(--accent); background-color: var(--paper); }
+.appbar .acts { display: flex; gap: 8px; flex: none; }
+.appbar .btn { border-color: transparent; background: none; }
+.appbar .btn:hover { background: var(--hover); }
+.wrap.col { max-width: 900px; padding-top: 20px; }
+/* Flatter cards and quieter lists, to match. */
+.card { border-radius: 10px; box-shadow: none; }
+.row:hover { background: var(--hover); }
+.day { padding: 14px 16px 8px; font-size: 13px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--ink); }
+.row.h { gap: 12px; padding: 8px 16px; }
+.row.h .tm { width: 64px; flex: none; color: var(--ink-faint); font-size: 12px; font-variant-numeric: tabular-nums; }
+.row.h .fav { width: 20px; height: 20px; border-radius: 4px; font-size: 11px; }
+.row.h .rt { display: flex; align-items: baseline; gap: 12px; }
+.row.h .rt b { flex: 0 1 auto; max-width: 60%; font-weight: 500; }
+.row.h .rt span { flex: 1 1 0; min-width: 0; }
+.link { border: 0; background: none; padding: 4px 8px; color: var(--accent); font-weight: 500; cursor: pointer; border-radius: 6px; }
+.link:hover { background: var(--accent-soft); }
+.dlicon { width: 32px; height: 32px; flex: none; display: flex; align-items: center; justify-content: center; border-radius: 8px; background: var(--field); color: var(--ink-soft); }
+.dlicon svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
+@media (max-width: 640px) { .appbar { flex-wrap: wrap; height: auto; padding: 10px 16px; } .appbar .filter { order: 3; flex-basis: 100%; max-width: none; } }

@@ -16,14 +16,19 @@
   <div class="sub" style="margin-top:0">Built in</div>
   <div class="card list" id="builtin"></div>
   <p class="note">Switches apply to tabs you open or wake from now on. Reload a page to apply them to it. Authors and licences are on the <a href="#" id="credits">credits page</a>.</p>
+  <div id="chrome" hidden>
+    <div class="sub">Chrome extensions</div>
+    <div class="card list" id="chromelist"></div>
+    <p class="note" id="chromenote">Changes apply the next time you start Orbit.</p>
+  </div>
   <div class="sub">Experimental</div>
   <div class="card list" id="exp"></div>
   <p class="note">Experimental features are off by default and may be rough. Applies to tabs you open or wake from now on.</p>
   <div class="sub">Your scripts</div>
   <div class="card list" id="scripts"></div>
-  <p class="note">Orbit cannot load Chrome extensions. It does run your own JavaScript files: put <span class="mono">.js</span> files in the scripts folder and add a <span class="mono">// @match</span> line (for example <span class="mono">// @match https://example.com/*</span>, or <span class="mono">*</span> for every site). Scripts run in the top frame of matching pages, and only scripts you put there run.</p>
+  <p class="note">Orbit does not have an extension store, so only the extensions above come with it. It also runs your own JavaScript files: put <span class="mono">.js</span> files in the scripts folder and add a <span class="mono">// @match</span> line (for example <span class="mono">// @match https://example.com/*</span>, or <span class="mono">*</span> for every site). Scripts run in the top frame of matching pages, and only scripts you put there run.</p>
   <button class="btn" id="folder">Open scripts folder</button>
-  <p class="note">Password managers and VPNs such as Proton Pass and Proton VPN are separate apps from their own makers, not part of Orbit and not affiliated with it. Orbit cannot run Chrome extensions, and a VPN needs system-level network access that a browser does not have.</p>
+  <p class="note">Password managers and VPNs such as Proton Pass and Proton VPN are separate apps from their own makers, not part of Orbit and not affiliated with it. A VPN needs system-level network access that a browser does not have.</p>
 </div>
 <script>/*__COMMON_JS__*/</script>
 <script>
@@ -46,6 +51,19 @@ window.render = function (d) {
     row.appendChild(toggle(d.features[x[0]], function (on) { send({ cmd: 'feature', text: x[0], open: on }); }));
     bl.appendChild(row);
   });
+  var ch = $('chrome');
+  ch.hidden = !(d.ext_supported && d.chrome_ext && d.chrome_ext.length);
+  var cl = $('chromelist'); cl.textContent = '';
+  (d.chrome_ext || []).forEach(function (x) {
+    var row = el('div', 'row'); row.style.cursor = 'default';
+    var t = el('div', 'rt'); t.appendChild(el('b', '', x.name)); var s = el('span', '', x.about); s.style.whiteSpace = 'normal'; t.appendChild(s);
+    row.appendChild(t);
+    row.appendChild(toggle(x.on, function (on) { send({ cmd: 'feature', text: 'ext_' + x.key, open: on }); }));
+    cl.appendChild(row);
+  });
+  $('chromenote').textContent = d.ext_auto_off
+    ? 'Orbit did not finish starting last time, so the extensions were turned off. Flip a switch to try them again; the change applies the next time you start Orbit.'
+    : 'Changes apply the next time you start Orbit. Extensions run on Windows only, and not in private windows.';
   var ex = $('exp'); ex.textContent = '';
   var row = el('div', 'row'); row.style.cursor = 'default';
   var t = el('div', 'rt'); t.appendChild(el('b', '', 'TraceGlyph'));

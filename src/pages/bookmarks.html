@@ -6,7 +6,7 @@
 <title>Bookmarks</title>
 <style>/*__COMMON_CSS__*/
 /*__SKIN_PAGE_CSS__*/
-.tools{display:flex;gap:10px;margin-bottom:14px}
+.tools{display:flex;gap:10px;margin-bottom:6px;justify-content:flex-end}
 .tools .filter{margin:0;flex:1}
 .newg{display:flex;gap:6px}
 .newg input{height:36px;width:160px;padding:0 12px;border:1px solid var(--tab-line);border-radius:18px;background:var(--field);color:var(--ink);outline:none}
@@ -22,13 +22,12 @@
 </style>
 </head>
 <body>
-<div class="wrap">
-  <div class="head">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M6 3.5h12v17l-6-4.2-6 4.2z"/></svg>
-    <h1>Bookmarks</h1>
-  </div>
+<header class="appbar">
+  <h1><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M6 3.5h12v17l-6-4.2-6 4.2z"/></svg>Bookmarks</h1>
+  <input class="filter" id="q" type="text" placeholder="Search bookmarks" autocomplete="off" spellcheck="false">
+</header>
+<div class="wrap col">
   <div class="tools">
-    <input class="filter" id="q" type="text" placeholder="Search bookmarks" autocomplete="off" spellcheck="false">
     <form class="newg" id="newg"><input id="gname" maxlength="30" placeholder="New group name" autocomplete="off"><button class="btn primary" type="submit">Add group</button></form>
   </div>
   <div id="out"></div>

@@ -91,4 +91,27 @@ fn main() {
     code.push_str("];\n");
     let out = PathBuf::from(env::var("OUT_DIR").unwrap()).join("games_table.rs");
     fs::write(out, code).unwrap();
+
+    // Chrome extensions shipped inside orbit.exe: every extensions/<name>.zip.
+    let ext_dir = PathBuf::from(env::var("CARGO_MANIFEST_DIR").unwrap()).join("extensions");
+    println!("cargo:rerun-if-changed=extensions");
+    let mut zips: Vec<(String, PathBuf)> = fs::read_dir(&ext_dir)
+        .map(|rd| {
+            rd.flatten()
+                .map(|e| e.path())
+                .filter(|p| p.extension().is_some_and(|x| x == "zip"))
+                .filter_map(|p| {
+                    let name = p.file_stem()?.to_string_lossy().to_lowercase();
+                    Some((name, p))
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    zips.sort();
+    let mut table = String::from("pub static BUNDLED: &[(&str, &[u8])] = &[\n");
+    for (name, path) in &zips {
+        table.push_str(&format!("    ({:?}, include_bytes!({:?})),\n", name, path.to_string_lossy()));
+    }
+    table.push_str("];\n");
+    fs::write(PathBuf::from(env::var("OUT_DIR").unwrap()).join("extensions_table.rs"), table).unwrap();
 }

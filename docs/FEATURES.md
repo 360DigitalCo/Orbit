@@ -165,7 +165,7 @@ Shortcut: `Ctrl+F`
 
 ### Zoom
 
-Per-site zoom from 25% to 500%.
+Per-site zoom from 25% to 500%. Pages on one site share a level, and it is still there the next time you visit.
 
 Shortcut: `Ctrl+ +`, `Ctrl+ −`, `Ctrl+0`
 
@@ -375,7 +375,7 @@ Shortcut: `Ctrl+D`
 
 ### History
 
-Search by title or address, grouped by day. Switch it off in Settings.
+Search by title or address, grouped by day. Bookmarked pages show a star and come first in search results. Switch it off in Settings.
 
 Address: `orbit://history`
 
@@ -383,7 +383,7 @@ Shortcut: `Ctrl+H`
 
 ### Downloads
 
-Shows progress, opens files and their folder. A button in the toolbar shows active downloads.
+Shows progress, opens files and their folder, and can be searched. A button in the toolbar shows active downloads.
 
 Address: `orbit://downloads`
 
@@ -598,3 +598,20 @@ Translate a page or selection, search an image with Lens, share a link or image.
 ### Same privacy features
 
 Ad and tracker blocking, HTTPS-only, link cleaning, per-site permissions, the password vault and password checkup, as on desktop.
+
+
+## Bundled Chrome extensions (Windows)
+
+Orbit carries two Chrome (Manifest V3) extensions inside `orbit.exe` and loads them through WebView2's extension support:
+
+- **WeBlock** (MIT, 360Digital, Co.): ad, tracker and annoyance blocking from public filter lists, tracking-parameter stripping, YouTube and Google vignette handling.
+- **ManyTweaks** (MIT, 360Digital, Co.): per-site fonts, dark or light mode, hidden elements and saved preferences. Press Alt+Shift+T on a page to open its panel.
+
+Both are on by default. Switch them on or off under `orbit://extensions`; the change applies at the next start. How it works:
+
+- Each `extensions/<name>.zip` in the source tree is embedded by `build.rs`. At start, Orbit unpacks the switched-on ones into the profile's `extensions` folder and gives that folder to WebView2. To add another bundled extension, drop its zip (manifest at the zip's top level) into `extensions/` and rebuild.
+- WebView2 remembers installed extensions, so a switched-off extension is replaced by an empty stub rather than deleted.
+- If a start does not reach the toolbar, the next start turns the extensions off (`extensions.off` in the profile folder) until a switch on the Extensions page is flipped.
+- Not available in private windows, and not on macOS or Linux: their web engines have no Chrome extension support.
+- WebView2 shows no toolbar button or popup for extensions, so extensions are used through what they do to the page (WeBlock) or an in-page panel (ManyTweaks).
+- Orbit's own tracker blocker stays separate and can be switched off on the same page if you only want WeBlock's lists.

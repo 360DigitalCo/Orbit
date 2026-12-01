@@ -21,6 +21,7 @@ use std::{
 
 mod addr;
 mod cards;
+mod extensions;
 mod gamesrv;
 mod hooks;
 mod import;
@@ -1017,12 +1018,20 @@ fn harden(view: WebView) -> WebView {
 fn lock_down<'a>(b: WebViewBuilder<'a>) -> WebViewBuilder<'a> {
     use wry::WebViewBuilderExtWindows;
     // On top of wry's defaults: no elastic over-scroll or swipe navigation.
-    b.with_default_context_menus(false)
+    let b = b
+        .with_default_context_menus(false)
         .with_browser_accelerator_keys(false)
         .with_general_autofill_enabled(false)
         .with_additional_browser_args(
             "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,OverscrollHistoryNavigation,TouchpadOverscrollHistoryNavigation --overscroll-history-navigation=0",
         )
+        // Every web view in a process must agree on this, so it is set everywhere. The
+        // extensions folder (see extensions.rs) is only given when extensions are in use.
+        .with_browser_extensions_enabled(true);
+    match extensions::path() {
+        Some(dir) => b.with_extensions_path(dir),
+        None => b,
+    }
 }
 
 #[cfg(not(windows))]
@@ -1196,6 +1205,17 @@ fn is_local(t: &str) -> bool {
         || t.starts_with("[::1]")
 }
 
+/// The key a site's remembered page zoom is stored under, for example "zoom:example.com".
+/// Pages on one site share a zoom level; a different subdomain keeps its own.
+fn zoom_key(url: &str) -> Option<String> {
+    let u = Url::parse(url).ok()?;
+    if !matches!(u.scheme(), "http" | "https") {
+        return None;
+    }
+    let host = u.host_str()?.to_ascii_lowercase();
+    Some(format!("zoom:{}", host.trim_start_matches("www.")))
+}
+
 /// Turn whatever was typed in the address bar into a URL.
 fn resolve_input(text: &str, s: &Settings) -> String {
     let t = text.trim();
@@ -1231,6 +1251,14 @@ fn resolve_input(text: &str, s: &Settings) -> String {
     if let Ok(u) = Url::parse(t) {
         if matches!(u.scheme(), "http" | "https" | "file" | "about") {
             return u.into();
+        }
+    }
+    // A single word followed by a slash ("intranet/") is an address, not a search.
+    if let Some(host) = t.strip_suffix('/') {
+        if !host.is_empty() && host.len() <= 63 && host.chars().all(|c| c.is_ascii_alphanumeric() || c == '-') {
+            if let Ok(u) = Url::parse(&format!("http://{host}/")) {
+                return u.into();
+            }
         }
     }
     let no_space = !t.chars().any(char::is_whitespace);
@@ -2518,6 +2546,8 @@ impl App {
         match url {
             HISTORY_URL => {
                 v["history"] = serde_json::json!(d.history);
+                // Bookmarked pages get a star in the list.
+                v["marked"] = serde_json::json!(d.bookmarks.iter().map(|b| b.url.as_str()).collect::<Vec<_>>());
             }
             EXTENSIONS_URL => {
                 v["features"] = serde_json::json!({
@@ -2527,6 +2557,26 @@ impl App {
                     "traceglyph": self.traceglyph_on(),
                     "grammar": self.feature_on("grammar"),
                 });
+                let chrome_ext: Vec<serde_json::Value> = extensions::bundled()
+                    .iter()
+                    .map(|e| {
+                        serde_json::json!({
+                            "key": e.key,
+                            "name": e.name,
+                            "about": e.about,
+                            "on": self
+                                .store
+                                .data
+                                .overrides
+                                .get(&format!("ext_{}", e.key))
+                                .copied()
+                                .unwrap_or(true),
+                        })
+                    })
+                    .collect();
+                v["chrome_ext"] = serde_json::json!(chrome_ext);
+                v["ext_supported"] = serde_json::json!(extensions::SUPPORTED && !self.private);
+                v["ext_auto_off"] = serde_json::json!(extensions::auto_off());
                 let scripts: Vec<serde_json::Value> = userscripts::scan()
                     .iter()
                     .map(|s| {
@@ -2733,6 +2783,15 @@ impl App {
     }
 
     fn set_feature(&mut self, key: &str, on: bool) {
+        // Chrome extensions: the choice is read at the next start (see extensions.rs).
+        if let Some(name) = key.strip_prefix("ext_") {
+            if extensions::bundled().iter().any(|e| e.key == name) {
+                self.store.set_override(key, on);
+                extensions::forget_failure();
+                self.push_pages();
+            }
+            return;
+        }
         if key == "traceglyph" || key == "grammar" {
             self.store.set_override(key, on);
             if !on {
@@ -3466,6 +3525,10 @@ impl App {
                 t.zoom = z;
                 if let Some(v) = &t.view {
                     let _ = v.zoom(z);
+                }
+                // Remember it for the whole site, so it is still there next time.
+                if let Some(zk) = zoom_key(&t.url) {
+                    self.store.set_pref(&zk, &z.to_string());
                 }
                 self.push_state();
             }
@@ -4262,6 +4325,8 @@ impl ApplicationHandler<UserEvent> for App {
 
         self.window = Some(window);
         self.ui = Some(ui);
+        // The toolbar is up, so the extensions did not stop this start.
+        extensions::started_ok();
 
         let first_run = self.app_url.is_none()
             && !self.private
@@ -4408,6 +4473,24 @@ impl ApplicationHandler<UserEvent> for App {
                         t.url = shown;
                     }
                     t.loading = started;
+                    if started && web {
+                        // Start each page at the zoom saved for its site (normal when none).
+                        if let Some(zk) = zoom_key(&t.url) {
+                            let z = self
+                                .store
+                                .data
+                                .prefs
+                                .get(&zk)
+                                .and_then(|v| v.parse::<f64>().ok())
+                                .map_or(1.0, |z| z.clamp(0.25, 5.0));
+                            if (z - t.zoom).abs() > f64::EPSILON {
+                                t.zoom = z;
+                                if let Some(v) = &t.view {
+                                    let _ = v.zoom(z);
+                                }
+                            }
+                        }
+                    }
                     if started {
                         t.meta = None;
                     }
@@ -4870,6 +4953,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
     APPMODE.store(app_url.is_some(), Ordering::Relaxed);
     let store = Store::open(private);
+    extensions::prepare(private, |key| {
+        store
+            .data
+            .overrides
+            .get(&format!("ext_{key}"))
+            .copied()
+            .unwrap_or(true)
+    });
 
     #[allow(unused_mut)]
     let mut builder = EventLoop::<UserEvent>::with_user_event();

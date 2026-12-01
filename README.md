@@ -20,7 +20,7 @@ Orbit is licensed under the **GNU AGPL v3.0**. It bundles work by 360Digital, Co
 | Bookmarks | Star in the address bar, Ctrl/Cmd + D. Page: `orbit://bookmarks`. Saved bookmarks also show on the new tab page. |
 | History | Saved locally, `orbit://history` (Ctrl/Cmd + H). Search it, remove entries, clear it. `save_history: false` turns it off. |
 | Downloads | Files go to your Downloads folder and never overwrite an existing file. Manager at `orbit://downloads` (Ctrl/Cmd + J) with Show in folder. |
-| Extensions | `orbit://extensions`. Switch the built-in blocker, cookie banner hiding and link cleaner on or off, and run your own scripts (below). Orbit cannot load Chrome extensions. |
+| Extensions | `orbit://extensions`. Switch the built-in blocker, cookie banner hiding and link cleaner on or off, and run your own scripts (below). Orbit ships two Chrome extensions of its own, WeBlock and ManyTweaks (Windows only, on by default). It has no extension store. |
 | Private window | Menu, or Ctrl/Cmd + Shift + N. A separate Orbit window (its own process) that starts without your bookmarks and history, saves nothing of its own to disk, and uses the web engine's private mode for cookies and cache. |
 | Themes | Menu, then Theme: Blue (default), Teal, Violet, Rose, Amber, Graphite. Each follows your system light or dark setting. |
 | Tab groups | Right-click a tab, then Add to new group. Click a group's chip to collapse it; right-click it to rename, recolor, ungroup or close. |
