@@ -91,6 +91,15 @@ static BMBAR: AtomicBool = AtomicBool::new(true);
 static SCHEME: AtomicU8 = AtomicU8::new(0);
 /// Spelling of Orbit's own text: 0 British, 1 American, 2 by device language, 3 Canadian.
 static SPELL: AtomicU8 = AtomicU8::new(2);
+/// Attributes for the <html> tag of every Orbit page, so the first paint already has the person's
+/// colour theme, accent, scheme and motion setting. Without it a page draws in the defaults and then
+/// jumps when the script that applies the look runs. Refreshed whenever the look is read.
+static BOOT_ATTRS: std::sync::RwLock<String> = std::sync::RwLock::new(String::new());
+
+fn with_boot(html: String) -> String {
+    let attrs = BOOT_ATTRS.read().map(|a| a.clone()).unwrap_or_default();
+    html.replacen("<html lang=\"en\">", &format!("<html lang=\"en\"{}>", attrs), 1)
+}
 
 const NEWTAB_HTML: &str = include_str!("pages/newtab.html");
 const BOOKMARKS_HTML: &str = include_str!("pages/bookmarks.html");
@@ -842,10 +851,12 @@ fn page_html(url: &str) -> String {
         PROFILE_URL | PROFILES_URL => PROFILE_HTML,
         _ => return "<!doctype html><title>Orbit</title><p>Unknown page.</p>".to_string(),
     };
-    tpl.replace("/*__COMMON_CSS__*/", PAGE_CSS)
-        .replace("/*__THEME_CSS__*/", THEME_CSS)
-        .replace("/*__SKIN_PAGE_CSS__*/", &skin::page_css())
-        .replace("/*__COMMON_JS__*/", &page_js())
+    with_boot(
+        tpl.replace("/*__COMMON_CSS__*/", PAGE_CSS)
+            .replace("/*__THEME_CSS__*/", THEME_CSS)
+            .replace("/*__SKIN_PAGE_CSS__*/", &skin::page_css())
+            .replace("/*__COMMON_JS__*/", &page_js()),
+    )
 }
 
 #[cfg(windows)]
@@ -926,11 +937,13 @@ fn error_html(url: &str, kind: &str) -> String {
     let err = serde_json::json!({ "kind": kind, "host": host })
         .to_string()
         .replace('<', "\\u003c");
-    ERROR_HTML
-        .replace("/*__COMMON_CSS__*/", PAGE_CSS)
-        .replace("/*__SKIN_PAGE_CSS__*/", &skin::page_css())
-        .replace("/*__COMMON_JS__*/", &page_js())
-        .replace("/*__ERR__*/", &err)
+    with_boot(
+        ERROR_HTML
+            .replace("/*__COMMON_CSS__*/", PAGE_CSS)
+            .replace("/*__SKIN_PAGE_CSS__*/", &skin::page_css())
+            .replace("/*__COMMON_JS__*/", &page_js())
+            .replace("/*__ERR__*/", &err),
+    )
 }
 
 /// Fast DNS check at load start. None unless the name doesn't resolve. Skipped behind a proxy.
@@ -1148,13 +1161,15 @@ fn page_may_open(u: &str) -> bool {
 }
 
 fn ui_html() -> String {
-    UI_HTML
-        .replace("/*__THEME_CSS__*/", THEME_CSS)
-        .replace("/*__SKIN_CSS__*/", &skin::ui_css())
-        .replace("/*__SKIN_JS__*/", &skin::ui_js())
-        .replace("/*__RIPPLE__*/", RIPPLE_JS)
-        .replace("/*__KEYS__*/", KEYS_JS)
-        .replace("/*__SPELL__*/", &SPELL.load(Ordering::Relaxed).to_string())
+    with_boot(
+        UI_HTML
+            .replace("/*__THEME_CSS__*/", THEME_CSS)
+            .replace("/*__SKIN_CSS__*/", &skin::ui_css())
+            .replace("/*__SKIN_JS__*/", &skin::ui_js())
+            .replace("/*__RIPPLE__*/", RIPPLE_JS)
+            .replace("/*__KEYS__*/", KEYS_JS)
+            .replace("/*__SPELL__*/", &SPELL.load(Ordering::Relaxed).to_string()),
+    )
 }
 
 // URL handling
@@ -2197,10 +2212,40 @@ impl App {
     fn look(&self) -> serde_json::Value {
         let p = &self.store.data.prefs;
         let get = |k: &str| p.get(k).cloned().unwrap_or_default();
+        {
+            let hex = |c: &str| c.len() == 7 && c.starts_with('#') && c[1..].chars().all(|x| x.is_ascii_hexdigit());
+            let mut a = format!(" data-theme=\"{}\"", self.theme_id());
+            let scheme = get("scheme");
+            if scheme == "light" || scheme == "dark" {
+                a.push_str(&format!(" data-scheme=\"{}\"", scheme));
+            }
+            a.push_str(if get("motion") == "off" { " data-motion=\"off\"" } else { " data-motion=\"on\"" });
+            let style = get("page_style");
+            if matches!(style.as_str(), "workbench" | "signature" | "workbench signature") {
+                a.push_str(&format!(" data-style=\"{}\"", style));
+            }
+            let shape = get("page_shape");
+            if matches!(shape.as_str(), "pill" | "square") {
+                a.push_str(&format!(" data-shape=\"{}\"", shape));
+            }
+            let accent = get("accent");
+            if hex(&accent) {
+                let n = u32::from_str_radix(&accent[1..], 16).unwrap_or(0);
+                a.push_str(&format!(
+                    " style=\"--accent:{};--accent-soft:rgba({},{},{},0.14)\"",
+                    accent, n >> 16, (n >> 8) & 255, n & 255
+                ));
+            }
+            if let Ok(mut w) = BOOT_ATTRS.write() {
+                *w = a;
+            }
+        }
         serde_json::json!({
             "accent": get("accent"),
             "background": get("background"),
             "motion": if get("motion") == "off" { "off" } else { "on" },
+            "page_style": get("page_style"),
+            "page_shape": get("page_shape"),
             "scheme": match get("scheme").as_str() { "light" => "light", "dark" => "dark", _ => "system" },
             "vertical_tabs": get("vertical_tabs") == "1",
             "bookmarks_bar": get("bookmarks_bar") != "0",
@@ -2850,6 +2895,8 @@ impl App {
             "sleep_after_minutes" => value.trim().parse::<u64>().is_ok(),
             "vertical_tabs" => matches!(value.trim(), "0" | "1"),
             "motion" => matches!(value.trim(), "on" | "off"),
+            "page_style" => matches!(value.trim(), "" | "workbench" | "signature" | "workbench signature"),
+            "page_shape" => matches!(value.trim(), "" | "pill" | "square"),
             "scheme" => matches!(value.trim(), "system" | "light" | "dark"),
             "onboarded" => value.trim() == "1",
             "language" => value.trim().is_empty() || LANGUAGES.contains(&value.trim()),
@@ -4311,6 +4358,7 @@ impl ApplicationHandler<UserEvent> for App {
                 .expect("could not create the window"),
         );
 
+        let _ = self.look(); // fills the boot attributes so the first paint has the right theme
         let p_ui = self.proxy.clone();
         let ui = lock_down(WebViewBuilder::new())
             .with_bounds(ui_rect(&window, false))

@@ -7,8 +7,6 @@
 <style>/*__COMMON_CSS__*/
 /*__SKIN_PAGE_CSS__*/
 .bar{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}
-.btn{padding:7px 16px;border:1px solid var(--tab-line);border-radius:18px;background:var(--paper);color:var(--ink);font-weight:600;cursor:pointer}
-.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
 input.txt{width:100%;padding:9px 14px;border:1px solid var(--tab-line);border-radius:12px;background:var(--field);color:var(--ink);font-size:14px;box-sizing:border-box;margin-top:8px}
 h2{font-size:15px;margin:22px 0 8px}
 .st{font-size:12px;color:var(--ink-soft)}
@@ -31,7 +29,7 @@ var editing = null, armed = '';
 function form(a) {
   var c = el('div', 'card'); c.style.padding = '14px 22px'; var ins = {};
   FIELDS.forEach(function (f) { var i = el('input', 'txt'); i.placeholder = f[1]; i.value = a[f[0]] || ''; i.autocomplete = 'off'; if (f[0] === 'nick' && a.nick) i.disabled = true; ins[f[0]] = i; c.appendChild(i); });
-  var b = el('div', 'bar'), sv = el('button', 'btn pri', 'Save'), cn = el('button', 'btn', 'Cancel');
+  var b = el('div', 'bar'), sv = el('button', 'btn primary', 'Save'), cn = el('button', 'btn', 'Cancel');
   sv.addEventListener('click', function () {
     var o = {}; FIELDS.forEach(function (f) { o[f[0]] = ins[f[0]].value; });
     if (!o.nick.trim()) { ins.nick.focus(); return; }
@@ -56,7 +54,7 @@ function render(d) {
     }));
     c.appendChild(row);
   });
-  var b = el('div', 'bar'), ad = el('button', 'btn pri', 'Add an address'); ad.disabled = d.addresses.length >= 10;
+  var b = el('div', 'bar'), ad = el('button', 'btn primary', 'Add an address'); ad.disabled = d.addresses.length >= 10;
   ad.addEventListener('click', function () { editing = true; render(D); }); b.appendChild(ad); c.appendChild(b);
   r.appendChild(c);
   r.appendChild(el('p', 'st', 'Addresses stay on this computer, are not synced, and a website only receives one after you say yes in Orbit’s own question.'));
@@ -70,12 +68,12 @@ function cardsSection(d) {
   if (d.vault === 'off') { c.appendChild(el('p', '', 'Cards are not saved in Guest or private windows.')); return; }
   if (d.vault === 'none') {
     c.appendChild(el('p', '', 'Saved cards are sealed with your password vault. Create the vault first.'));
-    var go = el('button', 'btn pri', 'Open Passwords'); go.addEventListener('click', function () { send({ cmd: 'go', text: 'orbit://passwords' }); }); c.appendChild(go); return;
+    var go = el('button', 'btn primary', 'Open Passwords'); go.addEventListener('click', function () { send({ cmd: 'go', text: 'orbit://passwords' }); }); c.appendChild(go); return;
   }
   if (d.vault === 'locked') {
     c.appendChild(el('p', '', 'Unlock your vault to see and use saved cards.'));
     var pw = el('input', 'txt'); pw.type = 'password'; pw.placeholder = 'Master password'; pw.autocomplete = 'off'; c.appendChild(pw);
-    var b0 = el('div', 'bar'), un = el('button', 'btn pri', 'Unlock'); b0.appendChild(un); c.appendChild(b0);
+    var b0 = el('div', 'bar'), un = el('button', 'btn primary', 'Unlock'); b0.appendChild(un); c.appendChild(b0);
     function go2() { if (pw.value) send({ cmd: 'card_unlock', text: pw.value }); }
     un.addEventListener('click', go2); pw.addEventListener('keydown', function (e) { if (e.key === 'Enter') go2(); });
     if (d.cardmsg) c.appendChild(el('p', 'st', d.cardmsg));
@@ -84,7 +82,7 @@ function cardsSection(d) {
   if (cardForm) {
     var F = [['nick', 'Label (optional, for example Personal)'], ['name', 'Name on card'], ['number', 'Card number'], ['month', 'Expiry month (1-12)'], ['year', 'Expiry year (for example 2029)']], ins = {};
     F.forEach(function (f) { var i = el('input', 'txt'); i.placeholder = f[1]; i.autocomplete = 'off'; if (f[0] === 'number') i.inputMode = 'numeric'; ins[f[0]] = i; c.appendChild(i); });
-    var b = el('div', 'bar'), sv = el('button', 'btn pri', 'Save card'), cn = el('button', 'btn', 'Cancel');
+    var b = el('div', 'bar'), sv = el('button', 'btn primary', 'Save card'), cn = el('button', 'btn', 'Cancel');
     sv.addEventListener('click', function () {
       var o = {}; F.forEach(function (f) { o[f[0]] = ins[f[0]].value; });
       cardForm = false; send({ cmd: 'card_save', text: JSON.stringify(o) });
@@ -104,7 +102,7 @@ function cardsSection(d) {
     }));
     c.appendChild(row);
   });
-  var b2 = el('div', 'bar'), add = el('button', 'btn pri', 'Add a card'); add.disabled = d.cards.length >= 10;
+  var b2 = el('div', 'bar'), add = el('button', 'btn primary', 'Add a card'); add.disabled = d.cards.length >= 10;
   add.addEventListener('click', function () { cardForm = true; render(D); }); b2.appendChild(add); c.appendChild(b2);
   if (d.cardmsg) c.appendChild(el('p', 'st', d.cardmsg));
   c.appendChild(el('p', 'st', 'Cards stay on this computer, sealed with your vault. A site only receives one after you say yes in Orbit’s own question, and never the security code.'));

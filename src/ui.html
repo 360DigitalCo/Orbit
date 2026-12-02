@@ -310,8 +310,16 @@
   @keyframes spin { to { transform: rotate(360deg); } }
   #med.playing svg { color: var(--accent); }
 
-  /* loading bar: only shown by the Windows skin */
-  #loadbar { display: none; position: absolute; left: 0; right: 0; top: 75px; height: 3px; pointer-events: none; }
+  /* Loading bar along the top edge of the page, in the person's accent colour. It creeps forward while
+     the page loads (quickly at first, then slower, never reaching the end by itself), runs to the end
+     when loading finishes and fades out. */
+  #loadbar { position: absolute; z-index: 5; left: 0; right: 0; top: 75px; height: 3px; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity 0.3s ease 0.1s; }
+  #loadbar .lb-fill { height: 100%; width: 0; background: var(--accent); border-radius: 0 2px 2px 0; box-shadow: 0 0 8px var(--accent-soft); }
+  body.bm #loadbar { top: 105px; }
+  #loadbar.on { opacity: 1; transition: none; }
+  #loadbar.on .lb-fill { width: 85%; transition: width 12s cubic-bezier(0.1, 0.6, 0.2, 1); }
+  #loadbar.done .lb-fill { width: 100%; transition: width 0.25s ease-out; }
+  html[data-motion="off"] #loadbar .lb-fill { transition: none; }
 
   /* overlay (menu and confirmation) */
   #scrim { display: none; }
@@ -434,7 +442,7 @@
   </div>
   <div id="sug" role="listbox" aria-label="Suggestions"></div>
   <div id="bmbar"></div>
-  <div id="loadbar" aria-hidden="true"><div class="loading-progress"></div></div>
+  <div id="loadbar" aria-hidden="true"><div class="lb-fill"></div></div>
 </div>
 
 <div id="hover"><b></b><span></span></div>
@@ -664,9 +672,22 @@
     updateButtons();
     var a = active();
     if (a && document.activeElement !== addr) addr.value = shownUrl(a);
-    loadbar.classList.toggle('on', !!(a && a.loading));
+    setLoadBar(!!(a && a.loading), a && a.id);
     star.hidden = !(a && a.bookmarkable);
     star.classList.toggle('on', !!(a && a.bookmarked));
+  }
+
+  // Start the bar from zero when a page begins loading, finish it when loading ends.
+  var barOn = false, barTab = null, barTimer = 0;
+  function setLoadBar(loading, tabId) {
+    clearTimeout(barTimer);
+    if (loading && (!barOn || barTab !== tabId)) {
+      loadbar.className = ''; void loadbar.offsetWidth;
+      loadbar.className = 'on'; barOn = true; barTab = tabId;
+    } else if (!loading && barOn) {
+      loadbar.className = 'done'; barOn = false; barTab = null;
+      barTimer = setTimeout(function () { loadbar.className = ''; }, 300);
+    }
   }
 
   /*__RIPPLE__*/

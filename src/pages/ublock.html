@@ -7,14 +7,12 @@
 <style>/*__COMMON_CSS__*/
 /*__SKIN_PAGE_CSS__*/
 .stats{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 14px}
-.stat{flex:1;min-width:120px;padding:12px 14px;border:1px solid var(--tab-line);border-radius:14px;background:var(--paper)}
+.stat{flex:1;min-width:120px;padding:12px 14px;border:1px solid var(--tab-line);border-radius:8px;background:var(--paper)}
 .stat b{display:block;font-size:22px}
 .stat span{font-size:12px;color:var(--ink-soft)}
 textarea{width:100%;min-height:180px;box-sizing:border-box;padding:10px 12px;border:1px solid var(--tab-line);border-radius:12px;background:var(--field);color:var(--ink);font:12px/1.5 ui-monospace,Consolas,monospace;resize:vertical}
 .bar{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap}
-.btn{padding:7px 16px;border:1px solid var(--tab-line);border-radius:18px;background:var(--paper);color:var(--ink);font-weight:600;cursor:pointer}
-.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
-input.url{flex:1;min-width:220px;padding:8px 12px;border:1px solid var(--tab-line);border-radius:18px;background:var(--field);color:var(--ink)}
+input.url{flex:1;min-width:220px;padding:8px 12px;border:1px solid var(--tab-line);border-radius:6px;background:var(--field);color:var(--ink)}
 h2{font-size:15px;margin:22px 0 8px}
 .st{font-size:12px;color:var(--ink-soft)}
 </style>
@@ -49,7 +47,7 @@ h2{font-size:15px;margin:22px 0 8px}
 
   <h2>My filters</h2>
   <textarea id="mine" spellcheck="false" placeholder="! One filter per line, uBlock Origin syntax&#10;||ads.example.com^&#10;example.com##.banner"></textarea>
-  <div class="bar"><button class="btn pri" id="save">Save</button><span class="st" id="saved"></span></div>
+  <div class="bar"><button class="btn primary" id="save">Save</button><span class="st" id="saved"></span></div>
 
   <p class="note">uBlock filters, EasyList and EasyPrivacy are built into Orbit when it is compiled, so the blocker works without any setup; lists you add here come on top. It works inside each page: every request a page makes from script, or adds to the page, is checked against all rules before it is sent, and ad scripts are stubbed by scriptlets. It cannot stop a request the browser engine starts by itself from the page’s HTML before any script runs, so a few static ads will load and are then hidden by element-hiding rules. A page whose security policy forbids connecting to Orbit’s local address skips the request checks. Rules that need a network layer (redirect=, csp=, removeparam=, replace=) and regular-expression rules are skipped. New settings apply to tabs opened afterwards. This is not the uBlock Origin extension; the filter syntax and scriptlet names come from uBlock Origin by Raymond Hill and contributors (GPL-3.0). See Credits.</p>
 </div>

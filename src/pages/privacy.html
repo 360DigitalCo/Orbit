@@ -7,8 +7,6 @@
 <style>/*__COMMON_CSS__*/
 /*__SKIN_PAGE_CSS__*/
 .bar{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}
-.btn{padding:7px 16px;border:1px solid var(--tab-line);border-radius:18px;background:var(--paper);color:var(--ink);font-weight:600;cursor:pointer}
-.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
 input.txt{width:100%;padding:9px 14px;border:1px solid var(--tab-line);border-radius:12px;background:var(--field);color:var(--ink);font-size:14px;box-sizing:border-box;margin-top:8px}
 h2{font-size:15px;margin:22px 0 8px}
 .st{font-size:12px;color:var(--ink-soft)}
@@ -41,7 +39,7 @@ function render(d) {
   c.appendChild(chk('Browsing history (' + d.history_count + ' pages)', 'ch', true));
   c.appendChild(chk('Download list (files stay on your computer)', 'cd', false));
   c.appendChild(chk('Cookies, site data and cache (all time only; this signs you out of sites)', 'cc', false));
-  var b = el('div', 'bar'), go = el('button', 'btn pri', 'Clear data');
+  var b = el('div', 'bar'), go = el('button', 'btn primary', 'Clear data');
   go.addEventListener('click', function () {
     var t = ($('ch').checked ? 'h' : '') + ($('cd').checked ? 'd' : '') + ($('cc').checked ? 'c' : '');
     send({ cmd: 'clear_data', text: t || 'x', value: rg.value });

@@ -8,7 +8,7 @@
 /*__SKIN_PAGE_CSS__*/
 </style>
 </head>
-<body>
+<body data-style="signature">
 <div class="wrap">
   <div class="head">
     <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="19" cy="6.5" r="2.7" fill="currentColor"/></svg>
@@ -38,7 +38,7 @@ function updateRow(d) {
   var u = d.update, row = el('div', 'row'); row.style.cursor = 'default';
   var t = el('div', 'rt'); t.appendChild(el('b', '', 'Updates'));
   var s = el('span', ''); s.style.whiteSpace = 'normal'; t.appendChild(s); row.appendChild(t);
-  var btn = el('button', 'btn'); btn.style.cssText = 'padding:7px 16px;border:1px solid var(--tab-line);border-radius:18px;background:var(--paper);color:var(--ink);font-weight:600;cursor:pointer';
+  var btn = el('button', 'btn'); 
   if (!u.repo) { s.textContent = 'Updates are not available in this build.'; return row; }
   if (u.state === 'downloading') { s.textContent = 'Downloading the update\u2026'; return row; }
   if (u.state === 'ready') {

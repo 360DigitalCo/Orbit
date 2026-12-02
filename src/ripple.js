@@ -3,7 +3,7 @@
    (https://github.com/360DigitalCo/360, .templates/buttonTemplate.html, commit ef186e8,
    (c) 2026 360Digital, Co., AGPL-3.0): a circle sized to twice the button's longer side starts
    where the pointer goes down (or where it enters with the button held), grows to 2.3 times and
-   fades over 1.2 seconds on the same easing. Only that effect is used here, not the template's
+   fades on the same easing, over 1.2 seconds for small controls and longer for larger ones. Only that effect is used here, not the template's
    hover fill or colours. Orbit adds the one listener that applies it to all buttons, and a clipping
    layer so the button's own styling is left alone. It also lets a switch knob glide when a page
    redraws it in its new position. */
@@ -26,6 +26,10 @@
     node.className = 'c-ripple-btn__ripple';
     var size = Math.max(rect.width, rect.height) * 2;
     node.style.width = node.style.height = size + 'px';
+    // Slower for bigger things: 1.2s up to a 48px control, then 0.25s more for every 100px, at most 2.6s.
+    // A wave crossing a wide row should take longer than one on a small switch or icon button.
+    var side = Math.max(rect.width, rect.height);
+    node.style.animationDuration = Math.min(2.6, 1.2 + Math.max(0, side - 48) / 100 * 0.25).toFixed(2) + 's';
     node.style.left = (e.clientX - rect.left) + 'px';
     node.style.top = (e.clientY - rect.top) + 'px';
     var m = (getComputedStyle(t).backgroundColor || '').match(/[\d.]+/g), dark = m && (m.length < 4 || +m[3] > 0.5) && (0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2]) < 150;

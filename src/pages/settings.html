@@ -10,7 +10,7 @@ html{overflow:hidden}body{overflow:hidden;overflow:clip}
 .shell{display:grid;grid-template-columns:240px 1fr;height:100vh}
 .side{padding:24px 12px;border-right:1px solid var(--tab-line);background:var(--strip);overflow:auto}
 .side h1{margin:0 16px 16px;font-size:22px}
-.side a{display:block;padding:10px 16px;margin-bottom:2px;border-radius:20px;color:var(--ink);text-decoration:none;cursor:pointer}
+.side a{display:block;padding:10px 16px;margin-bottom:2px;border-radius:6px;color:var(--ink);text-decoration:none;cursor:pointer}
 .side a:hover{background:var(--hover)}
 .side a.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
 .main{overflow:auto;padding:30px 36px 80px;scroll-behavior:smooth}
@@ -143,6 +143,14 @@ window.render = function (d) {
     })()),
     row('Bookmarks bar', 'Shows your bookmarks and bookmark groups under the toolbar. Ctrl+Shift+B switches it.', toggle(lk.bookmarks_bar !== false, function (on) { pref('bookmarks_bar', on ? '1' : '0'); })),
     row('Animations', 'Page transitions, hover effects and tab motion. Turn off for a plainer, faster feel.', toggle(lk.motion !== 'off', function (on) { pref('motion', on ? 'on' : 'off'); })),
+    row('Page style', 'How Orbit\u2019s own list and settings pages look. Workbench is boxed and dense, Signature is the softer 360 look, and both together keeps Workbench\u2019s layout with Signature\u2019s shapes and colours.', (function () {
+      var s = el('select'); [['', 'Workbench (default)'], ['signature', 'Signature'], ['workbench signature', 'Workbench and Signature']].forEach(function (o) { var op = el('option', '', o[1]); op.value = o[0]; if ((lk.page_style || '') === o[0]) op.selected = true; s.appendChild(op); });
+      s.addEventListener('change', function () { pref('page_style', s.value); }); return s;
+    })()),
+    row('Corner shape', 'Round buttons and fields fully, or square them off, on top of the page style.', (function () {
+      var s = el('select'); [['', 'Default for the style'], ['pill', 'Pill'], ['square', 'Square']].forEach(function (o) { var op = el('option', '', o[1]); op.value = o[0]; if ((lk.page_shape || '') === o[0]) op.selected = true; s.appendChild(op); });
+      s.addEventListener('change', function () { pref('page_shape', s.value); }); return s;
+    })()),
     row('Vertical tabs', 'Show tabs in a column on the left instead of across the top.', toggle(!!lk.vertical_tabs, function (on) { pref('vertical_tabs', on ? '1' : '0'); }))
   ]);
 
