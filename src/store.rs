@@ -587,6 +587,13 @@ impl Store {
         self.save();
     }
 
+    /// Removes several visits at once (url, time) and saves a single time.
+    pub fn remove_history_many(&mut self, items: &[(String, u64)]) {
+        let gone: std::collections::HashSet<(&str, u64)> = items.iter().map(|(u, t)| (u.as_str(), *t)).collect();
+        self.data.history.retain(|h| !gone.contains(&(h.url.as_str(), h.time)));
+        self.save();
+    }
+
     /// Forgets the visits of the last `hours` hours; 0 means everything.
     pub fn clear_history_since(&mut self, hours: u64) {
         if hours == 0 {

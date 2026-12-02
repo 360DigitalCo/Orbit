@@ -8,10 +8,16 @@
 /*__SKIN_PAGE_CSS__*/</style>
 </head>
 <body>
-<header class="appbar">
-  <h1><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>History</h1>
-  <input class="filter" id="q" type="text" placeholder="Search history" autocomplete="off" spellcheck="false">
-  <div class="acts"><button class="btn danger" id="clear">Clear history</button></div>
+<header class="appbar" id="bar">
+  <h1 class="for-browse"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>History</h1>
+  <input class="filter for-browse" id="q" type="text" placeholder="Search history" autocomplete="off" spellcheck="false">
+  <div class="acts for-browse"><button class="btn danger" id="clear">Clear history</button></div>
+  <div class="for-select">
+    <input type="checkbox" id="all" aria-label="Select all shown">
+    <span class="count" id="count" aria-live="polite"></span>
+    <button class="btn danger" id="delsel">Delete</button>
+    <button class="btn" id="cancel">Cancel</button>
+  </div>
 </header>
 <div class="wrap col">
   <div class="card list" id="list"></div>
@@ -20,32 +26,88 @@
 <script>/*__COMMON_JS__*/</script>
 <script>
 var all = [], marked = {}, armed = false;
+var sel = {}, shown = [], lastPick = -1;
+function key(h) { return h.time + '|' + h.url; }
+function selCount() { return Object.keys(sel).length; }
+// Bring the bar, the select-all box and every box in step with what is picked.
+function syncSel() {
+  var n = selCount();
+  $('bar').classList.toggle('is-selecting', n > 0);
+  $('list').classList.toggle('is-selecting', n > 0);
+  $('count').textContent = n + ' selected';
+  var a = $('all'); a.checked = n > 0 && n === shown.length; a.indeterminate = n > 0 && n < shown.length;
+  Array.prototype.forEach.call($('list').querySelectorAll('[data-k]'), function (r) {
+    var on = !!sel[r.getAttribute('data-k')];
+    r.classList.toggle('is-picked', on);
+    var b = r.querySelector('.sel-box'); if (b) b.checked = on;
+  });
+  Array.prototype.forEach.call($('list').querySelectorAll('[data-day]'), function (d) {
+    var rows = shown.filter(function (h) { return d.getAttribute('data-day') === dayLabel(new Date(h.time * 1000)); });
+    var k = rows.filter(function (h) { return sel[key(h)]; }).length;
+    var b = d.querySelector('.sel-box'); b.checked = k > 0 && k === rows.length; b.indeterminate = k > 0 && k < rows.length;
+  });
+}
+function pick(i, on, range) {
+  var lo = i, hi = i;
+  if (range && lastPick >= 0) { lo = Math.min(i, lastPick); hi = Math.max(i, lastPick); }
+  for (var n = lo; n <= hi; n++) { var k = key(shown[n]); if (on) sel[k] = shown[n]; else delete sel[k]; }
+  lastPick = i; syncSel();
+}
 function draw() {
   var q = $('q').value.trim().toLowerCase();
   var list = $('list'); list.textContent = '';
-  var shown = all.filter(function (h) { return !q || (h.title + ' ' + h.url).toLowerCase().indexOf(q) >= 0; }).reverse();
+  shown = all.filter(function (h) { return !q || (h.title + ' ' + h.url).toLowerCase().indexOf(q) >= 0; }).reverse();
   // When searching, bookmarked pages come first (the sort keeps the newest-first order within each group).
   if (q) shown = shown.filter(function (h) { return marked[h.url]; }).concat(shown.filter(function (h) { return !marked[h.url]; }));
   shown = shown.slice(0, 500);
-  if (!shown.length) { list.appendChild(el('div', 'empty', all.length ? 'Nothing matches.' : 'No history yet.')); return; }
+  // Only rows still on screen can stay picked, so nothing hidden by a search is deleted by mistake.
+  var live = {}; shown.forEach(function (h) { live[key(h)] = 1; });
+  Object.keys(sel).forEach(function (k) { if (!live[k]) delete sel[k]; });
+  if (!shown.length) { list.appendChild(el('div', 'empty', all.length ? 'Nothing matches.' : 'No history yet.')); syncSel(); return; }
   var day = '', prev = 0;
-  shown.forEach(function (h) {
+  shown.forEach(function (h, idx) {
     var d = new Date(h.time * 1000), label = dayLabel(d);
-    if (label !== day) { day = label; prev = 0; list.appendChild(el('div', 'day', label)); }
+    if (label !== day) {
+      day = label; prev = 0;
+      var hd = el('div', 'day'); hd.setAttribute('data-day', label);
+      var db = el('input', 'sel-box'); db.type = 'checkbox'; db.setAttribute('aria-label', 'Select ' + label);
+      db.addEventListener('change', function () {
+        shown.forEach(function (x) { if (dayLabel(new Date(x.time * 1000)) === label) { if (db.checked) sel[key(x)] = x; else delete sel[key(x)]; } });
+        syncSel();
+      });
+      hd.appendChild(db); hd.appendChild(document.createTextNode(label)); list.appendChild(hd);
+    }
     // Browsing view: a little space wherever there was a long gap (30 minutes or more) between visits.
     else if (!q && prev && prev - h.time >= 1800) { var gap = el('div', 'gap'); gap.style.height = '10px'; list.appendChild(gap); }
     prev = h.time;
-    var row = el('div', 'row h');
-    var t = el('div', 'rt'); t.appendChild(el('b', '', (h.title || h.url) + (marked[h.url] ? ' \u2605' : ''))); t.appendChild(el('span', '', host(h.url)));
+    var row = el('div', 'row h'); row.setAttribute('data-k', key(h));
+    var box = el('input', 'sel-box'); box.type = 'checkbox'; box.setAttribute('aria-label', 'Select ' + (h.title || h.url));
+    box.addEventListener('click', function (e) { e.stopPropagation(); pick(idx, box.checked, e.shiftKey); });
+    var t = el('div', 'rt'); t.appendChild(el('b', '', (h.title || h.url) + (marked[h.url] ? ' ★' : ''))); t.appendChild(el('span', '', host(h.url)));
+    row.appendChild(box);
     row.appendChild(el('div', 'tm', d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })));
     var fav = avatar(h.title || '', h.url); fav.className += ' fav'; row.appendChild(fav); row.appendChild(t);
     row.appendChild(xButton('Remove from history', function () { send({ cmd: 'history_remove', text: h.url, id: h.time }); }));
-    row.addEventListener('click', function () { send({ cmd: 'go', text: h.url }); });
+    // While something is picked a click on the row picks too; otherwise it opens the page.
+    row.addEventListener('click', function (e) {
+      if (selCount() > 0) { pick(idx, !sel[key(h)], e.shiftKey); } else { send({ cmd: 'go', text: h.url }); }
+    });
     list.appendChild(row);
   });
+  syncSel();
 }
-window.render = function (d) { all = d.history; marked = {}; (d.marked || []).forEach(function (u) { marked[u] = 1; }); $('priv').hidden = !d.private; draw(); };
+window.render = function (d) { all = d.history; marked = {}; (d.marked || []).forEach(function (u) { marked[u] = 1; }); $('priv').hidden = !d.private; sel = {}; draw(); };
 $('q').addEventListener('input', draw);
+$('all').addEventListener('change', function () {
+  sel = {}; if ($('all').checked) shown.forEach(function (h) { sel[key(h)] = h; }); syncSel();
+});
+$('cancel').addEventListener('click', function () { sel = {}; syncSel(); });
+$('delsel').addEventListener('click', function () {
+  var items = Object.keys(sel).map(function (k) { return [sel[k].url, sel[k].time]; });
+  if (!items.length) return;
+  sel = {}; send({ cmd: 'history_remove_many', value: JSON.stringify(items) });
+});
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && selCount() > 0) { sel = {}; syncSel(); } });
 $('clear').addEventListener('click', function () {
   var b = $('clear');
   if (!armed) { armed = true; b.textContent = 'Click again to clear'; setTimeout(function () { armed = false; b.textContent = 'Clear history'; }, 3000); return; }

@@ -46,6 +46,7 @@ function applyLook(l) {
   var r = document.documentElement, hex = /^#[0-9a-fA-F]{6}$/;
   r.dataset.motion = l.motion === 'off' ? 'off' : 'on';
   if (/^(workbench|signature|workbench signature)$/.test(l.page_style || '')) r.dataset.style = l.page_style; else delete r.dataset.style;
+  if (l.switch_style === 'signature' || l.switch_style === 'workbench') r.dataset.switch = l.switch_style; else delete r.dataset.switch;
   if (l.page_shape === 'pill' || l.page_shape === 'square') r.dataset.shape = l.page_shape; else delete r.dataset.shape;
   if (hex.test(l.accent || '')) {
     var n = parseInt(l.accent.slice(1), 16);

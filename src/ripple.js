@@ -8,7 +8,7 @@
    layer so the button's own styling is left alone. It also lets a switch knob glide when a page
    redraws it in its new position. */
 (function () {
-  var SEL = 'button,.btn,.opt,.tile,.row,.tab,.nb,.sw,.it,.c-dropdown__item,[role="button"],[role="menuitem"]';
+  var SEL = 'button,.btn,.c-btn,.opt,.tile,.row,.c-list__row,.tab,.nb,.sw,.c-switch,[role="switch"],.it,.c-dropdown__item,[role="button"],[role="menuitem"]';
   var st = document.createElement('style');
   st.textContent = '.c-ripple-btn__ripple{position:absolute;border-radius:50%;transform:translate(-50%,-50%) scale(0);animation:rippleBurst 1.2s cubic-bezier(0.1,0.8,0.3,1) forwards;pointer-events:none;z-index:2}' +
     '@keyframes rippleBurst{to{transform:translate(-50%,-50%) scale(2.3);opacity:0}}' +
@@ -50,13 +50,14 @@
   // A page that redraws a switch builds a new element already in its final position, so the knob
   // would jump. Remember each switch by its row's label and start the new one where the old one was.
   var last = {};
-  function key(sw, i) { var r = sw.closest('.row'), b = r && r.querySelector('b'); return (b ? b.textContent : '') + '#' + i; }
+  function key(sw, i) { var r = sw.closest('.row, .c-list__row'), b = r && r.querySelector('b'); return (b ? b.textContent : '') + '#' + i; }
   new MutationObserver(function (muts) {
     var seen = 0;
     muts.forEach(function (m) {
       Array.prototype.forEach.call(m.addedNodes, function (n) {
         if (n.nodeType !== 1) return;
-        var list = n.classList && n.classList.contains('sw') ? [n] : (n.querySelectorAll ? Array.prototype.slice.call(n.querySelectorAll('.sw')) : []);
+        var SW = '.sw, .c-switch, [role="switch"]';
+        var list = n.matches && n.matches(SW) ? [n] : (n.querySelectorAll ? Array.prototype.slice.call(n.querySelectorAll(SW)) : []);
         list.forEach(function (sw) {
           var k = key(sw, 0), now = sw.getAttribute('aria-checked') === 'true', prev = last[k];
           last[k] = now;

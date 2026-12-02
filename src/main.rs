@@ -2224,6 +2224,10 @@ impl App {
             if matches!(style.as_str(), "workbench" | "signature" | "workbench signature") {
                 a.push_str(&format!(" data-style=\"{}\"", style));
             }
+            let sw = get("switch_style");
+            if matches!(sw.as_str(), "signature" | "workbench") {
+                a.push_str(&format!(" data-switch=\"{}\"", sw));
+            }
             let shape = get("page_shape");
             if matches!(shape.as_str(), "pill" | "square") {
                 a.push_str(&format!(" data-shape=\"{}\"", shape));
@@ -2246,6 +2250,7 @@ impl App {
             "motion": if get("motion") == "off" { "off" } else { "on" },
             "page_style": get("page_style"),
             "page_shape": get("page_shape"),
+            "switch_style": get("switch_style"),
             "scheme": match get("scheme").as_str() { "light" => "light", "dark" => "dark", _ => "system" },
             "vertical_tabs": get("vertical_tabs") == "1",
             "bookmarks_bar": get("bookmarks_bar") != "0",
@@ -2897,6 +2902,7 @@ impl App {
             "motion" => matches!(value.trim(), "on" | "off"),
             "page_style" => matches!(value.trim(), "" | "workbench" | "signature" | "workbench signature"),
             "page_shape" => matches!(value.trim(), "" | "pill" | "square"),
+            "switch_style" => matches!(value.trim(), "" | "signature" | "workbench"),
             "scheme" => matches!(value.trim(), "system" | "light" | "dark"),
             "onboarded" => value.trim() == "1",
             "language" => value.trim().is_empty() || LANGUAGES.contains(&value.trim()),
@@ -4282,6 +4288,13 @@ impl App {
             "history_remove" => {
                 self.store.remove_history(&m.text, u64::from(m.id));
                 self.push_pages();
+            }
+            "history_remove_many" => {
+                // value: JSON list of [url, time] pairs picked on the History page.
+                if let Ok(items) = serde_json::from_str::<Vec<(String, u64)>>(&m.value) {
+                    self.store.remove_history_many(&items);
+                    self.push_pages();
+                }
             }
             "history_clear" => {
                 self.store.clear_history();

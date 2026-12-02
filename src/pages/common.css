@@ -15,6 +15,7 @@
   --shadow: 0 6px 22px rgba(16, 32, 70, 0.12);
   --danger: #d33a3a;
   --ok: #2e9d62;
+  --on-accent: #fff;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-scheme="light"]) {
@@ -32,6 +33,7 @@
     --shadow: 0 6px 22px rgba(0, 0, 0, 0.45);
     --danger: #ff7a7a;
     --ok: #55c98b;
+    --on-accent: #0b1220;
   }
 }
 
@@ -50,6 +52,7 @@
     --shadow: 0 6px 22px rgba(0, 0, 0, 0.45);
     --danger: #ff7a7a;
     --ok: #55c98b;
+    --on-accent: #0b1220;
   }
 
 /*__THEME_CSS__*/
@@ -149,7 +152,21 @@ body { overflow-x: clip; }
   background-repeat: no-repeat; background-position: right 11px center; background-size: 14px;
 }
 :where(select option) { background: var(--paper); color: var(--ink); }
-:where(input[type=checkbox], input[type=radio]) { width: 16px; height: 16px; margin: 0 6px 0 0; accent-color: var(--accent); vertical-align: -3px; cursor: pointer; }
+/* Checkbox and radio: drawn here so they follow the theme (accent fill, readable tick in light and dark) and
+   the corner tokens. The tick is wiped in left to right as it is checked and back out as it is cleared. */
+:where(input[type=checkbox], input[type=radio]) { appearance: none; -webkit-appearance: none; position: relative; display: inline-grid; place-content: center; flex: none; width: 18px; height: 18px; margin: 0 8px 0 0; padding: 0; border: 2px solid var(--ink-faint); background: transparent; vertical-align: -4px; cursor: pointer; transition: background-color 0.18s, border-color 0.18s, box-shadow 0.18s, transform 0.18s; }
+:where(input[type=checkbox]) { border-radius: var(--r-check, 5px); }
+:where(input[type=radio]) { border-radius: 50%; }
+:where(input[type=checkbox], input[type=radio]):hover { border-color: var(--ink-soft); box-shadow: 0 0 0 6px var(--hover); }
+:where(input[type=checkbox], input[type=radio]):checked, :where(input[type=checkbox]):indeterminate { background: var(--accent); border-color: var(--accent); }
+:where(input[type=checkbox], input[type=radio]):checked:hover, :where(input[type=checkbox]):indeterminate:hover { box-shadow: 0 0 0 6px var(--accent-soft); }
+:where(input[type=checkbox], input[type=radio]):active { transform: scale(0.88); }
+:where(input[type=checkbox])::after { content: ""; width: 9px; height: 5px; margin-top: -2px; border-left: 2px solid var(--on-accent); border-bottom: 2px solid var(--on-accent); transform: rotate(-45deg); clip-path: inset(0 100% 0 0); transition: clip-path 0.2s ease; }
+:where(input[type=checkbox]):checked::after { clip-path: inset(0 0 0 0); transition-delay: 0.07s; }
+:where(input[type=checkbox]):indeterminate::after { width: 8px; height: 0; margin-top: 0; border-left: 0; border-bottom: 2px solid var(--on-accent); transform: none; clip-path: inset(0 0 0 0); }
+:where(input[type=radio])::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--on-accent); transform: scale(0); transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1); }
+:where(input[type=radio]):checked::after { transform: scale(1); }
+:where(input[type=checkbox], input[type=radio]):disabled { opacity: 0.5; cursor: not-allowed; }
 :where(input[type=range]) { appearance: none; -webkit-appearance: none; height: 18px; padding: 0; background: none; border: 0; accent-color: var(--accent); cursor: pointer; }
 :where(input[type=range])::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--tab-line); }
 :where(input[type=range])::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; margin-top: -5px; border-radius: 50%; border: 0; background: var(--accent); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3); }
@@ -157,7 +174,7 @@ body { overflow-x: clip; }
 :where(input[type=range])::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; border: 0; background: var(--accent); }
 :where(input[type=file])::file-selector-button { margin-right: 10px; padding: 6px 12px; border: 1px solid var(--tab-line); border-radius: 14px; background: var(--paper); color: var(--accent); font: inherit; font-weight: 600; cursor: pointer; }
 :where(input[type=color]) { width: 40px; height: 30px; padding: 2px; border: 1px solid var(--tab-line); border-radius: 8px; background: var(--paper); cursor: pointer; }
-:where(button:not([class]), button[type=submit]:not([class])) { min-height: var(--btn-h, 36px); padding: 0 16px; border: 1px solid var(--tab-line); border-radius: var(--r-btn, 6px); background: transparent; color: var(--accent); font-weight: 500; letter-spacing: var(--tracking, 0.01em); }
+:where(button:not([class]):not([role]), button[type=submit]:not([class]):not([role])) { height: var(--btn-h, 36px); box-sizing: border-box; align-self: center; white-space: nowrap; padding: 0 16px; border: 1px solid var(--tab-line); border-radius: var(--r-btn, 6px); background: transparent; color: var(--accent); font-weight: 500; letter-spacing: var(--tracking, 0.01em); }
 :where(button:not([class]):hover) { background: var(--accent-soft); }
 :where(label) { cursor: default; }
 :where(h1, h2, h3, h4) { color: var(--ink); line-height: 1.25; }
@@ -214,6 +231,7 @@ body { overflow-x: clip; }
   --sw-track-off: var(--ink-faint); --sw-track-off-a: 0.45; --sw-track-on: var(--accent); --sw-track-on-a: 0.5;
   --sw-knob: 20px; --sw-knob-x: 0px; --sw-knob-y: 2px; --sw-knob-off: #fafafa; --sw-knob-on: var(--accent);
   --sw-travel: 20px; --sw-knob-shadow: 0 1px 3px rgba(0, 0, 0, 0.35), 0 1px 1px rgba(0, 0, 0, 0.2);
+  --sw-dur: 0.2s; --sw-ease: cubic-bezier(0.4, 0, 0.2, 1);
 }
 /* Signature owns identity */
 [data-style~="signature"] {
@@ -228,6 +246,7 @@ body { overflow-x: clip; }
   --sw-track-off: var(--tab-line); --sw-track-off-a: 1; --sw-track-on: var(--accent); --sw-track-on-a: 1;
   --sw-knob: 17px; --sw-knob-x: 3px; --sw-knob-y: 3px; --sw-knob-off: #fff; --sw-knob-on: #fff;
   --sw-travel: 17px; --sw-knob-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+  --sw-dur: 0.34s; --sw-ease: cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 /* Workbench owns structure */
 [data-style~="workbench"] {
@@ -237,6 +256,7 @@ body { overflow-x: clip; }
   --sw-track-off: var(--ink-faint); --sw-track-off-a: 0.45; --sw-track-on: var(--accent); --sw-track-on-a: 0.5;
   --sw-knob: 20px; --sw-knob-x: 0px; --sw-knob-y: 2px; --sw-knob-off: #fafafa; --sw-knob-on: var(--accent);
   --sw-travel: 20px; --sw-knob-shadow: 0 1px 3px rgba(0, 0, 0, 0.35), 0 1px 1px rgba(0, 0, 0, 0.2);
+  --sw-dur: 0.2s; --sw-ease: cubic-bezier(0.4, 0, 0.2, 1);
 }
 /* ...and, on its own, identity too */
 [data-style~="workbench"]:not([data-style~="signature"]) {
@@ -286,7 +306,7 @@ body { overflow-x: clip; }
 .pill, .c-badge { border-radius: var(--r-chip); }
 
 /* ---- Buttons ------------------------------------------------------------------------------ */
-.btn, :where([role="button"]:not(button)), .c-btn { display: inline-flex; align-items: center; justify-content: center; min-height: var(--btn-h); padding: 0 16px; border: 1px solid var(--tab-line); border-radius: var(--r-btn); background: transparent; color: var(--accent); font-weight: 500; letter-spacing: var(--tracking); cursor: pointer; }
+.btn, :where([role="button"]:not(button)), .c-btn { display: inline-flex; align-items: center; justify-content: center; height: var(--btn-h); box-sizing: border-box; align-self: center; white-space: nowrap; flex: none; padding: 0 16px; border: 1px solid var(--tab-line); border-radius: var(--r-btn); background: transparent; color: var(--accent); font-weight: 500; letter-spacing: var(--tracking); cursor: pointer; }
 .btn:hover, :where([role="button"]:not(button)):hover, .c-btn:hover { background: var(--accent-soft); }
 .btn.primary, .c-btn--primary { border: 1px solid transparent; background: var(--fill-main); color: #fff; box-shadow: var(--btn-main-shadow); }
 .btn.primary:hover, .c-btn--primary:hover { background: var(--fill-main); filter: brightness(1.06); box-shadow: var(--btn-main-shadow); }
@@ -299,21 +319,40 @@ body { overflow-x: clip; }
 .btn:active, .c-btn:active { transform: scale(0.97); }
 
 /* ---- Fields ------------------------------------------------------------------------------- */
-:where(input:not([type]), input[type=text], input[type=search], input[type=url], input[type=email], input[type=tel], input[type=password], input[type=number], input[type=date], input[type=time], select, textarea):not(.filter), :where(input:not([type]), input[type=text], input[type=search], input[type=url], input[type=email], input[type=tel], input[type=password], input[type=number], input[type=date], input[type=time], select, textarea):not(.c-search) { min-height: var(--field-h); border: 1px solid var(--ink-faint); border-radius: var(--r-field); background-color: transparent; }
+:where(input:not([type]), input[type=text], input[type=search], input[type=url], input[type=email], input[type=tel], input[type=password], input[type=number], input[type=date], input[type=time], select, textarea):not(.filter), :where(input:not([type]), input[type=text], input[type=search], input[type=url], input[type=email], input[type=tel], input[type=password], input[type=number], input[type=date], input[type=time], select, textarea):not(.c-search) { height: var(--field-h); box-sizing: border-box; border: 1px solid var(--ink-faint); border-radius: var(--r-field); background-color: transparent; }
+:where(textarea) { height: auto; min-height: calc(var(--field-h) * 2); }
 :where(input:not([type]), input[type=text], input[type=search], input[type=url], input[type=email], input[type=tel], input[type=password], input[type=number], input[type=date], input[type=time], select, textarea):not(.filter):hover, :where(input:not([type]), input[type=text], input[type=search], input[type=url], input[type=email], input[type=tel], input[type=password], input[type=number], input[type=date], input[type=time], select, textarea):not(.c-search):hover { border-color: var(--ink-soft); }
 :where(input:not([type]), input[type=text], input[type=search], input[type=url], input[type=email], input[type=tel], input[type=password], input[type=number], input[type=date], input[type=time], select, textarea):not(.filter):focus, :where(input:not([type]), input[type=text], input[type=search], input[type=url], input[type=email], input[type=tel], input[type=password], input[type=number], input[type=date], input[type=time], select, textarea):not(.c-search):focus { border-color: var(--accent); box-shadow: var(--field-focus); }
 
-/* ---- Switch (any button with role="switch" is one) ------------------------------------------ */
-.sw, [role="switch"], .c-switch { display: inline-block; vertical-align: middle; position: relative; width: var(--sw-w); height: var(--sw-h); flex: none; padding: 0; border: 0; border-radius: calc(var(--sw-h) / 2); background: none; box-shadow: none; cursor: pointer; }
-.sw::before, [role="switch"]::before, .c-switch::before { content: ""; position: absolute; left: var(--sw-track-x); right: var(--sw-track-x); top: var(--sw-track-y); height: var(--sw-track-h); border-radius: var(--sw-track-r); background: var(--sw-track-off); opacity: var(--sw-track-off-a); transition: background-color 0.2s, opacity 0.2s; }
-.sw::after, [role="switch"]::after, .c-switch::after { content: ""; position: absolute; left: var(--sw-knob-x); top: var(--sw-knob-y); width: var(--sw-knob); height: var(--sw-knob); border-radius: 50%; background: var(--sw-knob-off); box-shadow: var(--sw-knob-shadow); transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.2s, width 0.16s ease; }
-.sw:hover, [role="switch"]:hover, .c-switch:hover { box-shadow: none; }
-.sw:hover::after, [role="switch"]:hover::after, .c-switch:hover::after { box-shadow: 0 0 0 8px var(--hover), var(--sw-knob-shadow); }
-.sw[aria-checked="true"], [role="switch"][aria-checked="true"], .c-switch[aria-checked="true"] { background: none; }
-.sw[aria-checked="true"]::before, [role="switch"][aria-checked="true"]::before, .c-switch[aria-checked="true"]::before { background: var(--sw-track-on); opacity: var(--sw-track-on-a); }
-.sw[aria-checked="true"]::after, [role="switch"][aria-checked="true"]::after, .c-switch[aria-checked="true"]::after { background: var(--sw-knob-on); transform: translateX(var(--sw-travel)); }
-.sw[aria-checked="true"]:active::after, [role="switch"][aria-checked="true"]:active::after, .c-switch[aria-checked="true"]:active::after { transform: translateX(var(--sw-travel)); }
-.sw[aria-checked="true"]:hover::after, [role="switch"][aria-checked="true"]:hover::after, .c-switch[aria-checked="true"]:hover::after { box-shadow: 0 0 0 8px var(--accent-soft), var(--sw-knob-shadow); }
+/* ---- Switch (any button with role="switch" is one) ------------------------------------------
+   The knob travels with the style's own easing: a plain decelerating glide in Workbench, a slight
+   overshoot in Signature. Pressing stretches the knob, and the track fades its colour. The glide also
+   plays when a page redraws the switch, because ripple.js re-creates the old position first. */
+.sw, .c-switch, [role="switch"] { display: inline-block; vertical-align: middle; position: relative; width: var(--sw-w); height: var(--sw-h); flex: none; padding: 0; border: 0; border-radius: calc(var(--sw-h) / 2); background: none; box-shadow: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.sw::before, .c-switch::before, [role="switch"]::before { content: ""; position: absolute; left: var(--sw-track-x); right: var(--sw-track-x); top: var(--sw-track-y); height: var(--sw-track-h); border-radius: var(--sw-track-r); background: var(--sw-track-off); opacity: var(--sw-track-off-a); transition: background-color var(--sw-dur) ease, opacity var(--sw-dur) ease; }
+.sw::after, .c-switch::after, [role="switch"]::after { content: ""; position: absolute; left: var(--sw-knob-x); top: var(--sw-knob-y); width: var(--sw-knob); height: var(--sw-knob); border-radius: 999px; background: var(--sw-knob-off); box-shadow: 0 0 0 0 transparent, var(--sw-knob-shadow); transition: transform var(--sw-dur) var(--sw-ease), width 0.14s ease, background-color var(--sw-dur) ease, box-shadow 0.22s ease; }
+.sw:hover::after, .c-switch:hover::after, [role="switch"]:hover::after { box-shadow: 0 0 0 8px var(--hover), var(--sw-knob-shadow); }
+.sw:active::after, .c-switch:active::after, [role="switch"]:active::after { width: calc(var(--sw-knob) * 1.35); }
+.sw[aria-checked="true"], .c-switch[aria-checked="true"], [role="switch"][aria-checked="true"] { background: none; }
+.sw[aria-checked="true"]::before, .c-switch[aria-checked="true"]::before, [role="switch"][aria-checked="true"]::before { background: var(--sw-track-on); opacity: var(--sw-track-on-a); }
+.sw[aria-checked="true"]::after, .c-switch[aria-checked="true"]::after, [role="switch"][aria-checked="true"]::after { background: var(--sw-knob-on); transform: translateX(var(--sw-travel)); }
+.sw[aria-checked="true"]:hover::after, .c-switch[aria-checked="true"]:hover::after, [role="switch"][aria-checked="true"]:hover::after { box-shadow: 0 0 0 8px var(--accent-soft), var(--sw-knob-shadow); }
+.sw[aria-checked="true"]:active::after, .c-switch[aria-checked="true"]:active::after, [role="switch"][aria-checked="true"]:active::after { transform: translateX(calc(var(--sw-travel) - var(--sw-knob) * 0.35)); }
+/* Which switch to draw. It follows the style unless a region says otherwise with data-switch. */
+[data-switch="workbench"][data-switch] {
+  --sw-w: 40px; --sw-h: 24px; --sw-track-x: 2px; --sw-track-y: 5px; --sw-track-h: 14px; --sw-track-r: 7px;
+  --sw-track-off: var(--ink-faint); --sw-track-off-a: 0.45; --sw-track-on: var(--accent); --sw-track-on-a: 0.5;
+  --sw-knob: 20px; --sw-knob-x: 0px; --sw-knob-y: 2px; --sw-knob-off: #fafafa; --sw-knob-on: var(--accent);
+  --sw-travel: 20px; --sw-knob-shadow: 0 1px 3px rgba(0, 0, 0, 0.35), 0 1px 1px rgba(0, 0, 0, 0.2);
+  --sw-dur: 0.2s; --sw-ease: cubic-bezier(0.4, 0, 0.2, 1);
+}
+[data-switch="signature"][data-switch] {
+  --sw-w: 40px; --sw-h: 23px; --sw-track-x: 0px; --sw-track-y: 0px; --sw-track-h: 23px; --sw-track-r: 12px;
+  --sw-track-off: var(--tab-line); --sw-track-off-a: 1; --sw-track-on: var(--accent); --sw-track-on-a: 1;
+  --sw-knob: 17px; --sw-knob-x: 3px; --sw-knob-y: 3px; --sw-knob-off: #fff; --sw-knob-on: #fff;
+  --sw-travel: 17px; --sw-knob-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+  --sw-dur: 0.34s; --sw-ease: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
 
 /* ---- Roles: a plain element with the right role is styled without a class ------------------- */
 :where([role="tablist"]) { display: flex; gap: 4px; }
@@ -338,3 +377,13 @@ body { overflow-x: clip; }
 .spin360, .c-spinner { width: 28px; height: 28px; border-radius: 50%; border: 3px solid var(--accent-soft); border-top-color: var(--accent); animation: spin360 0.8s linear infinite; }
 @keyframes spin360 { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .spin360, .c-spinner { animation: none; } }
+
+/* ---- Selecting rows (History): a box on each row that shows on hover and stays once anything is picked ---- */
+.sel-box { opacity: 0; transition: opacity 0.15s; }
+.row:hover .sel-box, .row:focus-within .sel-box, .day:hover .sel-box, .day:focus-within .sel-box, .c-list__row:hover .sel-box, .c-list__row:focus-within .sel-box, .c-list__heading:hover .sel-box, .c-list__heading:focus-within .sel-box, .is-selecting .sel-box, .sel-box:checked, .sel-box:indeterminate { opacity: 1; }
+.row.is-picked, .c-list__row.is-picked, .row.is-picked:hover, .c-list__row.is-picked:hover { background: var(--accent-soft); }
+.appbar .for-select { display: none; align-items: center; gap: 12px; flex: 1 1 auto; font-weight: 600; }
+.appbar.is-selecting .for-select { display: flex; }
+.appbar.is-selecting .for-browse { display: none; }
+.appbar .for-select .count { flex: 1 1 auto; }
+@media (hover: none) { .sel-box { opacity: 1; } }

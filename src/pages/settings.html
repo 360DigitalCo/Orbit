@@ -16,17 +16,17 @@ html{overflow:hidden}body{overflow:hidden;overflow:clip}
 .main{overflow:auto;padding:30px 36px 80px;scroll-behavior:smooth}
 .main section{max-width:760px;margin:0 auto 34px}
 .main h2{margin:0 0 12px;font-size:18px}
-.set .row{cursor:default;align-items:flex-start}
+.set .row{cursor:default;align-items:center}
 .set .row:hover{background:none}
 .set .rt span{white-space:normal}
-.set input[type=text],.set input[type=number],.set select{height:34px;padding:0 12px;border:1px solid var(--tab-line);border-radius:10px;background:var(--field);color:var(--ink);outline:none;min-width:0}
-.set input:focus,.set select:focus{border-color:var(--accent)}
+.set input[type=text],.set input[type=number],.set select{min-width:0}
+.set select{min-width:170px}
 .set .full{width:100%;margin-top:8px}
 .sws{display:flex;gap:12px;margin-top:8px}
 .sws button{width:28px;height:28px;padding:0;border:2px solid transparent;border-radius:50%;background:var(--sw);box-shadow:0 0 0 1px var(--tab-line);cursor:pointer}
 .sws button[aria-checked=true]{box-shadow:0 0 0 2px var(--paper),0 0 0 4px var(--sw)}
 .engines{display:flex;flex-direction:column;gap:2px;margin-top:8px}
-.eng{display:flex;align-items:center;gap:12px;width:100%;padding:8px 10px;border:1px solid transparent;border-radius:10px;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.eng{display:flex;align-items:center;gap:12px;width:100%;padding:8px 10px;border:1px solid transparent;border-radius:var(--r-field);background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
 .eng:hover{background:var(--hover)}
 .eng.on{border-color:var(--accent);background:var(--accent-soft)}
 .eng .et{flex:1;min-width:0;display:flex;flex-direction:column}
@@ -146,6 +146,10 @@ window.render = function (d) {
     row('Page style', 'How Orbit\u2019s own list and settings pages look. Workbench is boxed and dense, Signature is the softer 360 look, and both together keeps Workbench\u2019s layout with Signature\u2019s shapes and colours.', (function () {
       var s = el('select'); [['', 'Workbench (default)'], ['signature', 'Signature'], ['workbench signature', 'Workbench and Signature']].forEach(function (o) { var op = el('option', '', o[1]); op.value = o[0]; if ((lk.page_style || '') === o[0]) op.selected = true; s.appendChild(op); });
       s.addEventListener('change', function () { pref('page_style', s.value); }); return s;
+    })()),
+    row('Switch style', 'Workbench switches have a narrow track and a knob that sits above it. Signature switches are a filled track with a small knob that springs across.', (function () {
+      var s = el('select'); [['', 'Follow the page style'], ['workbench', 'Workbench'], ['signature', 'Signature']].forEach(function (o) { var op = el('option', '', o[1]); op.value = o[0]; if ((lk.switch_style || '') === o[0]) op.selected = true; s.appendChild(op); });
+      s.addEventListener('change', function () { pref('switch_style', s.value); }); return s;
     })()),
     row('Corner shape', 'Round buttons and fields fully, or square them off, on top of the page style.', (function () {
       var s = el('select'); [['', 'Default for the style'], ['pill', 'Pill'], ['square', 'Square']].forEach(function (o) { var op = el('option', '', o[1]); op.value = o[0]; if ((lk.page_shape || '') === o[0]) op.selected = true; s.appendChild(op); });
