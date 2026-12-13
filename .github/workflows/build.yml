@@ -25,11 +25,15 @@ jobs:
           - os: macos-latest
             artifact: orbit-macos-arm64
             bin: orbit
+            # Apple silicon Macs start at macOS 11 (Big Sur).
+            deploy: "11.0"
           # Intel Macs: built on the Apple silicon runner for the x86_64 target.
           - os: macos-latest
             artifact: orbit-macos-x86_64
             bin: orbit
             target: x86_64-apple-darwin
+            # The oldest macOS the Rust toolchain still supports for Intel Macs (10.12 Sierra).
+            deploy: "10.12"
     runs-on: ${{ matrix.os }}
     env:
       # Optional: a code-signing certificate (base64 of the .pfx file) and its password, stored as
@@ -77,6 +81,7 @@ jobs:
           ORBIT_REPO: ${{ github.repository }}
           # Public half of the update-signing key (a repository variable). See docs/UPDATE-SIGNING.md.
           ORBIT_UPDATE_PUBKEY: ${{ vars.ORBIT_UPDATE_PUBKEY }}
+          MACOSX_DEPLOYMENT_TARGET: ${{ matrix.deploy }}
         run: |
           if [ -n "${{ matrix.target }}" ]; then
             cargo build --release --target "${{ matrix.target }}"
@@ -127,9 +132,42 @@ jobs:
           path: ${{ matrix.target && format('target/{0}/release/{1}', matrix.target, matrix.bin) || format('target/release/{0}', matrix.bin) }}
           if-no-files-found: error
 
+  # One Orbit.dmg for every Mac: a real Orbit.app (icon, Info.plist) holding both the Apple silicon
+  # and the Intel program in a single file. The plain per-architecture files above stay as they are,
+  # because Orbit updates itself from those.
+  macos-dmg:
+    needs: build
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: orbit-macos-arm64
+          path: dl/arm64
+      - uses: actions/download-artifact@v4
+        with:
+          name: orbit-macos-x86_64
+          path: dl/x86_64
+      - name: Build Orbit.app and Orbit.dmg
+        shell: bash
+        run: |
+          v='0.0.0'
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            t="${GITHUB_REF_NAME#v}"
+            [[ "$t" =~ ^[0-9]+\.[0-9]+\.[0-9]+ ]] && v="${BASH_REMATCH[0]}"
+          fi
+          mkdir -p out
+          bash tools/make-macos-dmg.sh "$v" out dl/arm64/orbit dl/x86_64/orbit
+          lipo -info out/Orbit.app/Contents/MacOS/orbit
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Orbit-macOS
+          path: out/Orbit.dmg
+          if-no-files-found: error
+
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: build
+    needs: [build, macos-dmg]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/download-artifact@v4
@@ -143,6 +181,7 @@ jobs:
           for d in */; do
             n="${d%/}"
             if [ "$n" = "Orbit-Setup" ]; then cp "$n/Orbit-Setup.exe" ../Orbit-Setup.exe; continue; fi
+            if [ "$n" = "Orbit-macOS" ]; then cp "$n/Orbit.dmg" ../Orbit.dmg; continue; fi
             chmod +x "$n"/* || true
             if [ -n "$ORBIT_UPDATE_KEY" ]; then
               printf '%s\n' "$ORBIT_UPDATE_KEY" > "$RUNNER_TEMP/update-key.pem"
@@ -160,3 +199,4 @@ jobs:
           files: |
             *.zip
             Orbit-Setup.exe
+            Orbit.dmg
