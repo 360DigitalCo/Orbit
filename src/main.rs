@@ -20,6 +20,7 @@ use std::{
 };
 
 mod addr;
+mod amo;
 mod cards;
 mod extensions;
 mod gamesrv;
@@ -34,6 +35,7 @@ mod ubomatch;
 mod updates;
 mod userscripts;
 mod vault;
+mod webstore;
 
 use serde::{Deserialize, Serialize};
 use store::Store;
@@ -1596,6 +1598,8 @@ enum UserEvent {
     Pick(u32, String),
     /// A page that never ran a script could not be reached: tab id, address, kind of failure.
     LoadFailed(u32, String, &'static str),
+    /// A Chrome Web Store job finished: a note for the Extensions page, and update results if it was a check.
+    Webstore(String, Option<Vec<webstore::UpdateInfo>>),
 }
 
 #[derive(Deserialize)]
@@ -1697,6 +1701,10 @@ struct App {
     /// Update download state: "", "downloading", "ready" or an error.
     update_url: Option<String>,
     update_state: String,
+    /// Chrome Web Store installs: the last message for the Extensions page, whether a job is running, updates found.
+    ws_note: String,
+    ws_busy: bool,
+    ws_updates: Vec<webstore::UpdateInfo>,
     /// Page source fetched for `view-source:` tabs, and tabs waiting for theirs.
     sources: HashMap<String, String>,
     /// An address given on the command line (a link opened from another program).
@@ -1762,6 +1770,9 @@ impl App {
             session_on: false,
             update_url: None,
             update_state: String::new(),
+            ws_note: String::new(),
+            ws_busy: false,
+            ws_updates: Vec::new(),
             sources: HashMap::new(),
             launch_url: None,
             source_pending: Vec::new(),
@@ -2625,6 +2636,12 @@ impl App {
                     })
                     .collect();
                 v["chrome_ext"] = serde_json::json!(chrome_ext);
+                v["webstore"] = serde_json::json!({
+                    "items": webstore::list(),
+                    "note": self.ws_note,
+                    "busy": self.ws_busy,
+                    "updates": self.ws_updates,
+                });
                 v["ext_supported"] = serde_json::json!(extensions::SUPPORTED && !self.private);
                 v["ext_auto_off"] = serde_json::json!(extensions::auto_off());
                 let scripts: Vec<serde_json::Value> = userscripts::scan()
@@ -2830,6 +2847,68 @@ impl App {
                 self.push_page(t.id);
             }
         }
+    }
+
+    /// Chrome Web Store commands from the Extensions page. Downloads run on their own thread and
+    /// report back with `UserEvent::Webstore`; they only take effect at the next start.
+    fn webstore_cmd(&mut self, m: &UiMsg) {
+        if !extensions::SUPPORTED || self.private {
+            self.ws_note = "Chrome extensions run on Windows only, and not in private windows.".into();
+            self.push_pages();
+            return;
+        }
+        match m.cmd.as_str() {
+            "ws_toggle" => {
+                self.ws_note = match webstore::set_enabled(&m.text, m.open) {
+                    Ok(()) => {
+                        extensions::forget_failure();
+                        "Saved. The change applies the next time you start Orbit.".into()
+                    }
+                    Err(e) => e,
+                };
+            }
+            "ws_remove" => {
+                self.ws_note = match webstore::remove(&m.text) {
+                    Ok(()) => {
+                        extensions::forget_failure();
+                        "Removed. It stops running the next time you start Orbit.".into()
+                    }
+                    Err(e) => e,
+                };
+                self.ws_updates.retain(|u| u.id != m.text);
+            }
+            cmd => {
+                if self.ws_busy {
+                    return;
+                }
+                self.ws_busy = true;
+                let (cmd, text, p) = (cmd.to_string(), m.text.clone(), self.proxy.clone());
+                self.ws_note = match cmd.as_str() {
+                    "ws_check" => "Checking for updates\u{2026}".into(),
+                    "ws_update" => "Updating\u{2026}".into(),
+                    _ => "Downloading and checking the extension\u{2026}".into(),
+                };
+                std::thread::spawn(move || {
+                    let ev = match cmd.as_str() {
+                        "ws_check" => {
+                            let ups = webstore::check_updates();
+                            let note = if ups.is_empty() { "Everything is up to date.".to_string() } else { format!("{} update(s) available.", ups.len()) };
+                            UserEvent::Webstore(note, Some(ups))
+                        }
+                        "ws_update" => match webstore::update(&text) {
+                            Ok(r) => UserEvent::Webstore(format!("Updated {} to {}. It applies the next time you start Orbit.", r.name, r.version), None),
+                            Err(e) => UserEvent::Webstore(e, None),
+                        },
+                        _ => match webstore::install(&text) {
+                            Ok(r) => UserEvent::Webstore(format!("Installed {} {}. It starts working the next time you start Orbit.", r.name, r.version), None),
+                            Err(e) => UserEvent::Webstore(e, None),
+                        },
+                    };
+                    let _ = p.send_event(ev);
+                });
+            }
+        }
+        self.push_pages();
     }
 
     fn set_feature(&mut self, key: &str, on: bool) {
@@ -4098,6 +4177,7 @@ impl App {
                     self.push_pages();
                 }
             }
+            "ws_install" | "ws_update" | "ws_check" | "ws_toggle" | "ws_remove" => self.webstore_cmd(&m),
             "update_restart" => {
                 if self.update_state == "ready" {
                     updates::launch();
@@ -4464,6 +4544,18 @@ impl ApplicationHandler<UserEvent> for App {
                 self.handle_key(el, &key);
             }
             UserEvent::Page(id, raw) => self.on_page(el, id, &raw),
+            UserEvent::Webstore(note, ups) => {
+                self.ws_busy = false;
+                self.ws_note = note;
+                if let Some(u) = ups {
+                    self.ws_updates = u;
+                } else {
+                    // An install or update finished: anything it replaced is no longer "outdated".
+                    let have: Vec<(String, String)> = webstore::list().into_iter().map(|e| (e.id, e.version)).collect();
+                    self.ws_updates.retain(|u| have.iter().any(|(i, v)| *i == u.id && webstore::newer(&u.latest, v)));
+                }
+                self.push_pages();
+            }
             UserEvent::DownloadStarted(url, path) => {
                 self.store.start_download(&url, &path);
                 self.push_pages();

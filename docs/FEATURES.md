@@ -614,4 +614,25 @@ Both are on by default. Switch them on or off under `orbit://extensions`; the ch
 - If a start does not reach the toolbar, the next start turns the extensions off (`extensions.off` in the profile folder) until a switch on the Extensions page is flipped.
 - Not available in private windows, and not on macOS or Linux: their web engines have no Chrome extension support.
 - WebView2 shows no toolbar button or popup for extensions, so extensions are used through what they do to the page (WeBlock) or an in-page panel (ManyTweaks).
+
+## Chrome Web Store extensions (Windows)
+
+`orbit://extensions` can install extensions from the Chrome Web Store (`src/webstore.rs`). Paste a Web Store address or a 32 letter extension ID. Nothing is contacted until you press Install, Check for updates or Update.
+
+- **Version.** Orbit asks `versionhistory.googleapis.com` for the current stable Chrome and uses it as `prodversion`, because Google's update server answers "204 No Content" to a version it thinks is too old. If that service is unreachable it uses a built-in fallback number.
+- **Download.** The CRX3 file comes from `clients2.google.com/service/update2/crx` over HTTPS (size capped at 256 MB).
+- **Checks before unpacking.** Cr24 version 3 header, protobuf `CrxFileHeader`, the signed header's 16 byte `crx_id`, one signer key (RSA or ECDSA P-256) whose SHA-256 starts with that `crx_id`, that key's signature over the archive, and the resulting ID (nibbles written as a to p) equal to the ID asked for. This proves the package belongs to the developer key that owns the ID and was not changed. It does not prove Google served it: Chrome also checks a Google signature with a key built into Chrome, which Orbit does not carry.
+- **Unpacking.** Zip Slip safe (no `..`, absolute paths, drive letters, `:`, backslashes or links), at most 20,000 files and 768 MB, Manifest V2 or V3. `__MSG_` names are read from `_locales`. The signer's public key is written into `manifest.json` as `key` so the extension keeps its real store ID.
+- **Layout.** Versions are kept in `<profile>/extensions-store/<id>/<version>/` and listed in `<profile>/webstore.json`. They are not kept inside `extensions/`, because wry gives every entry of that folder to WebView2 as an extension root. At start `webstore::materialize` copies the active version of each switched-on extension into `extensions/<id>/` and leaves an empty stub for switched-off or removed ones (WebView2 remembers extensions). The crash-recovery switch `extensions.off` covers these too.
+- **Updates.** Check for updates asks the same update server for each installed extension and lists newer versions; Update downloads and installs them. Changes apply at the next start.
+- WebView2 supports only part of Chrome's extension API, so some extensions will not fully work.
 - Orbit's own tracker blocker stays separate and can be switched off on the same page if you only want WeBlock's lists.
+
+## Firefox Add-ons (experimental, Windows)
+
+The same box on `orbit://extensions` also takes an addons.mozilla.org address (`.../addon/<name>/`) or `amo:<name>` (`src/amo.rs`). The add-on is stored as `amo-<name>`.
+
+- **Download and checks.** Orbit asks `addons.mozilla.org/api/v5` for the current version, downloads the `.xpi` (only from Mozilla's own hosts over HTTPS), and compares its SHA-256 with the hash in Mozilla's answer. It also requires Mozilla's signature files (`META-INF/mozilla.rsa`, `cose.sig` or `mozilla.sf`) in the file. Orbit does not check the PKCS#7 or COSE signature itself, so the protection is Mozilla's checksum over HTTPS. Only extensions are accepted (no themes, dictionaries or language packs).
+- **Adapting.** Orbit's engine is Chromium, so the unpacked add-on is converted: Manifest V2 becomes V3 (`browser_action` to `action`, host patterns to `host_permissions`, `web_accessible_resources` to objects), `menus` becomes `contextMenus`, Firefox-only keys and permissions are dropped, background scripts run as a generated service worker (`orbit-bg.js`), and a tiny `orbit-shim.js` makes `browser` an alias of `chrome` for content scripts and the add-on's own pages. Versions Chromium would refuse (such as `1.0beta1`) are reduced to numbers, with Mozilla's string kept as `version_name`.
+- **Honesty.** Everything Orbit changed or dropped is shown under the add-on's name. Request-blocking add-ons that need `webRequestBlocking`, and anything that needs a background page or other Firefox-only features, will not work fully.
+- **Updates.** Check for updates compares Mozilla's current version string with the installed one; layout, switch and removal behave as for Chrome Web Store extensions.

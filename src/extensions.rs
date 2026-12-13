@@ -21,6 +21,8 @@ use std::{
     sync::OnceLock,
 };
 
+use crate::webstore;
+
 include!(concat!(env!("OUT_DIR"), "/extensions_table.rs"));
 
 static ACTIVE: OnceLock<PathBuf> = OnceLock::new();
@@ -117,7 +119,7 @@ fn base_dir() -> Option<PathBuf> {
 /// Call once at startup, after the profile is chosen and before any web view exists.
 /// `on(key)` says whether the person has this extension switched on.
 pub fn prepare(private: bool, on: impl Fn(&str) -> bool) {
-    if !SUPPORTED || private || BUNDLED.is_empty() {
+    if !SUPPORTED || private {
         return;
     }
     let Some(base) = base_dir() else { return };
@@ -174,10 +176,14 @@ pub fn prepare(private: bool, on: impl Fn(&str) -> bool) {
         let _ = fs::write(&state_path, text);
     }
 
+    // Extensions installed from the Chrome Web Store (see webstore.rs) go into the same folder.
+    let store_ids = webstore::materialize(&base, &root, all_off);
+
     // Folders for extensions that are no longer bundled would still be installed; drop them.
     if let Ok(rd) = fs::read_dir(&root) {
         for e in rd.flatten() {
-            let keep = e.path().is_dir() && BUNDLED.iter().any(|(k, _)| e.file_name().to_string_lossy() == *k);
+            let name = e.file_name().to_string_lossy().to_string();
+            let keep = e.path().is_dir() && (BUNDLED.iter().any(|(k, _)| name == *k) || store_ids.contains(&name));
             if !keep {
                 let _ = fs::remove_dir_all(e.path());
                 let _ = fs::remove_file(e.path());

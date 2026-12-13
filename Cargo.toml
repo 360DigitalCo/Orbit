@@ -19,6 +19,10 @@ base64 = "0.22"
 miniz_oxide = "0.8"
 ed25519-dalek = { version = "2", default-features = false }
 zip = { version = "2", default-features = false, features = ["deflate"] }
+# Chrome Web Store installs (webstore.rs): SHA-256, and the RSA and ECDSA signature checks Chrome uses for CRX3.
+sha2 = "0.10"
+rsa = { version = "0.9", default-features = false, features = ["std", "pkcs5", "sha2"] }
+p256 = { version = "0.13", default-features = false, features = ["ecdsa", "pkcs8", "std"] }
 # The system's own file chooser (GTK on Linux, the native one on Windows and macOS).
 # Fetches PDFs for Orbit's own PDF viewer (see gamesrv.rs).
 ureq = { version = "2", default-features = false, features = ["tls"] }
@@ -38,3 +42,6 @@ codegen-units = 1
 # Keep symbol names: fully stripped Rust programs look more like malware to scanners.
 strip = "debuginfo"
 opt-level = 3
+
+[dev-dependencies]
+rand = "0.8"

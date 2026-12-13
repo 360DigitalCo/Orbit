@@ -5,7 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Extensions</title>
 <style>/*__COMMON_CSS__*/
-/*__SKIN_PAGE_CSS__*/</style>
+/*__SKIN_PAGE_CSS__*/
+/* Store rows: text on top, buttons below when the window is narrow. */
+#wslist .row { flex-wrap: wrap; row-gap: 8px; }
+#wslist .rt { flex: 1 1 260px; }
+#wslist .rt b { white-space: normal; overflow-wrap: anywhere; }
+#wslist .rt span { overflow-wrap: anywhere; }
+#wsform { flex-wrap: wrap; }
+#wsform input { flex: 1 1 220px; }
+</style>
 </head>
 <body>
 <div class="wrap">
@@ -21,12 +29,20 @@
     <div class="card list" id="chromelist"></div>
     <p class="note" id="chromenote">Changes apply the next time you start Orbit.</p>
   </div>
+  <div id="store" hidden>
+    <div class="sub">From the Chrome Web Store or Firefox Add-ons</div>
+    <form class="newg" id="wsform"><input id="wsid" placeholder="Store address or extension ID" autocomplete="off" spellcheck="false" style="min-width:0;flex:1"><button class="btn primary" type="submit" id="wsgo">Install</button></form>
+    <div class="card list" id="wslist"></div>
+    <p class="note" id="wsnote"></p>
+    <button class="btn" id="wscheck">Check for updates</button>
+    <p class="note">Orbit downloads a Chrome extension from Google, checks that it is signed by the developer key that owns its ID, and unpacks it. Nothing is contacted until you press a button here. Extensions run inside Orbit's web engine (WebView2), which does not support every Chrome extension feature, so some will not work fully. They apply the next time you start Orbit, and only on Windows and outside private windows. Add-ons from Firefox Add-ons (addons.mozilla.org) are written for Firefox, so Orbit checks Mozilla's checksum and signature files, then converts them to run in Orbit's engine. That works for many simple add-ons, but it is experimental, and anything that relies on Firefox-only features (such as blocking requests) will not work; Orbit lists what it changed under the add-on's name. Orbit is not affiliated with Google or Mozilla and does not review extensions; each one can read the sites listed under its name, so install only ones you trust.</p>
+  </div>
   <div class="sub">Experimental</div>
   <div class="card list" id="exp"></div>
   <p class="note">Experimental features are off by default and may be rough. Applies to tabs you open or wake from now on.</p>
   <div class="sub">Your scripts</div>
   <div class="card list" id="scripts"></div>
-  <p class="note">Orbit does not have an extension store, so only the extensions above come with it. It also runs your own JavaScript files: put <span class="mono">.js</span> files in the scripts folder and add a <span class="mono">// @match</span> line (for example <span class="mono">// @match https://example.com/*</span>, or <span class="mono">*</span> for every site). Scripts run in the top frame of matching pages, and only scripts you put there run.</p>
+  <p class="note">Orbit also runs your own JavaScript files: put <span class="mono">.js</span> files in the scripts folder and add a <span class="mono">// @match</span> line (for example <span class="mono">// @match https://example.com/*</span>, or <span class="mono">*</span> for every site). Scripts run in the top frame of matching pages, and only scripts you put there run.</p>
   <button class="btn" id="folder">Open scripts folder</button>
   <p class="note">Password managers and VPNs such as Proton Pass and Proton VPN are separate apps from their own makers, not part of Orbit and not affiliated with it. A VPN needs system-level network access that a browser does not have.</p>
 </div>
@@ -53,6 +69,7 @@ window.render = function (d) {
   });
   var ch = $('chrome');
   ch.hidden = !(d.ext_supported && d.chrome_ext && d.chrome_ext.length);
+  renderStore(d);
   var cl = $('chromelist'); cl.textContent = '';
   (d.chrome_ext || []).forEach(function (x) {
     var row = el('div', 'row'); row.style.cursor = 'default';
@@ -88,6 +105,46 @@ window.render = function (d) {
     sc.appendChild(row);
   });
 };
+function renderStore(d) {
+  var box = $('store'), w = d.webstore || {};
+  box.hidden = !d.ext_supported;
+  if (box.hidden) return;
+  var list = $('wslist'); list.textContent = '';
+  var items = w.items || [];
+  var ups = {}; (w.updates || []).forEach(function (u) { ups[u.id] = u; });
+  if (!items.length) list.appendChild(el('div', 'empty', 'No extensions installed from a store.'));
+  items.forEach(function (x) {
+    var row = el('div', 'row'); row.style.cursor = 'default';
+    var t = el('div', 'rt');
+    t.appendChild(el('b', '', x.name + '  ' + x.version + (x.source === 'firefox' ? '  ·  Firefox Add-ons (experimental)' : '')));
+    var about = x.description || '';
+    var sp = el('span', '', about); sp.style.whiteSpace = 'normal'; t.appendChild(sp);
+    var hosts = (x.host_permissions || []).length;
+    var info = (x.permissions || []).slice(0, 8).join(', ');
+    var meta = el('span', '', 'Can use: ' + (info || 'no special permissions') + (hosts ? '  ·  ' + (hosts > 3 ? hosts + ' site patterns' : x.host_permissions.join(', ')) : '') + '  ·  Manifest V' + x.manifest_version);
+    meta.style.whiteSpace = 'normal'; t.appendChild(meta);
+    (x.warnings || []).forEach(function (wmsg) {
+      var wl = el('span', '', 'Changed for Orbit: ' + wmsg); wl.style.whiteSpace = 'normal'; t.appendChild(wl);
+    });
+    row.appendChild(t);
+    if (ups[x.id]) {
+      var up = el('button', 'btn', 'Update to ' + ups[x.id].latest); up.disabled = !!w.busy;
+      up.addEventListener('click', function () { send({ cmd: 'ws_update', text: x.id }); }); row.appendChild(up);
+    }
+    var rm = el('button', 'btn danger', 'Remove'); rm.addEventListener('click', function () { send({ cmd: 'ws_remove', text: x.id }); });
+    row.appendChild(rm);
+    row.appendChild(toggle(x.enabled, function (on) { send({ cmd: 'ws_toggle', text: x.id, open: on }); }));
+    list.appendChild(row);
+  });
+  $('wsnote').textContent = w.note || '';
+  $('wsgo').disabled = !!w.busy; $('wscheck').disabled = !!w.busy || !items.length;
+}
+$('wsform').addEventListener('submit', function (e) {
+  e.preventDefault();
+  var v = $('wsid').value.trim();
+  if (v) { send({ cmd: 'ws_install', text: v }); $('wsid').value = ''; }
+});
+$('wscheck').addEventListener('click', function () { send({ cmd: 'ws_check' }); });
 $('folder').addEventListener('click', function () { send({ cmd: 'scripts_folder' }); });
 $('credits').addEventListener('click', function (e) { e.preventDefault(); send({ cmd: 'go', text: 'orbit://credits' }); });
 </script>
