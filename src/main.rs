@@ -36,6 +36,7 @@ mod updates;
 mod userscripts;
 mod vault;
 mod webstore;
+mod winkeys;
 
 use serde::{Deserialize, Serialize};
 use store::Store;
@@ -1013,6 +1014,12 @@ fn probe_failure(url: &str) -> Option<&'static str> {
 #[cfg(windows)]
 fn harden(view: WebView) -> WebView {
     use wry::WebViewExtWindows;
+    // Reserved shortcuts (new/close tab and so on) are answered here, before the page sees the key.
+    if let Some(tx) = KEY_PROXY.with(|p| p.borrow().clone()) {
+        winkeys::attach(&view, move |cmd| {
+            let _ = tx.send_event(UserEvent::NativeKey(cmd.to_string()));
+        });
+    }
     unsafe {
         if let Ok(settings) = view.webview().Settings() {
             let _ = settings.SetIsBuiltInErrorPageEnabled(false);
@@ -1026,6 +1033,11 @@ fn harden(view: WebView) -> WebView {
 #[cfg(not(windows))]
 fn harden(view: WebView) -> WebView {
     view
+}
+
+thread_local! {
+    /// Where `harden` sends reserved shortcuts. Set once, on the main thread, when the app starts.
+    static KEY_PROXY: std::cell::RefCell<Option<EventLoopProxy<UserEvent>>> = const { std::cell::RefCell::new(None) };
 }
 
 /// Switches off the engine's own menus, accelerators and autofill bubbles.
@@ -1554,6 +1566,8 @@ enum UserEvent {
     Ui(String),
     /// A keyboard shortcut forwarded from a page, tagged with its tab id.
     TabKey(u32, String),
+    /// A reserved browser shortcut caught by the host before any page saw it (see `winkeys`).
+    NativeKey(String),
     /// A page asking for its site's element-hiding rules.
     Cosmetic(u32, String),
     Title(u32, String),
@@ -1690,6 +1704,9 @@ struct App {
     tip_tab: Option<u32>,
     /// The tab whose page currently shows a copy of a popup.
     mirror_tab: Option<u32>,
+    /// The tab that was active just before the last tab switch, and when. Keys typed in the gap
+    /// before the new tab takes keyboard focus still arrive from it (see `UserEvent::TabKey`).
+    prev_active: Option<(u32, Instant)>,
     /// A short result line the profile and settings pages show (import counts and the like).
     note: String,
     /// A sealed password copy waiting to be uploaded to the 360 account, and what happened.
@@ -1731,6 +1748,7 @@ impl App {
         store: Store,
         private: bool,
     ) -> Self {
+        KEY_PROXY.with(|p| *p.borrow_mut() = Some(proxy.clone()));
         let base = settings.clone();
         apply_overrides(&mut settings, &store.data.overrides);
         apply_prefs(&mut settings, &store.data.prefs);
@@ -1763,6 +1781,7 @@ impl App {
             pick_purpose: None,
             tip_tab: None,
             mirror_tab: None,
+            prev_active: None,
             note: String::new(),
             vault_out: None,
             card_msg: String::new(),
@@ -2394,6 +2413,9 @@ impl App {
             }
         }
         let prev_id = self.tabs.get(self.active).map(|t| t.id);
+        if let Some(p) = prev_id.filter(|p| *p != self.tabs[idx].id) {
+            self.prev_active = Some((p, Instant::now()));
+        }
         if let Some(sid) = self.split {
             if self.tabs[idx].id == sid {
                 self.split = prev_id.filter(|p| *p != sid);
@@ -4042,7 +4064,11 @@ impl App {
                 self.push_page(id);
             }
             "key" => {
-                if visible {
+                // A key can arrive from a tab that has just stopped being the active one: the new
+                // tab takes keyboard focus a moment after it is shown, and keys typed in that
+                // gap still go to the old page. Like other browsers, act on it anyway; only a
+                // popup being open (the page is hidden then) or a closed tab ignores it.
+                if !self.overlay {
                     self.handle_key(el, &m.text);
                 }
             }
@@ -4534,15 +4560,21 @@ impl ApplicationHandler<UserEvent> for App {
         match ev {
             UserEvent::Ui(raw) => self.on_ui(el, &raw),
             UserEvent::TabKey(id, key) => {
-                // Only the visible tab may drive the browser.
+                // Only the visible tab may drive the browser. The one exception is the tab that was
+                // visible a moment ago: after Ctrl+T, Ctrl+Tab or Ctrl+W the new tab takes
+                // keyboard focus a beat later, and keys typed in between still reach the old page.
+                // Dropping those is how fast shortcut sequences used to lose keys.
+                let just_left = matches!(self.prev_active, Some((p, at)) if p == id && at.elapsed() < Duration::from_millis(1500));
                 if self.overlay
                     || (self.tabs.get(self.active).map(|t| t.id) != Some(id)
-                        && self.split != Some(id))
+                        && self.split != Some(id)
+                        && !just_left)
                 {
                     return;
                 }
                 self.handle_key(el, &key);
             }
+            UserEvent::NativeKey(key) => self.handle_key(el, &key),
             UserEvent::Page(id, raw) => self.on_page(el, id, &raw),
             UserEvent::Webstore(note, ups) => {
                 self.ws_busy = false;

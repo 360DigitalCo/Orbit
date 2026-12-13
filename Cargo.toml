@@ -29,6 +29,8 @@ ureq = { version = "2", default-features = false, features = ["tls"] }
 rfd = { version = "0.15", default-features = false, features = ["gtk3"] }
 
 [target.'cfg(windows)'.dependencies]
+# Same version wry uses, so the web view types match. Used to catch reserved shortcuts (src/winkeys.rs).
+webview2-com = "0.39"
 
 [target.'cfg(target_os = "linux")'.dependencies]
 gtk = "0.18"

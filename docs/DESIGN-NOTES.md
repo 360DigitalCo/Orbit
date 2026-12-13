@@ -58,3 +58,10 @@ common browser practice and from the public design write-ups on chromium.org (th
 - If Orbit ever bundles a Chromium-based engine (for example CEF), the BSD notice and the notices of
   its bundled libraries must be reproduced in the credits page. Revisit this note then.
 - Orbit's own dependencies keep their own credits on the credits page.
+
+## Keyboard and popups (checked against Chromium's behaviour)
+
+- **Reserved shortcuts.** Chromium never lets a page take over new tab, new window, close tab, close window, reopen tab, next/previous tab and the private window (its `IsReservedCommandOrKey` list in `browser_command_controller.cc`). Orbit's injected script now handles the same set before the page's own key handlers run. Every other shortcut still lets the page handle the key first.
+- **Only real key presses.** A page script cannot fake a shortcut: synthetic key events are ignored.
+- **Fast sequences.** After Ctrl+T, Ctrl+Tab or Ctrl+W the next tab takes keyboard focus a moment later, so keys typed in between still reach the old page. Orbit accepts keys from the tab that was active in the last 1.5 seconds.
+- **Popups over a page.** Menus and dialogs are drawn inside the page (`mirror.js`). They are now built with DOM calls and an adopted stylesheet, so pages with Trusted Types or a strict style policy (most large sites) work. A failure only affects that one site, not the whole session.

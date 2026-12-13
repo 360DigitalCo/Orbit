@@ -13,6 +13,22 @@ function (d) {
       G.css = null; G.root = null;
       return;
     }
+    // Builds the popup from a plain description (tag, attributes, children) with DOM calls only.
+    // Turning a string into HTML (DOMParser, innerHTML) is refused by pages that set a Trusted
+    // Types policy, which is most large sites.
+    var SKIP = /^(script|style|link|iframe|object|embed|base|meta|template)$/i;
+    function build(o) {
+      if (typeof o.t === 'string') return document.createTextNode(o.t);
+      var el = o.ns ? document.createElementNS(o.ns, o.n) : document.createElement(o.n);
+      (o.a || []).forEach(function (kv) {
+        var k = String(kv[0]);
+        if (/^on/i.test(k) || /^(srcdoc|formaction)$/i.test(k)) return;
+        if (k === 'style') { el.style.cssText = kv[1]; return; }
+        try { el.setAttribute(k, kv[1]); } catch (e1) {}
+      });
+      (o.c || []).forEach(function (ch) { if (typeof ch.t === 'string' || !SKIP.test(ch.n || '')) el.appendChild(build(ch)); });
+      return el;
+    }
     var post = function (o) {
       try {
         var s = JSON.stringify(o);
@@ -33,9 +49,11 @@ function (d) {
     Object.keys(d.attrs || {}).forEach(function (k) { host.setAttribute('data-' + k, d.attrs[k]); });
     var root = host.attachShadow({ mode: 'closed' });
     G.root = root;
-    var st = document.createElement('style');
-    st.textContent = (G.css || '') + '\n.__b{position:fixed!important;inset:0!important;width:auto!important;height:auto!important;margin:0!important;padding:0!important;background:transparent!important;overflow:visible!important;pointer-events:none!important}.__w{position:absolute;pointer-events:auto}';
-    root.appendChild(st);
+    // The stylesheet goes in through the style object model, not a <style> tag, so a page's
+    // style-src policy cannot block it.
+    var cssAll = (G.css || '') + '\n.__b{position:fixed!important;inset:0!important;width:auto!important;height:auto!important;margin:0!important;padding:0!important;background:transparent!important;overflow:visible!important;pointer-events:none!important}.__w{position:absolute;pointer-events:auto}';
+    try { var sheet = new CSSStyleSheet(); sheet.replaceSync(cssAll); root.adoptedStyleSheets = [sheet]; }
+    catch (e0) { var st = document.createElement('style'); st.textContent = cssAll; root.appendChild(st); }
     var body = document.createElement('div');
     body.className = '__b ' + (d.bodyClass || '').replace(/\boverlay\b/, '');
     d.parts.forEach(function (p) {
@@ -47,8 +65,7 @@ function (d) {
         var y = Math.max(4, Math.min(p.y - d.oy, window.innerHeight - p.h - 4));
         w.style.cssText = 'left:' + x + 'px;top:' + y + 'px;width:' + p.w + 'px;height:' + p.h + 'px';
       }
-      var doc = new DOMParser().parseFromString('<body>' + p.html + '</body>', 'text/html');
-      var el = document.importNode(doc.body.firstElementChild, true);
+      var el = build(p.tree);
       el.style.cssText += ';position:' + (p.full ? 'absolute' : 'absolute') + '!important;left:0!important;top:0!important;' +
         (p.full ? 'right:0!important;bottom:0!important;width:auto!important;height:auto!important;' : 'right:auto!important;bottom:auto!important;width:' + p.w + 'px!important;height:' + p.h + 'px!important;') +
         'margin:0!important;transform:none!important;opacity:1!important;visibility:visible!important;pointer-events:auto!important;animation:none!important';

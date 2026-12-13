@@ -67,6 +67,7 @@ window.orbitData = function (d) {
 };
 /*__KEYS__*/
 window.addEventListener('keydown', function (e) {
+  if (!e.isTrusted) return;
   var k = orbitKeyCmd(e);
   if (k) { e.preventDefault(); send({ cmd: 'key', text: k }); }
 }, true);

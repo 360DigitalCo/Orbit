@@ -1023,8 +1023,23 @@
     // The page gets the key first, like in other browsers: if it handles the key itself (a game
     // using Ctrl, W or Tab), the browser shortcut does not fire. The built-in games get none.
     var GAME = location.hostname === '127.0.0.1' && /^\/games(\/|$)/.test(location.pathname);
+    // Tab and window shortcuts that a page can never take over (Chrome reserves the same ones:
+    // new/close tab and window, reopen tab, next/previous tab, private window). This listener
+    // runs before the page's own, so a page that handles every key (an editor, a terminal, a
+    // game with its own Tab handling) cannot stop them.
+    var RESERVED = { newtab: 1, newwindow: 1, closetab: 1, closewindow: 1, private: 1, reopen_tab: 1, next_tab: 1, prev_tab: 1 };
     window.addEventListener('keydown', function (e) {
-      if (e.defaultPrevented) return;
+      if (GAME || !ipcPost || !e.isTrusted) return;
+      var rk = orbitKeyCmd(e);
+      if (rk && RESERVED[rk]) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        ipcPost(MSGKEY + '\n' + rk);
+      }
+    }, true);
+    window.addEventListener('keydown', function (e) {
+      // Only real key presses count: a page script cannot fake Ctrl+W to close the person's tabs.
+      if (e.defaultPrevented || !e.isTrusted) return;
       var mod = e.ctrlKey || e.metaKey, fk = String(e.key || '').toLowerCase();
       if (GAME && (mod || e.altKey)) return;
       if (mod && !e.altKey && !e.shiftKey && fk === 'f') { e.preventDefault(); openFind(); return; }

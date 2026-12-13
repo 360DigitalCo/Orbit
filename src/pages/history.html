@@ -5,7 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>History</title>
 <style>/*__COMMON_CSS__*/
-/*__SKIN_PAGE_CSS__*/</style>
+/*__SKIN_PAGE_CSS__*/
+/* Narrow windows: the address sits under the title instead of squeezing it. */
+@media (max-width: 560px) { .row.h { gap: 8px; padding: 8px 12px; } .row.h .tm { width: 52px; } .row.h .rt { flex-direction: column; align-items: flex-start; gap: 0; } .row.h .rt b { max-width: 100%; } .row.h .rt span { flex: none; max-width: 100%; } }
+</style>
 </head>
 <body>
 <header class="appbar" id="bar">

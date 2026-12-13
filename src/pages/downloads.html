@@ -5,7 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Downloads</title>
 <style>/*__COMMON_CSS__*/
-/*__SKIN_PAGE_CSS__*/</style>
+/*__SKIN_PAGE_CSS__*/
+/* Narrow windows: the name keeps a readable width and the status and actions wrap below it. */
+@media (max-width: 560px) { .row { flex-wrap: wrap; row-gap: 6px; } .row .rt { flex: 1 1 150px; } .row .link { white-space: nowrap; } }
+</style>
 </head>
 <body>
 <header class="appbar">

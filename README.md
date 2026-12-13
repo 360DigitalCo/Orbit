@@ -148,6 +148,8 @@ You need a recent stable Rust toolchain.
 
 - **Windows:** `cargo build --release`. Needs the WebView2 runtime (already part of Windows 11).
 - **macOS:** `cargo build --release`.
+  - **Orbit.dmg:** `tools/make-macos-dmg.sh <version> <out-dir> <orbit-arm64> <orbit-x86_64>` turns the compiled program file(s) into `Orbit.app` and a drag-to-Applications `Orbit.dmg`; the workflow runs it and publishes one universal `Orbit.dmg`. The disk image is not notarized, so the first time, right-click Orbit and choose Open.
+  - **Oldest macOS:** 10.12 (Sierra) on Intel and 11.0 (Big Sur) on Apple silicon, the lowest the Rust toolchain supports. Older systems (such as El Capitan, 10.11) are not supported: Rust's standard library needs 10.12, and their system web engine is too old for Orbit's pages.
 - **Linux:** install `libgtk-3-dev libwebkit2gtk-4.1-dev libx11-dev pkg-config`, then `cargo build --release`. Orbit runs through X11 on Linux (XWayland on Wayland desktops).
 
 The binary is `target/release/orbit`.

@@ -77,6 +77,7 @@
   }
   .tab::after { content: ""; position: absolute; right: -1px; top: 8px; bottom: 8px; width: 1px; background: var(--tab-line); }
   .tab.active::after, .tab:hover::after { display: none; }
+  .tab.active:not(.pinned) { min-width: 84px; }
   .tab:hover { background: var(--tab-hover); }
   .tab.active {
     height: 34px; margin-bottom: 0; padding-bottom: 0; background: var(--paper); color: var(--ink);
@@ -181,7 +182,7 @@
   #pal.open { display: flex; animation: fadein 0.14s ease; }
   #pal .box { width: min(620px, calc(100vw - 32px)); border: 1px solid var(--tab-line); border-radius: 16px; background: var(--paper); box-shadow: var(--shadow); overflow: hidden; animation: pop 0.18s var(--ease, ease); }
   #pal input { width: 100%; height: 52px; padding: 0 20px; border: 0; border-bottom: 1px solid var(--tab-line); outline: none; background: none; color: var(--ink); font: 16px system-ui, sans-serif; -webkit-user-select: text; user-select: text; cursor: text; }
-  #pal .list { max-height: 360px; overflow: auto; padding: 6px; }
+  #pal .list { max-height: min(360px, calc(100vh - 90px - 52px - 24px)); overflow: auto; padding: 6px; }
   #pal .it { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 10px; color: var(--ink); }
   #pal .it.on { background: var(--accent-soft); color: var(--accent); }
   #pal .it .k { margin-left: auto; font-size: 11px; color: var(--ink-faint); }
@@ -202,7 +203,13 @@
   .bmc .t { overflow: hidden; text-overflow: ellipsis; }
   .bmc svg { width: 14px; height: 14px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linejoin: round; }
   .bmc .av { width: 14px; height: 14px; flex: none; border-radius: 4px; background: var(--accent-soft); color: var(--accent); font-size: 9px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+  .bmc.all, .bmc.more { flex: none; }
   .bmc.all { margin-left: auto; }
+  .bmc.more { padding: 0 8px; font-weight: 700; }
+  .bmc.fit-hide { display: none; }
+  /* Narrow tabs: only the open tab keeps its close button, so titles stay readable. */
+  #strip.tight .tab:not(.active):not(.pinned) .x { display: none; }
+  #strip.tight .tab:not(.active):not(.pinned) { padding-right: 8px; }
   .bmhint { color: var(--ink-faint); font-size: 12px; padding: 0 8px; }
   /* ----- vertical tabs: the toolbar loses its tab row, the rail shows only the tabs ----- */
   body.vert:not(.rail) #chrome { height: 42px; }
@@ -667,6 +674,7 @@
     if (activeTab && !RAIL) revealTab(activeTab);
     updateSec();
     renderBm();
+    fitTabs();
     knownIds = {};
     state.tabs.forEach(function (t) { knownIds[t.id] = true; });
     updateButtons();
@@ -774,6 +782,44 @@
     all.appendChild(svgPath(FOLDER)); var at = document.createElement('span'); at.className = 't'; at.textContent = 'All bookmarks'; all.appendChild(at);
     all.addEventListener('click', function () { send({ cmd: 'open', text: 'orbit://bookmarks' }); });
     bmbar.appendChild(all);
+    fitBm();
+  }
+  // Bookmarks that do not fit move behind a ">>" button, so "All bookmarks" always stays visible.
+  function fitBm() {
+    var old = bmbar.querySelector('.bmc.more'); if (old) old.remove();
+    var kids = Array.prototype.filter.call(bmbar.children, function (c) { return c.classList.contains('bmc') && !c.classList.contains('all'); });
+    kids.forEach(function (c) { c.classList.remove('fit-hide'); });
+    var all = bmbar.querySelector('.bmc.all');
+    if (!kids.length || !all || !bmbar.clientWidth) return;
+    var avail = bmbar.clientWidth - 16 - all.offsetWidth - 6;
+    var used = 0; kids.forEach(function (c) { used += c.offsetWidth + 2; });
+    if (used <= avail) return;
+    var limit = avail - 38, x = 0, hidden = [];
+    kids.forEach(function (c, i) {
+      x += c.offsetWidth + 2;
+      if (hidden.length || x > limit) hidden.push(i);
+    });
+    var bms = state.bookmarks || [], groups = bmGroups(), loose = bms.filter(function (b) { return !b.group; });
+    var more = document.createElement('button'); more.type = 'button'; more.className = 'bmc more';
+    more.title = 'More bookmarks'; more.textContent = '\u00bb';
+    var items = [];
+    hidden.forEach(function (i) {
+      kids[i].classList.add('fit-hide');
+      if (i < groups.length) {
+        var g = groups[i];
+        bms.filter(function (b) { return b.group === g; }).forEach(function (b) { items.push({ label: g + ' \u203a ' + (b.title || b.url), fn: function () { bmGo(b.url); } }); });
+      } else {
+        var b = loose[i - groups.length];
+        if (b) items.push({ label: b.title || b.url, fn: function () { bmGo(b.url); } });
+      }
+    });
+    more.addEventListener('click', function () { var rc = more.getBoundingClientRect(); openCtx(rc.left, rc.bottom + 2, items); });
+    bmbar.insertBefore(more, all);
+  }
+  window.addEventListener('resize', function () { fitBm(); fitTabs(); });
+  function fitTabs() {
+    var t = strip.querySelector('.tab:not(.pinned)');
+    strip.classList.toggle('tight', !!t && t.getBoundingClientRect().width < 96);
   }
   var secEl = document.getElementById('sec');
   var SEC_ICONS = {
@@ -1228,13 +1274,16 @@
     // A page waiting on alert()/confirm()/prompt() is frozen and cannot draw anything, so those
     // dialogs still take over the window.
     if (!on) document.body.classList.remove('mp');
-    if (on) usedMirror = canMirror && !mirrorBroken && !dlgModal.classList.contains('open');
+    if (on) usedMirror = canMirror && mirrorBroken !== hostKey() && !dlgModal.classList.contains('open');
     if (on) document.body.classList.toggle('mp', !!usedMirror);
     if (usedMirror) { if (on) mirrorStart(); else mirrorStop(); if (!on) usedMirror = false; return; }
     send({ cmd: 'overlay', open: on });
   }
 
-  var usedMirror = false, canMirror = false, mirrorBroken = false, mirrorObs = null, mirrorT = 0, cssSent = false, cssCache = '';
+  var usedMirror = false, canMirror = false, mirrorBroken = '', mirrorObs = null, mirrorT = 0, cssSent = false, cssCache = '';
+  // A site where drawing a popup inside the page failed. Only that site falls back to the
+  // full-window popup; every other site keeps drawing popups over the page.
+  function hostKey() { var a = active(); if (!a) return '-'; try { return new URL(a.url).host || a.url; } catch (e) { return a.url; } }
   function popupRoots() { return [dropdown, ctx, pop, palEl, modal, rModal, dlgModal, pickModal, sugEl].filter(function (e) { return e; }); }
   function openRoots() { return popupRoots().filter(function (e) { return e.dataset.open === 'true' || e.classList.contains('open'); }); }
   // The toolbar's own stylesheet, rewritten to work inside a shadow root.
@@ -1251,6 +1300,18 @@
     cssCache = out;
     return out;
   }
+  // A plain description of a popup (no HTML strings), for mirror.js to rebuild inside the page.
+  function ser(n) {
+    if (n.nodeType === 3) return { t: n.nodeValue };
+    var o = { n: n.localName, a: [], c: [] };
+    if (n.namespaceURI && n.namespaceURI !== 'http://www.w3.org/1999/xhtml') o.ns = n.namespaceURI;
+    for (var i = 0; i < n.attributes.length; i++) o.a.push([n.attributes[i].name, n.attributes[i].value]);
+    for (var j = 0; j < n.childNodes.length; j++) {
+      var ch = n.childNodes[j];
+      if (ch.nodeType === 3 || (ch.nodeType === 1 && !/^(script|style|link|iframe|object|embed)$/i.test(ch.localName))) o.c.push(ser(ch));
+    }
+    return o;
+  }
   function mirrorPaint() {
     var roots = openRoots();
     if (!roots.length) return;
@@ -1262,7 +1323,7 @@
       var c = r.cloneNode(true);
       var a = r.querySelectorAll('input,textarea'), b = c.querySelectorAll('input,textarea');
       for (var i = 0; i < a.length; i++) { if (b[i]) b[i].setAttribute('value', a[i].value); if (b[i] && b[i].tagName === 'TEXTAREA') b[i].textContent = a[i].value; }
-      parts.push({ html: c.outerHTML, x: rc.left, y: rc.top, w: Math.ceil(rc.width), h: Math.ceil(rc.height), full: full });
+      parts.push({ tree: ser(c), x: rc.left, y: rc.top, w: Math.ceil(rc.width), h: Math.ceil(rc.height), full: full });
     });
     var ds = document.documentElement.dataset, attrs = {};
     Object.keys(ds).forEach(function (n) { attrs[n.replace(/[A-Z]/g, function (m) { return '-' + m.toLowerCase(); })] = ds[n]; });
@@ -1465,7 +1526,7 @@
     mev: function (raw) {
       var m; try { m = JSON.parse(raw); } catch (e) { return; }
       if (m.t === 'outside') { closeMenusOnly(); return; }
-      if (m.t === 'fail') { mirrorBroken = true; if (overlay) { mirrorObs && mirrorObs.disconnect(); send({ cmd: 'mirror_hide' }); send({ cmd: 'overlay', open: true }); } return; }
+      if (m.t === 'fail') { mirrorBroken = hostKey(); if (overlay) { mirrorObs && mirrorObs.disconnect(); send({ cmd: 'mirror_hide' }); send({ cmd: 'overlay', open: true }); } return; }
       var el = (typeof m.mid === 'string' && /^[A-Za-z0-9_-]{1,24}$/.test(m.mid)) ? document.querySelector('[data-mid="' + m.mid + '"]') : null;
       if (m.t === 'click' && el) el.click();
       else if (m.t === 'input' && el) { el.value = m.v; el.dispatchEvent(new Event('input', { bubbles: true })); }
@@ -1729,7 +1790,7 @@
       sugEl.appendChild(r);
     });
     var o = document.getElementById('omni').getBoundingClientRect();
-    sugEl.style.left = Math.max(6, o.left) + 'px'; sugEl.style.top = (o.bottom + 6) + 'px'; sugEl.style.width = Math.min(window.innerWidth - 12, Math.max(360, o.width)) + 'px';
+    var sw = Math.min(window.innerWidth - 12, Math.max(360, o.width)); sugEl.style.left = Math.max(6, Math.min(o.left, window.innerWidth - sw - 6)) + 'px'; sugEl.style.top = (o.bottom + 6) + 'px'; sugEl.style.width = sw + 'px';
     if (!sugEl.classList.contains('open')) {
       dropdown.dataset.open = 'false'; ctx.classList.remove('open'); pop.classList.remove('open'); closePalette();
       sugEl.classList.add('open');
