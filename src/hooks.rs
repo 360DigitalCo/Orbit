@@ -266,6 +266,21 @@ pub fn handle(
                 value: get("def"),
             });
         }
+        // ManyTweaks (see tweaks.rs): the newest settings at the start of a page, and pictures from other sites.
+        "/mt/get" => {
+            let a = crate::tweaks::all();
+            let body = serde_json::json!({ "mt": a["mt"], "mt_detect": a["mt_detect"] }).to_string();
+            reply(responder, 200, "application/json", body.into_bytes())
+        }
+        "/mt/fetch" => {
+            let url = q.get("u").cloned().unwrap_or_default();
+            let referer = q.get("r").cloned().unwrap_or_default();
+            // The download can take a while, so it runs on its own thread and answers when done.
+            std::thread::spawn(move || match crate::tweaks::fetch_image(&url, &referer) {
+                Ok((mime, bytes)) => reply(responder, 200, &mime, bytes),
+                Err(e) => reply(responder, 502, "text/plain", e.into_bytes()),
+            });
+        }
         "/file" => {
             let path = q
                 .get("id")

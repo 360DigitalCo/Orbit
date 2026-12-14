@@ -95,6 +95,20 @@ window.render = function (d) {
   gr.appendChild(gt);
   gr.appendChild(toggle(!!d.features.grammar, function (on) { send({ cmd: 'feature', text: 'grammar', open: on }); }));
   ex.appendChild(gr);
+  var gl = el('div', 'row'); gl.style.cursor = 'default';
+  var glt = el('div', 'rt'); glt.appendChild(el('b', '', 'Glide'));
+  var gls = el('span', '', 'A smooth text caret, a custom mouse pointer with shake-to-find, and a focus ring that glides between controls. By Zakii360 (MIT). Runs on your computer only. Turning it on applies to tabs you open from then on.'); gls.style.whiteSpace = 'normal'; glt.appendChild(gls);
+  var glo = el('a', '', 'Glide settings'); glo.href = '#'; glo.addEventListener('click', function (e) { e.preventDefault(); send({ cmd: 'go', text: 'orbit://glide' }); }); glt.appendChild(glo);
+  gl.appendChild(glt);
+  gl.appendChild(toggle(!!d.features.glide, function (on) { send({ cmd: 'feature', text: 'glide', open: on }); }));
+  ex.appendChild(gl);
+  var mt = el('div', 'row'); mt.style.cursor = 'default';
+  var mtt = el('div', 'rt'); mtt.appendChild(el('b', '', 'ManyTweaks'));
+  var mts = el('span', '', 'Change how a site looks: dark or light mode, fonts, hide parts of a page, and save pictures as clean PNG files. Open its panel with Alt+Shift+M. By Zakii360 (MIT). Settings stay on your computer. Turning it on applies to tabs you open from then on.'); mts.style.whiteSpace = 'normal'; mtt.appendChild(mts);
+  var mto = el('a', '', 'Saved sites'); mto.href = '#'; mto.addEventListener('click', function (e) { e.preventDefault(); send({ cmd: 'go', text: 'orbit://manytweaks' }); }); mtt.appendChild(mto);
+  mt.appendChild(mtt);
+  mt.appendChild(toggle(!!d.features.manytweaks, function (on) { send({ cmd: 'feature', text: 'manytweaks', open: on }); }));
+  ex.appendChild(mt);
   var sc = $('scripts'); sc.textContent = '';
   if (!d.scripts.length) sc.appendChild(el('div', 'empty', 'No scripts found.'));
   d.scripts.forEach(function (s) {

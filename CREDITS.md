@@ -26,6 +26,14 @@ Orbit reads host rules and plain element-hiding rules from these lists at build 
 
 Commit hashes are the versions used for the data currently in `src/filters/`. They are regenerated, along with `src/filters/sources.json`, by `tools/build_filters.py`.
 
+## Built-in tweaks by Zakii360
+
+| Work | Author | Licence | Where it is used |
+|---|---|---|---|
+| [WeBlock](https://github.com/Zakii360/WeBlock): `src/filters/weblock.txt` (its own rules for the Google vignette, YouTube page elements and trackers) and `src/weblock/youtube.js` (strips ad data from YouTube's responses, skips ads that get through, removes the "ad blockers are not allowed" wall). Both copied unmodified | Zakii360 and WeBlock contributors | MIT (`src/weblock/LICENSE-WeBlock`) | Part of the uBlock-style engine (`orbit://ublock`); the YouTube script runs on youtube.com when that engine is on |
+| [Glide](https://github.com/Zakii360/Glide): `src/glide/*.js` (smooth caret, custom pointer, focus ring) and its settings popup, rebuilt as `orbit://glide` by `tools/build_glide.py` | Zakii360 / 360Digital, Co. | MIT (`src/glide/LICENSE-Glide`) | Optional feature on the Extensions page, off by default. Runs as a built-in script on every platform; settings are in `tweaks.json` in the profile folder |
+| [ManyTweaks](https://github.com/Zakii360/ManyTweaks): `src/manytweaks/*.js` (settings and CSS engine, QuickTweaks, element picker, picture saving, the in-page panel) and its saved-sites page, rebuilt as `orbit://manytweaks` by `tools/build_manytweaks.py`. Copied unmodified except that the heart emoji in two credit lines reads "love" | Zakii360 | MIT (`src/manytweaks/LICENSE-ManyTweaks`) | Optional feature on the Extensions page, off by default. Runs as a built-in script on every platform; settings are in `tweaks.json`; the picture items are added to the right-click menu when it is on |
+
 ## Libraries
 
 - [three.js](https://github.com/mrdoob/three.js) r128, r160 and r180, copied unmodified into `src/games/_vendor/` for the games. The three.js authors. MIT (`src/games/_vendor/three-LICENSE`).

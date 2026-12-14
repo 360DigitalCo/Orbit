@@ -1,0 +1,1446 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glide</title>
+<style>
+
+
+:root {
+  --bg: #ffffff; --surface: #f4f6fa; --surface-2: #e9edf4; --border: #e3e7ee;
+  --text: #0f1626; --text-2: #3d4659; --muted: #6a7385;
+  --a: #3b82f6; --b: #06b6d4;
+  --font: "DidactGothic", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #080b14; --surface: #0f1422; --surface-2: #1a2236; --border: #1d2538; --text: #eef1f7; --text-2: #c3cad9; --muted: #8b95aa; color-scheme: dark; }
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { width: 372px; max-height: 600px; overflow-y: auto; overflow-x: hidden; background: var(--bg); color: var(--text); font: 15px/1.4 var(--font); -webkit-font-smoothing: antialiased; }
+body.off main, body.off .site, body.off .tabs { opacity: .45; pointer-events: none; }
+button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; }
+hr { border: 0; border-top: 1px solid var(--border); margin: 14px 0; }
+[hidden] { display: none !important; }
+
+header { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px 6px; }
+.brand { display: flex; align-items: center; gap: 10px; font-size: 21px; letter-spacing: -.01em; }
+.brand svg { width: 30px; height: 30px; }
+
+.site { margin: 6px 16px 10px; padding: 6px 6px 6px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+        border: 1px solid var(--border); border-radius: 999px; color: var(--text-2); font-size: 14px; }
+.site span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.site.paused { border-color: var(--a); color: var(--text); }
+.pill { height: 34px; padding: 0 16px; border-radius: 999px; background: var(--surface-2); color: var(--text); font-size: 14px; white-space: nowrap; flex: none; transition: background .15s, transform .15s; }
+.pill:hover { background: color-mix(in srgb, var(--a) 18%, var(--surface-2)); }
+.pill:active { transform: scale(.96); }
+.pill.on, .pill[aria-pressed="true"] { background: linear-gradient(120deg, var(--a), var(--b)); color: #fff; }
+.pill.ghost { background: none; border: 1px solid var(--border); }
+
+.tabs { display: flex; gap: 4px; margin: 0 16px; padding: 4px; background: var(--surface); border-radius: 999px; }
+.tabs button { flex: 1; height: 34px; border-radius: 999px; color: var(--muted); transition: background .2s, color .2s; }
+.tabs button[aria-selected="true"] { background: var(--bg); color: var(--text); box-shadow: 0 1px 3px rgba(15, 22, 38, .12); }
+
+main { padding: 14px 16px 4px; }
+.row { display: flex; align-items: center; justify-content: space-between; min-height: 40px; gap: 12px; }
+.field { display: flex; flex-direction: column; gap: 8px; padding: 8px 0; }
+.lbl { display: flex; justify-content: space-between; color: var(--text-2); font-size: 14px; }
+.lbl b { font-weight: 400; color: var(--muted); }
+.hint { margin: 0 0 6px; color: var(--muted); font-size: 13px; line-height: 1.45; }
+
+/* switch: the Signature one, with the spring */
+.sw { position: relative; display: inline-block; width: 44px; height: 26px; flex: none; }
+.sw input { position: absolute; inset: 0; opacity: 0; cursor: pointer; margin: 0; z-index: 1; }
+.sw i { position: absolute; inset: 0; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); transition: background .3s, border-color .3s; }
+.sw i::after { content: ""; position: absolute; left: 3px; top: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff;
+               box-shadow: 0 1px 3px rgba(0, 0, 0, .3); transition: transform .34s cubic-bezier(.34, 1.56, .64, 1), width .2s; }
+.sw input:checked + i { background: linear-gradient(120deg, var(--a), var(--b)); border-color: transparent; }
+.sw input:checked + i::after { transform: translateX(18px); }
+.sw input:active + i::after { width: 24px; }
+.sw input:checked:active + i::after { transform: translateX(12px); }
+.sw input:focus-visible + i { outline: 2px solid var(--a); outline-offset: 2px; }
+
+/* segmented */
+.seg { display: flex; gap: 3px; padding: 3px; background: var(--surface); border-radius: 999px; }
+.seg button { flex: 1; height: 30px; border-radius: 999px; font-size: 14px; color: var(--text-2); transition: background .2s, color .2s; white-space: nowrap; }
+.seg button:hover { background: var(--surface-2); }
+.seg button[aria-pressed="true"] { background: linear-gradient(120deg, var(--a), var(--b)); color: #fff; }
+
+/* slider */
+input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 22px; background: none; cursor: pointer; --p: 50%; }
+input[type=range]::-webkit-slider-runnable-track { height: 6px; border-radius: 999px; background: linear-gradient(90deg, var(--a), var(--b)) 0 / var(--p) 100% no-repeat, var(--surface-2); }
+input[type=range]::-moz-range-track { height: 6px; border-radius: 999px; background: var(--surface-2); }
+input[type=range]::-moz-range-progress { height: 6px; border-radius: 999px; background: linear-gradient(90deg, var(--a), var(--b)); }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; margin-top: -6px; border-radius: 50%; background: #fff; border: 2px solid var(--a); box-shadow: 0 1px 3px rgba(0, 0, 0, .25); transition: transform .15s; }
+input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 2px solid var(--a); }
+input[type=range]:active::-webkit-slider-thumb { transform: scale(1.2); }
+input[type=range]:focus-visible { outline: 2px solid var(--a); outline-offset: 3px; border-radius: 999px; }
+
+/* swatches, skins, themes */
+.swatches, .themes { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.swatches button, .themes button, .custom { width: 28px; height: 28px; border-radius: 50%; flex: none; border: 2px solid transparent; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .12); transition: transform .2s cubic-bezier(.34, 1.56, .64, 1), border-color .15s; }
+.swatches button:hover, .themes button:hover { transform: scale(1.12); }
+.swatches button[aria-pressed="true"], .themes button[aria-pressed="true"], .custom[aria-pressed="true"] { border-color: var(--bg); box-shadow: 0 0 0 2px var(--a); }
+.swatches .auto { background: var(--surface-2); font-size: 11px; color: var(--text); }
+.swatches .grad { background: linear-gradient(135deg, var(--a), var(--b)); }
+.custom { position: relative; overflow: hidden; background: conic-gradient(#ef4444, #f59e0b, #22c55e, #06b6d4, #3b82f6, #a855f7, #ef4444); }
+.custom input { position: absolute; inset: -6px; opacity: 0; cursor: pointer; }
+.themes button { width: 36px; height: 36px; }
+
+.skins { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin: 4px 0 8px; }
+.skins button { aspect-ratio: 1; display: grid; place-items: center; border-radius: 14px; background: var(--surface); border: 2px solid transparent; transition: background .15s, transform .2s cubic-bezier(.34, 1.56, .64, 1); }
+.skins button:hover { transform: translateY(-2px); background: var(--surface-2); }
+.skins button[aria-pressed="true"] { border-color: var(--a); }
+.skins svg { width: 26px; height: 26px; overflow: visible; }
+
+.chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.presets { padding-bottom: 6px; }
+
+/* try areas */
+.try { margin-bottom: 10px; padding: 14px 16px; border: 1px solid var(--border); border-radius: 18px; background: var(--surface); font-size: 15px; line-height: 1.55; outline: none; min-height: 74px; color: var(--text-2); }
+.try:focus { border-color: var(--a); box-shadow: 0 0 0 3px color-mix(in srgb, var(--a) 18%, transparent); color: var(--text); }
+.try.pad { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 14px; min-height: 92px; cursor: default; }
+.try em { width: 100%; text-align: center; color: var(--muted); font-style: normal; font-size: 13px; }
+.tryLink { padding: 6px 14px; border-radius: 999px; background: linear-gradient(120deg, var(--a), var(--b)); color: #fff; text-decoration: none; cursor: pointer; }
+.tryText { cursor: text; }
+
+footer { padding: 8px 16px 14px; color: var(--muted); font-size: 12.5px; text-align: center; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* shown as a full page inside Orbit instead of a toolbar popup */
+html { background: var(--bg, #0b1020); }
+body { width: auto; max-height: none; overflow: visible; }
+#glwrap { width: 372px; max-width: 100%; margin: 24px auto; border-radius: 16px; overflow: hidden; box-shadow: 0 10px 40px rgba(0,0,0,.35); background: var(--bg); }
+#glsites { padding: 12px 16px 16px; }
+#glsites label { display: block; font-size: 13px; opacity: .8; margin-bottom: 6px; }
+#glsites textarea { width: 100%; min-height: 64px; box-sizing: border-box; resize: vertical; padding: 8px 10px; border-radius: 10px; border: 1px solid rgba(127,127,127,.35); background: rgba(127,127,127,.12); color: inherit; font: 13px/1.4 ui-monospace, Consolas, Menlo, monospace; }
+#glsites small { display: block; margin-top: 6px; opacity: .65; font-size: 12px; }
+#siteRow { display: none; }
+
+</style>
+</head>
+<body>
+<!-- Generated by tools/build_glide.py from Glide (https://github.com/Zakii360/Glide, MIT). Do not edit by hand. -->
+<div id="glwrap">
+<header>
+  <div class="brand">
+    <svg viewBox="0 0 96 96" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b82f6"/><stop offset="1" stop-color="#06b6d4"/></linearGradient></defs><rect width="96" height="96" rx="24" fill="url(#lg)"/><rect x="26" y="22" width="9" height="52" rx="4.5" fill="#fff"/><path d="M46 32h26M46 48h20M46 64h14" stroke="#fff" stroke-opacity=".6" stroke-width="7" stroke-linecap="round"/></svg>
+    <span>Glide</span>
+  </div>
+  <label class="sw" title="Turn everything on or off"><input type="checkbox" id="enabled"><i></i></label>
+</header>
+
+<div class="site" id="siteRow">
+  <span id="siteName">This site</span>
+  <button id="sitePause" class="pill" type="button">Pause here</button>
+</div>
+
+<nav class="tabs" role="tablist">
+  <button role="tab" aria-selected="true" data-tab="caret">Caret</button>
+  <button role="tab" aria-selected="false" data-tab="pointer">Pointer</button>
+  <button role="tab" aria-selected="false" data-tab="effects">Effects</button>
+</nav>
+
+<main>
+  <!-- ============ CARET ============ -->
+  <section data-panel="caret">
+    <div class="try" id="tryCaret" contenteditable="true" spellcheck="false" aria-label="Try the caret here">Type here to feel it. Use the arrow keys, jump with Home and End.</div>
+
+    <div class="row"><span>Smooth caret</span><label class="sw"><input type="checkbox" data-k="caret.on"><i></i></label></div>
+
+    <div class="field"><span class="lbl">Shape</span>
+      <div class="seg" data-k="caret.style"><button data-v="bar">Bar</button><button data-v="block">Block</button><button data-v="underline">Underline</button></div></div>
+
+    <div class="field"><span class="lbl">Blink</span>
+      <div class="seg" data-k="caret.blink"><button data-v="smooth">Fade</button><button data-v="classic">Classic</button><button data-v="breathe">Breathe</button><button data-v="solid">Solid</button></div></div>
+
+    <div class="field"><span class="lbl">Glide <b data-out="caret.glide"></b></span>
+      <input type="range" data-k="caret.glide" min="0" max="220" step="5"></div>
+
+    <div class="field"><span class="lbl">Width <b data-out="caret.width"></b></span>
+      <input type="range" data-k="caret.width" min="1" max="6" step="1"></div>
+
+    <div class="field"><span class="lbl">Colour</span>
+      <div class="swatches" id="caretColors"></div></div>
+
+    <div class="row"><span>Stretch while moving</span><label class="sw"><input type="checkbox" data-k="caret.stretch"><i></i></label></div>
+    <div class="row"><span>Stay solid while typing</span><label class="sw"><input type="checkbox" data-k="caret.pauseWhileTyping"><i></i></label></div>
+    <div class="row"><span>Glow</span><label class="sw"><input type="checkbox" data-k="caret.glow"><i></i></label></div>
+    <div class="row"><span>Sparks when typing</span><label class="sw"><input type="checkbox" data-k="caret.sparks"><i></i></label></div>
+  </section>
+
+  <!-- ============ POINTER ============ -->
+  <section data-panel="pointer" hidden>
+    <div class="try pad" id="tryPointer">
+      <a href="#" class="tryLink" onclick="return false">A link</a>
+      <span class="tryText">Some text</span>
+      <em>Shake the mouse here</em>
+    </div>
+
+    <div class="row"><span>Shake to find the pointer</span><label class="sw"><input type="checkbox" data-k="shake.on"><i></i></label></div>
+    <div class="field"><span class="lbl">Grows up to <b data-out="shake.size" data-suffix="x"></b></span>
+      <input type="range" data-k="shake.size" min="2" max="8" step="0.5"></div>
+    <div class="field"><span class="lbl">Sensitivity</span>
+      <div class="seg" data-k="shake.sensitivity"><button data-v="low">Low</button><button data-v="medium">Medium</button><button data-v="high">High</button></div></div>
+
+    <hr>
+    <div class="row"><span>Custom pointer</span><label class="sw"><input type="checkbox" data-k="pointer.on"><i></i></label></div>
+    <div class="skins" id="skins"></div>
+    <div class="field"><span class="lbl">Size <b data-out="pointer.size" data-suffix="x"></b></span>
+      <input type="range" data-k="pointer.size" min="0.6" max="2.5" step="0.1"></div>
+    <div class="field"><span class="lbl">Smoothing <b data-out="pointer.smooth" data-suffix=" ms"></b></span>
+      <input type="range" data-k="pointer.smooth" min="0" max="160" step="5"></div>
+    <p class="hint">The drawn pointer follows your real one. Clicks land where the real pointer is, so keep smoothing low for precise work.</p>
+    <div class="row"><span>Change shape over links and text</span><label class="sw"><input type="checkbox" data-k="pointer.morph"><i></i></label></div>
+    <div class="row"><span>Use it on sites that draw their own</span><label class="sw"><input type="checkbox" data-k="pointer.override"><i></i></label></div>
+    <p class="hint">Some sites hide the pointer and draw a cursor of their own. Glide steps aside there unless this is on.</p>
+  </section>
+
+  <!-- ============ EFFECTS ============ -->
+  <section data-panel="effects" hidden>
+    <div class="field"><span class="lbl">Theme</span>
+      <div class="themes" id="themes"></div></div>
+
+    <div class="field"><span class="lbl">Pointer trail</span>
+      <div class="seg" data-k="trail.mode"><button data-v="off">Off</button><button data-v="comet">Comet</button><button data-v="dots">Dots</button><button data-v="sparkle">Sparkle</button></div></div>
+    <div class="field"><span class="lbl">Trail length <b data-out="trail.length" data-suffix=" ms"></b></span>
+      <input type="range" data-k="trail.length" min="150" max="1000" step="25"></div>
+
+    <div class="row"><span>Click ripple</span><label class="sw"><input type="checkbox" data-k="click.ripple"><i></i></label></div>
+    <div class="row"><span>Pointer halo</span><label class="sw"><input type="checkbox" data-k="halo.on"><i></i></label></div>
+    <div class="field"><span class="lbl">Halo size <b data-out="halo.size" data-suffix=" px"></b></span>
+      <input type="range" data-k="halo.size" min="32" max="140" step="4"></div>
+    <div class="row"><span>Focus ring glides between controls</span><label class="sw"><input type="checkbox" data-k="focus.glide"><i></i></label></div>
+
+    <hr>
+    <div class="presets"><span class="lbl">Looks</span>
+      <div class="chips"><button class="pill" data-preset="word">Word</button><button class="pill" data-preset="calm">Calm</button><button class="pill" data-preset="showcase">Showcase</button><button class="pill ghost" data-preset="reset">Reset</button></div></div>
+    <div class="row"><span>Respect reduced motion</span><label class="sw"><input type="checkbox" data-k="respectReducedMotion"><i></i></label></div>
+  </section>
+</main>
+
+<footer>Everything stays on this device. No accounts, no network.</footer>
+<div id="glsites"><label for="glsitesbox">Paused sites (one per line)</label><textarea id="glsitesbox" spellcheck="false" placeholder="example.com"></textarea><small>Glide does nothing on these sites. Turn Glide on or off for all sites on the Extensions page.</small></div>
+</div>
+<script>/*__COMMON_JS__*/</script>
+<script>
+/* Orbit keeps Glide's settings itself. These three calls are the only part of the extension API Glide's popup uses. */
+(function () {
+  var cur = null, waiting = [], watchers = [];
+  window.chrome = {
+    storage: {
+      local: {
+        get: function () { return new Promise(function (res) { if (cur !== null) res({ glide: cur }); else waiting.push(res); }); },
+        set: function (o) { cur = o.glide; send({ cmd: 'tweaks_set', text: 'glide', value: JSON.stringify(o.glide) }); return Promise.resolve(); }
+      },
+      onChanged: { addListener: function (f) { watchers.push(f); } }
+    },
+    tabs: { query: function () { return Promise.resolve([]); } }
+  };
+  window.render = function (d) {
+    var g = (d.tweaks && d.tweaks.glide) || {};
+    var first = cur === null;
+    cur = g;
+    if (first) { waiting.splice(0).forEach(function (r) { r({ glide: cur }); }); }
+    else watchers.forEach(function (f) { try { f({ glide: { newValue: cur } }, 'local'); } catch (e) {} });
+    var ta = document.getElementById('glsitesbox');
+    if (ta && document.activeElement !== ta) ta.value = (g.pausedSites || []).join('\n');
+  };
+})();
+</script>
+
+<script>
+// Shared settings and helpers for the content scripts and the popup.
+(() => {
+  if (globalThis.Glide) return;
+  const api = globalThis.browser || globalThis.chrome;
+
+  const THEMES = {
+    aurora: { name: 'Aurora', a: '#3b82f6', b: '#06b6d4' },   // the 360 pair
+    sunset: { name: 'Sunset', a: '#f97316', b: '#ec4899' },
+    neon:   { name: 'Neon',   a: '#10e07a', b: '#00d4ff' },
+    violet: { name: 'Violet', a: '#8b5cf6', b: '#ec4899' },
+    mono:   { name: 'Mono',   a: '#1f2937', b: '#94a3b8' }
+  };
+
+  const DEFAULTS = {
+    enabled: true,
+    theme: 'aurora',
+    caret: {
+      on: true,
+      style: 'bar',          // bar | block | underline
+      width: 2,              // px, for the bar
+      color: 'auto',         // auto = the text colour, theme = the theme colour, or a #hex
+      glide: 70,             // ms the caret takes to catch up (0 = snap)
+      stretch: true,         // the caret stretches while it travels
+      blink: 'smooth',       // smooth | classic | breathe | solid
+      pauseWhileTyping: true,
+      glow: false,           // a soft glow in the caret colour
+      sparks: false          // tiny sparks when you type
+    },
+    pointer: {
+      on: false,             // draw our own pointer instead of the system one
+      skin: 'arrow',         // arrow | classic | dot | ring | orb | cross
+      size: 1,               // times normal
+      smooth: 0,             // ms the pointer takes to catch up (0 = exact)
+      color: 'theme',        // theme | a #hex
+      morph: true,           // changes shape over links, text and while pressed
+      override: false        // draw ours even on sites that hide the pointer and draw their own
+    },
+    shake: {
+      on: true,              // shake the mouse and the pointer grows
+      size: 4,               // biggest size, times normal
+      sensitivity: 'medium'  // low | medium | high
+    },
+    trail: { mode: 'off', length: 450 },   // off | comet | dots | sparkle, length in ms
+    click: { ripple: false },
+    halo: { on: false, size: 64 },
+    focus: { glide: false },
+    respectReducedMotion: true,
+    pausedSites: []
+  };
+
+  const merge = (base, over) => {
+    const out = Array.isArray(base) ? base.slice() : { ...base };
+    for (const k of Object.keys(base)) {
+      const b = base[k], o = over && over[k];
+      if (o === undefined || o === null) continue;
+      out[k] = (b && typeof b === 'object' && !Array.isArray(b)) ? merge(b, o) : o;
+    }
+    return out;
+  };
+
+  const load = async () => {
+    try {
+      const got = await api.storage.local.get('glide');
+      return merge(DEFAULTS, got && got.glide);
+    } catch (e) { return merge(DEFAULTS, null); }
+  };
+  const save = (s) => api.storage.local.set({ glide: s });
+  const watch = (cb) => {
+    try {
+      api.storage.onChanged.addListener((ch, area) => {
+        if (area === 'local' && ch.glide) cb(merge(DEFAULTS, ch.glide.newValue));
+      });
+    } catch (e) { /* page was unloaded */ }
+  };
+  const paused = (s, host) => !s.enabled || s.pausedSites.includes(host);
+  const colors = (s) => THEMES[s.theme] || THEMES.aurora;
+
+  // Our overlays sit in the browser's top layer, so a modal <dialog> or a full screen video
+  // can't cover them. If that isn't supported the callers step aside near those elements.
+  const hasTopLayer = typeof HTMLElement !== 'undefined' && typeof HTMLElement.prototype.showPopover === 'function';
+  const layer = (host) => {
+    if (!hasTopLayer) return { ok: false, promote() {} };
+    host.setAttribute('popover', 'manual');
+    const show = () => { try { host.showPopover(); } catch (e) { /* not connected yet */ } };
+    show();
+    return {
+      ok: true,
+      promote() { try { host.hidePopover(); } catch (e) { /* not open */ } show(); }
+    };
+  };
+  const topLayerSig = () => {
+    try { return document.querySelectorAll(':modal, :popover-open, :fullscreen').length; } catch (e) { return 0; }
+  };
+  const inModal = (el) => { try { return !!(el && el.closest && el.closest(':modal')); } catch (e) { return false; } };
+
+  // CSS for a root element that fills the page and can sit in the top layer.
+  const ROOT_CSS = 'all:initial;position:fixed;inset:0;display:block;width:100vw;height:100vh;margin:0;padding:0;' +
+    'border:0;background:none;overflow:visible;pointer-events:none;z-index:2147483647;contain:strict;';
+
+  globalThis.Glide = { DEFAULTS, THEMES, load, save, watch, paused, merge, colors, layer, topLayerSig, inModal, hasTopLayer, ROOT_CSS, api };
+})();
+
+</script>
+<script>
+// Glide: the smooth caret.
+// The real caret is hidden on the focused field and a drawn one takes its place.
+// It glides between positions, can stretch while it travels, and blinks with a fade.
+// If the position can't be worked out, the real caret is left alone.
+(() => {
+  if (globalThis.__glideCaret) return;
+  globalThis.__glideCaret = true;
+
+  const G = globalThis.Glide;
+  const host = location.hostname;
+  const reducedQuery = matchMedia('(prefers-reduced-motion: reduce)');
+
+  let S = G.DEFAULTS;
+  let root = null, shadow = null, wrap = null, caretEl = null, mirror = null, fx = null, lyr = null, layerSig = 0;
+  let el = null;                 // the field or editing host we are drawing for
+  let hiddenEl = null, hiddenPrev = null, origCaret = 'auto';
+  let shown = false;
+  let head = { x: 0, y: 0, h: 16, w: 2 };
+  let tail = { x: 0 };
+  let tgt = null;
+  let raf = 0, last = 0;
+  let pending = '', pendingRaf = 0, typingTimer = 0;
+
+  const TEXT_TYPES = ['text', 'search', 'url', 'tel', 'password', 'email', ''];
+  const MIRROR_PROPS = [
+    'direction', 'boxSizing', 'borderTopWidth', 'borderRightWidth', 'borderBottomWidth', 'borderLeftWidth',
+    'borderStyle', 'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft', 'fontStyle', 'fontVariant',
+    'fontWeight', 'fontStretch', 'fontSize', 'fontSizeAdjust', 'fontFamily', 'fontKerning',
+    'fontFeatureSettings', 'textAlign', 'textTransform', 'textIndent', 'letterSpacing', 'wordSpacing',
+    'tabSize', 'wordBreak', 'overflowWrap', 'textRendering'
+  ];
+
+  const paused = () => G.paused(S, host);
+  const reduced = () => S.respectReducedMotion && reducedQuery.matches;
+
+  // ---------------------------------------------------------------- overlay
+  function ensureOverlay() {
+    if (root && root.isConnected) return;
+    root = document.createElement('glide-caret');
+    root.style.cssText = G.ROOT_CSS;
+    shadow = root.attachShadow({ mode: 'closed' });
+    shadow.innerHTML = `
+      <style>
+        .wrap { position: fixed; inset: 0; overflow: hidden; }
+        .c { position: absolute; left: 0; top: 0; width: 2px; height: 16px; border-radius: 1px;
+             background: var(--g, var(--c, #000)); will-change: transform, width, height; }
+        .c.glow { filter: drop-shadow(0 0 3px var(--c)) drop-shadow(0 0 8px var(--c)); }
+        .fx { position: absolute; inset: 0; overflow: hidden; }
+        .sp { position: absolute; left: 0; top: 0; width: 4px; height: 4px; border-radius: 50%; background: var(--c); }
+        .c.off { display: none; }
+        .c.s-block { background: color-mix(in srgb, var(--c) 36%, transparent); box-shadow: inset 2px 0 0 var(--c); border-radius: 2px; }
+        .c.s-underline { border-radius: 1px; }
+        .c.b-smooth  { animation: smooth 1.1s ease-in-out infinite; }
+        .c.b-classic { animation: classic 1.06s step-end infinite; }
+        .c.b-breathe { animation: breathe 1.6s ease-in-out infinite; }
+        .c.typing { animation: none !important; opacity: 1; }
+        @keyframes smooth  { 0%, 28% { opacity: 1 } 66%, 80% { opacity: 0 } 100% { opacity: 1 } }
+        @keyframes classic { 0% { opacity: 1 } 50% { opacity: 0 } }
+        @keyframes breathe { 0%, 100% { opacity: 1 } 50% { opacity: .22 } }
+        .mir { position: fixed; left: -99999px; top: 0; visibility: hidden; overflow: hidden; pointer-events: none; }
+        .mir span { position: static; }
+      </style>
+      <div class="wrap"><div class="c off"></div></div>
+      <div class="fx"></div>
+      <div class="mir"></div>`;
+    wrap = shadow.querySelector('.wrap');
+    caretEl = shadow.querySelector('.c');
+    mirror = shadow.querySelector('.mir');
+    fx = shadow.querySelector('.fx');
+    (document.documentElement || document).appendChild(root);
+    lyr = G.layer(root);
+    layerSig = G.topLayerSig();
+  }
+
+  // ---------------------------------------------------------------- finding the caret
+  function activeEditable() {
+    let a = document.activeElement;
+    while (a && a.shadowRoot && a.shadowRoot.activeElement) a = a.shadowRoot.activeElement;
+    if (!a) return null;
+    if (a.tagName === 'TEXTAREA') return (a.readOnly || a.disabled) ? null : a;
+    if (a.tagName === 'INPUT') {
+      const t = (a.getAttribute('type') || '').toLowerCase();
+      return (TEXT_TYPES.includes(t) && !a.readOnly && !a.disabled) ? a : null;
+    }
+    if (a.isContentEditable) return a;
+    return null;
+  }
+
+  const px = (v) => parseFloat(v) || 0;
+
+  // Text fields: copy the field's text into a hidden mirror and measure where the caret would sit.
+  function fieldCaret(f) {
+    let start, end;
+    try { start = f.selectionStart; end = f.selectionEnd; } catch (e) { return null; }
+    if (start === null || start !== end) return start === null ? null : { none: true };
+    const isInput = f.tagName === 'INPUT';
+    const cs = getComputedStyle(f);
+    const m = mirror;
+    m.textContent = '';
+    for (const p of MIRROR_PROPS) m.style[p] = cs[p];
+    m.style.boxSizing = 'border-box';
+    m.style.width = (f.clientWidth + px(cs.borderLeftWidth) + px(cs.borderRightWidth)) + 'px';
+    m.style.height = 'auto';
+    if (isInput) {
+      const content = f.clientHeight - px(cs.paddingTop) - px(cs.paddingBottom);
+      m.style.whiteSpace = 'pre';
+      m.style.lineHeight = Math.max(content, 0) + 'px';
+    } else {
+      m.style.whiteSpace = 'pre-wrap';
+      m.style.overflowWrap = 'break-word';
+      m.style.lineHeight = cs.lineHeight;
+    }
+    const mask = (s) => f.type === 'password' ? '•'.repeat(s.length) : s;
+    const value = mask(f.value);
+    const before = value.slice(0, start);
+    const rest = value.slice(start, start + 400);
+    m.appendChild(document.createTextNode(before));
+    const mark = document.createElement('span');
+    mark.textContent = rest.length ? rest[0] : '​';
+    m.appendChild(mark);
+    if (rest.length > 1) m.appendChild(document.createTextNode(rest.slice(1)));
+
+    const mr = m.getBoundingClientRect();
+    const sr = mark.getBoundingClientRect();
+    const fr = f.getBoundingClientRect();
+    const bl = px(cs.borderLeftWidth), bt = px(cs.borderTopWidth);
+    const x = fr.left + bl + (sr.left - mr.left - px(cs.borderLeftWidth)) - f.scrollLeft;
+    const y = fr.top + bt + (sr.top - mr.top - px(cs.borderTopWidth)) - f.scrollTop;
+    const charW = rest.length ? sr.width : px(cs.fontSize) * 0.55;
+    // Visible part of the field, used to clip the caret.
+    const clip = {
+      l: fr.left + bl + px(cs.paddingLeft) * 0,
+      t: fr.top + bt,
+      r: fr.right - px(cs.borderRightWidth),
+      b: fr.bottom - px(cs.borderBottomWidth)
+    };
+    return { x, y, h: sr.height || px(cs.fontSize) * 1.15, charW, clip };
+  }
+
+  const lastRect = (r) => { const l = r.getClientRects(); for (let i = l.length - 1; i >= 0; i--) if (l[i].height > 0) return l[i]; return null; };
+  const firstRect = (r) => { const l = r.getClientRects(); for (let i = 0; i < l.length; i++) if (l[i].height > 0) return l[i]; return null; };
+
+  // Rich text: ask the range, then fall back to the letters on either side.
+  function rangePoint(r) {
+    const n = r.startContainer, o = r.startOffset;
+    const direct = lastRect(r);
+    if (direct) return { x: direct.left, y: direct.top, h: direct.height, charW: 0 };
+
+    const textAround = (node, off) => {
+      const len = node.data.length;
+      const t = document.createRange();
+      if (off > 0 && node.data[off - 1] !== '\n') {
+        t.setStart(node, off - 1); t.setEnd(node, off);
+        const b = lastRect(t);
+        if (b) {
+          let charW = 0;
+          if (off < len) { const a = document.createRange(); a.setStart(node, off); a.setEnd(node, off + 1); const ar = firstRect(a); if (ar) charW = ar.width; }
+          return { x: b.right, y: b.top, h: b.height, charW };
+        }
+      }
+      if (off < len) {
+        t.setStart(node, off); t.setEnd(node, off + 1);
+        const a = firstRect(t);
+        if (a) return { x: a.left, y: a.top, h: a.height, charW: a.width };
+      }
+      return null;
+    };
+
+    if (n.nodeType === 3) {
+      const p = textAround(n, o);
+      if (p) return p;
+    } else if (n.nodeType === 1) {
+      const prev = n.childNodes[o - 1], next = n.childNodes[o];
+      if (prev && prev.nodeType === 3 && prev.data.length) { const p = textAround(prev, prev.data.length); if (p) return p; }
+      if (next && next.nodeType === 3 && next.data.length) { const p = textAround(next, 0); if (p) return p; }
+    }
+    // Empty line: use the box of the element the caret is in.
+    const box = n.nodeType === 1 ? n : n.parentElement;
+    if (!box) return null;
+    const cs = getComputedStyle(box);
+    const b = box.getBoundingClientRect();
+    const fs = px(cs.fontSize) || 16;
+    const h = fs * 1.15;
+    const lh = px(cs.lineHeight) || fs * 1.3;
+    let x = b.left + px(cs.paddingLeft) + px(cs.borderLeftWidth);
+    if (cs.textAlign === 'center') x = b.left + b.width / 2;
+    else if (cs.textAlign === 'right' || cs.textAlign === 'end') x = b.right - px(cs.paddingRight) - px(cs.borderRightWidth);
+    const y = b.top + px(cs.paddingTop) + px(cs.borderTopWidth) + Math.max(0, (lh - h) / 2);
+    return { x, y, h, charW: fs * 0.55 };
+  }
+
+  function richCaret(h) {
+    const sel = (h.ownerDocument.defaultView || window).getSelection();
+    if (!sel || !sel.rangeCount) return null;
+    if (!sel.isCollapsed) return { none: true };
+    const r = sel.getRangeAt(0);
+    const doc = h.ownerDocument;
+    const inside = h === doc.body || h === doc.documentElement || h.contains(r.startContainer);
+    if (!inside) return null;
+    const p = rangePoint(r);
+    if (!p) return null;
+    const hr = h.getBoundingClientRect();
+    const full = h === doc.body || h === doc.documentElement;
+    p.clip = full
+      ? { l: 0, t: 0, r: innerWidth, b: innerHeight }
+      : { l: hr.left, t: hr.top, r: hr.right, b: hr.bottom };
+    return p;
+  }
+
+  function locate(e) {
+    return (e.tagName === 'INPUT' || e.tagName === 'TEXTAREA') ? fieldCaret(e) : richCaret(e);
+  }
+
+  // ---------------------------------------------------------------- real caret on / off
+  function hideReal(e) {
+    if (hiddenEl === e) return;
+    showReal();
+    const cs = getComputedStyle(e);
+    origCaret = cs.caretColor;
+    hiddenPrev = [e.style.getPropertyValue('caret-color'), e.style.getPropertyPriority('caret-color')];
+    e.style.setProperty('caret-color', 'transparent', 'important');
+    hiddenEl = e;
+  }
+  function showReal() {
+    if (!hiddenEl) return;
+    try {
+      if (hiddenPrev[0]) hiddenEl.style.setProperty('caret-color', hiddenPrev[0], hiddenPrev[1]);
+      else hiddenEl.style.removeProperty('caret-color');
+    } catch (err) { /* element is gone */ }
+    hiddenEl = null;
+  }
+
+  function hideCaret() {
+    shown = false;
+    if (caretEl) caretEl.classList.add('off');
+    showReal();
+  }
+
+  // ---------------------------------------------------------------- drawing
+  function caretColor(e) {
+    if (S.caret.color === 'theme') return G.colors(S).a;
+    if (S.caret.color && S.caret.color !== 'auto') return S.caret.color;
+    if (origCaret && origCaret !== 'auto' && origCaret !== 'transparent') return origCaret;
+    return getComputedStyle(e).color;
+  }
+
+  function look() {
+    const c = S.caret;
+    const motionOff = reduced();
+    const blink = motionOff ? 'solid' : c.blink;
+    caretEl.className = 'c s-' + c.style + (blink === 'solid' ? '' : ' b-' + blink) + (shown ? '' : ' off') +
+      (c.glow ? ' glow' : '') +
+      (caretEl.classList.contains('typing') ? ' typing' : '');
+  }
+
+  function bodyOf(p) {
+    // Final size of the drawn caret for the current style.
+    if (S.caret.style === 'block') return { w: Math.max(p.charW || p.h * 0.5, 4), h: p.h, dy: 0 };
+    if (S.caret.style === 'underline') return { w: Math.max(p.charW || p.h * 0.5, 4), h: 2, dy: p.h - 2 };
+    return { w: S.caret.width, h: p.h, dy: 0 };
+  }
+
+  function render() {
+    const b = bodyOf(head);
+    const stretch = S.caret.stretch && !reduced() && S.caret.style === 'bar';
+    let left = head.x, width = b.w;
+    if (stretch) {
+      const l = Math.min(head.x, tail.x), r = Math.max(head.x, tail.x) + b.w;
+      left = l; width = r - l;
+    }
+    caretEl.style.width = width + 'px';
+    caretEl.style.height = b.h + 'px';
+    caretEl.style.transform = `translate3d(${left}px, ${head.y + b.dy}px, 0)`;
+  }
+
+  function applyClip(c) {
+    const t = Math.max(0, c.t), l = Math.max(0, c.l);
+    const r = Math.max(0, innerWidth - c.r), b = Math.max(0, innerHeight - c.b);
+    wrap.style.clipPath = `inset(${t}px ${r}px ${b}px ${l}px)`;
+  }
+
+  function nextFrame() {
+    const id = raf = requestAnimationFrame(loop);
+    // headless test browsers can park animation frames, so the tests also get a timer
+    if (globalThis.__GLIDE_TEST__) setTimeout(() => { if (raf === id) { cancelAnimationFrame(id); loop(performance.now()); } }, 80);
+  }
+
+  function loop(now) {
+    raf = 0;
+    const dt = Math.max(0, Math.min(48, now - (last || now)));
+    last = now;
+    const tau = reduced() ? 0 : S.caret.glide;
+    if (!tgt) return;
+    let moving = false;
+    if (tau <= 0) {
+      head = { x: tgt.x, y: tgt.y, h: tgt.h, w: tgt.charW || 0, charW: tgt.charW };
+      tail.x = tgt.x;
+    } else {
+      const k = 1 - Math.exp(-dt / tau);
+      const kt = 1 - Math.exp(-dt / (tau * 2.6));
+      head.x += (tgt.x - head.x) * k;
+      head.y += (tgt.y - head.y) * k;
+      head.h += (tgt.h - head.h) * k;
+      head.charW = tgt.charW;
+      tail.x += (tgt.x - tail.x) * kt;
+      moving = Math.abs(tgt.x - head.x) > 0.15 || Math.abs(tgt.y - head.y) > 0.15 ||
+               Math.abs(tgt.h - head.h) > 0.15 || Math.abs(tgt.x - tail.x) > 0.15;
+      if (!moving) { head.x = tgt.x; head.y = tgt.y; head.h = tgt.h; tail.x = tgt.x; }
+    }
+    render();
+    if (moving) nextFrame();
+    else last = 0;
+  }
+
+  function setTarget(p, snap) {
+    const lineChange = tgt && Math.abs(p.y - head.y) > p.h * 0.6;
+    tgt = p;
+    if (snap || !shown) {
+      head = { x: p.x, y: p.y, h: p.h, w: p.charW || 0, charW: p.charW };
+      tail.x = p.x;
+      shown = true;
+      caretEl.classList.remove('off');
+      render();
+      return;
+    }
+    if (lineChange) tail.x = head.x;
+    head.charW = p.charW;
+    if (!raf) { last = 0; nextFrame(); }
+  }
+
+  // ---------------------------------------------------------------- the update cycle
+  function update(cause) {
+    if (paused() || !S.caret.on) { teardown(); return; }
+    const e = activeEditable();
+    if (!e) { el = null; hideCaret(); return; }
+    ensureOverlay();
+    if (!lyr.ok && G.inModal(e)) { el = e; hideCaret(); return; }   // no top layer here: leave the real caret
+    if (lyr.ok) { const sig = G.topLayerSig(); if (sig !== layerSig) { layerSig = sig; lyr.promote(); } }
+    const changed = e !== el;
+    el = e;
+    let p = null;
+    try { p = locate(e); } catch (err) { p = null; }
+    if (!p) { hideCaret(); return; }          // could not work it out: leave the real caret
+    if (p.none) { hideCaret(); return; }       // a range is selected: no caret at all
+    hideReal(e);
+    if (origCaret === 'transparent') { hideCaret(); return; }   // the page hides its caret on purpose
+    const col = caretColor(e);
+    caretEl.style.setProperty('--c', col);
+    if (S.caret.color === 'theme' && S.caret.style === 'bar') {
+      const t = G.colors(S);
+      caretEl.style.setProperty('--g', `linear-gradient(180deg, ${t.a}, ${t.b})`);
+    } else caretEl.style.removeProperty('--g');
+    applyClip(p.clip);
+    look();
+    if (cause !== 'scroll' && cause !== 'poll') poke();
+    if (cause === 'poll' && tgt && Math.abs(tgt.x - p.x) < 0.5 && Math.abs(tgt.y - p.y) < 0.5 && shown) return;
+    const snap = changed || cause === 'scroll' || reduced() || S.caret.glide <= 0;
+    setTarget(p, snap);
+  }
+
+  function sparks() {
+    if (!S.caret.sparks || reduced() || !fx || !shown) return;
+    const t = G.colors(S);
+    const cx = head.x + 1, cy = head.y + head.h * 0.55;
+    for (let i = 0; i < 5; i++) {
+      const d = document.createElement('div');
+      d.className = 'sp';
+      d.style.background = i % 2 ? t.a : t.b;
+      fx.appendChild(d);
+      const ang = -Math.PI / 2 + (Math.random() - 0.5) * 2.4;
+      const dist = 14 + Math.random() * 18;
+      const dx = Math.cos(ang) * dist, dy = Math.sin(ang) * dist - 4;
+      const sc = 0.6 + Math.random() * 0.9;
+      const a = d.animate([
+        { transform: `translate(${cx}px, ${cy}px) scale(${sc})`, opacity: 1 },
+        { transform: `translate(${cx + dx}px, ${cy + dy}px) scale(0)`, opacity: 0 }
+      ], { duration: 420 + Math.random() * 260, easing: 'cubic-bezier(.2,.7,.3,1)' });
+      a.onfinish = () => d.remove();
+    }
+  }
+
+  function poke() {
+    if (!S.caret.pauseWhileTyping || !caretEl) return;
+    caretEl.classList.add('typing');
+    clearTimeout(typingTimer);
+    typingTimer = setTimeout(() => caretEl && caretEl.classList.remove('typing'), 560);
+  }
+
+  function schedule(cause) {
+    if (!pending || cause !== 'scroll' && cause !== 'poll') pending = cause;
+    if (pendingRaf) return;
+    const fire = () => {
+      if (!pendingRaf) return;
+      pendingRaf = 0;
+      const c = pending; pending = '';
+      update(c);
+    };
+    pendingRaf = requestAnimationFrame(fire);
+    // headless test browsers can park animation frames, so the tests also get a timer
+    if (globalThis.__GLIDE_TEST__) setTimeout(fire, 60);
+  }
+
+  function teardown() {
+    el = null;
+    tgt = null;
+    hideCaret();
+    if (root) { root.remove(); root = null; caretEl = null; wrap = null; mirror = null; fx = null; lyr = null; }
+  }
+
+  function boot() {
+    const opts = { capture: true, passive: true };
+    document.addEventListener('focusin', () => schedule('focus'), opts);
+    document.addEventListener('focusout', () => setTimeout(() => schedule('focus'), 0), opts);
+    document.addEventListener('selectionchange', () => schedule('sel'), opts);
+    document.addEventListener('input', () => schedule('input'), opts);
+    document.addEventListener('keydown', (ev) => {
+      poke(); schedule('key');
+      if (ev.key.length === 1 && !ev.ctrlKey && !ev.metaKey && !ev.altKey) requestAnimationFrame(() => requestAnimationFrame(sparks));
+    }, opts);
+    document.addEventListener('keyup', () => schedule('key'), opts);
+    document.addEventListener('mousedown', () => schedule('mouse'), opts);
+    document.addEventListener('mouseup', () => schedule('mouse'), opts);
+    document.addEventListener('compositionupdate', () => schedule('input'), opts);
+    addEventListener('scroll', () => schedule('scroll'), opts);
+    addEventListener('resize', () => schedule('scroll'), opts);
+    setInterval(() => { if (el) schedule('poll'); }, 120);
+    addEventListener('pagehide', () => showReal());
+    reducedQuery.addEventListener && reducedQuery.addEventListener('change', () => schedule('scroll'));
+    schedule('focus');
+  }
+
+  G.load().then((s) => {
+    S = s;
+    boot();
+  });
+  G.watch((s) => {
+    S = s;
+    if (paused() || !S.caret.on) teardown(); else schedule('scroll');
+  });
+
+  if (globalThis.__GLIDE_TEST__) globalThis.__glideCaret = { locate, activeEditable, state: () => ({ head, tail, tgt, shown, el, raf, pendingRaf, pending }) };
+})();
+
+</script>
+<script>
+// Glide: the pointer.
+// One engine for everything the mouse does: a custom pointer skin, smoothing, shake to grow,
+// a trail, click ripples and a halo. The page's real pointer is only hidden while ours is drawn.
+(() => {
+  if (globalThis.__glidePointer) return;
+  globalThis.__glidePointer = true;
+
+  const G = globalThis.Glide;
+  const host = location.hostname;
+  const reducedQuery = matchMedia('(prefers-reduced-motion: reduce)');
+  const reduced = () => S.respectReducedMotion && reducedQuery.matches;
+
+  let S = G.DEFAULTS;
+  let root = null, shadow = null, canvas = null, ctx2 = null, cur = null, haloEl = null, lyr = null, layerSig = 0;
+  let hideStyle = null;
+  let inside = false;                       // the pointer is inside this frame
+  const real = { x: -100, y: -100 };        // where the mouse really is
+  const pos = { x: -100, y: -100 };         // where our drawn pointer is
+  let ctxKind = 'arrow';                    // what is under the pointer
+  let lastTarget = null;
+  let pressed = false;
+  let raf = 0, last = 0, awakeUntil = 0;
+  let drawn = false;                        // our pointer is on screen and the real one is hidden
+  let skinKey = '';
+
+  // ----- shake
+  const SENS = { low: { need: 4, amp: 46, win: 450 }, medium: { need: 3, amp: 34, win: 520 }, high: { need: 2, amp: 24, win: 650 } };
+  const axis = { x: { dir: 0, ext: 0, ev: [] }, y: { dir: 0, ext: 0, ev: [] } };
+  let lastMoveT = 0;
+  let intensity = 0;                        // 0 to 1, grows while shaking and fades after
+  let shakeScale = 1, shakeVel = 0;
+
+  // ----- trail
+  const pts = [];                           // {x, y, t}
+  const sparks = [];                        // {x, y, vx, vy, t, life, c}
+
+  // Pointer shapes. Each has a hotspot (hx, hy) in a 24 unit box.
+  const SKINS = {
+    arrow:   { hx: 3,  hy: 2,  svg: (t) => `<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${t.a}"/><stop offset="1" stop-color="${t.b}"/></linearGradient></defs><path d="M3 2v17.2l4.5-4 2.9 6.6 3-1.3-2.9-6.5H16.5z" fill="url(#g)" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/>` },
+    classic: { hx: 3,  hy: 2,  svg: () => `<path d="M3 2v17.2l4.5-4 2.9 6.6 3-1.3-2.9-6.5H16.5z" fill="#111" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/>` },
+    dot:     { hx: 12, hy: 12, round: true, svg: (t) => `<circle cx="12" cy="12" r="5.5" fill="${t.a}" stroke="#fff" stroke-width="2"/>` },
+    ring:    { hx: 12, hy: 12, round: true, svg: (t) => `<circle cx="12" cy="12" r="9" fill="none" stroke="${t.a}" stroke-width="2.4"/><circle cx="12" cy="12" r="2.4" fill="${t.b}"/>` },
+    orb:     { hx: 12, hy: 12, round: true, glow: true, svg: (t) => `<defs><radialGradient id="o" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="${t.b}"/><stop offset="1" stop-color="${t.a}"/></radialGradient></defs><circle cx="12" cy="12" r="8" fill="url(#o)"/>` },
+    cross:   { hx: 12, hy: 12, svg: (t) => `<path d="M12 2v7M12 15v7M2 12h7M15 12h7" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M12 2v7M12 15v7M2 12h7M15 12h7" stroke="${t.a}" stroke-width="2" stroke-linecap="round"/>` }
+  };
+  G.SKINS = SKINS;
+  const IBEAM = { hx: 12, hy: 12, svg: () => `<path d="M9 3.5h6M9 20.5h6M12 3.5v17" stroke="#fff" stroke-width="4.4" stroke-linecap="round"/><path d="M9 3.5h6M9 20.5h6M12 3.5v17" stroke="#111" stroke-width="2" stroke-linecap="round"/>` };
+  const HAND = { hx: 10, hy: 3, svg: (t) => `<path d="M8.6 4.4a1.5 1.5 0 0 1 3 0V11l.7-.2a1.5 1.5 0 0 1 1.9.9 1.5 1.5 0 0 1 2.1.8 1.5 1.5 0 0 1 2.2 1.2v3.7c0 3-2.1 5.1-5.1 5.1h-2c-1.8 0-3-.8-3.9-2.2l-3.3-5.2a1.5 1.5 0 0 1 2.4-1.8l1.6 1.9z" fill="${t.a}" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/>` };
+
+  // ---------------------------------------------------------------- overlay
+  function ensureOverlay() {
+    if (root && root.isConnected) return;
+    root = document.createElement('glide-pointer');
+    root.style.cssText = G.ROOT_CSS;
+    shadow = root.attachShadow({ mode: 'closed' });
+    shadow.innerHTML = `
+      <style>
+        canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; }
+        .halo { position: fixed; left: 0; top: 0; border-radius: 50%; opacity: 0; transition: opacity .25s; will-change: transform; }
+        .halo.on { opacity: 1; }
+        .cur { position: fixed; left: 0; top: 0; width: 0; height: 0; display: none; will-change: transform; }
+        .cur.on { display: block; }
+        .cur svg { position: absolute; width: 24px; height: 24px; overflow: visible;
+                   filter: drop-shadow(0 1px 1.5px rgba(0,0,0,.35));
+                   transition: transform .2s cubic-bezier(.34,1.56,.64,1), opacity .2s; }
+        .cur.glow svg { filter: drop-shadow(0 0 5px var(--g1)) drop-shadow(0 0 12px var(--g2)); }
+        .cur[data-down="1"] svg { transform: scale(.8); }
+        .cur[data-ctx="hand"].round svg { transform: scale(1.55); opacity: .82; }
+        .cur[data-ctx="text"].round svg { transform: scale(.34, 1.45); }
+        .cur[data-ctx="hand"][data-down="1"].round svg { transform: scale(1.25); }
+        .rip { position: fixed; left: 0; top: 0; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%;
+               border: 2px solid var(--r); pointer-events: none; }
+      </style>
+      <canvas></canvas>
+      <div class="halo"></div>
+      <div class="cur"></div>`;
+    canvas = shadow.querySelector('canvas');
+    ctx2 = canvas.getContext('2d');
+    haloEl = shadow.querySelector('.halo');
+    cur = shadow.querySelector('.cur');
+    sizeCanvas();
+    (document.documentElement || document).appendChild(root);
+    lyr = G.layer(root);
+    layerSig = G.topLayerSig();
+    skinKey = '';
+  }
+
+  function sizeCanvas() {
+    if (!canvas) return;
+    const d = Math.min(devicePixelRatio || 1, 2);
+    canvas.width = Math.ceil(innerWidth * d);
+    canvas.height = Math.ceil(innerHeight * d);
+    ctx2.setTransform(d, 0, 0, d, 0, 0);
+  }
+
+  function removeOverlay() {
+    showNative();
+    if (root) { root.remove(); root = null; canvas = ctx2 = cur = haloEl = lyr = null; }
+    drawn = false;
+  }
+
+  function hideNative() {
+    if (hideStyle && hideStyle.isConnected) return;
+    hideStyle = document.createElement('style');
+    hideStyle.textContent = 'html, html * { cursor: none !important; }';
+    (document.head || document.documentElement).appendChild(hideStyle);
+  }
+  function showNative() {
+    if (hideStyle) { hideStyle.remove(); hideStyle = null; }
+  }
+
+  // ---------------------------------------------------------------- the pointer shape
+  function wantsCursor() {
+    return S.enabled !== false && !G.paused(S, host) && (S.pointer.on || intensity > 0.01);
+  }
+
+  function themeColors() {
+    const t = G.colors(S);
+    const c = S.pointer.color;
+    return (c && c !== 'theme') ? { a: c, b: c } : t;
+  }
+
+  function kindOf(t) {
+    let k = 'arrow';
+    const sheet = hideStyle && hideStyle.sheet;
+    try {
+      if (sheet) sheet.disabled = true;           // read the page's own cursor, not the one we forced
+      const c = getComputedStyle(t).cursor || 'auto';
+      if (/pointer|grab/.test(c)) k = 'hand';
+      else if (/text/.test(c)) k = 'text';
+      else if (/crosshair/.test(c)) k = 'cross';
+      else if (/^none/.test(c)) k = 'none';     // the site hides the pointer and draws its own
+    } catch (e) { /* element is gone */ }
+    if (sheet) sheet.disabled = false;
+    return k;
+  }
+
+  function buildSkin() {
+    if (!cur) return;
+    const name = SKINS[S.pointer.skin] ? S.pointer.skin : 'arrow';
+    const t = themeColors();
+    const key = [name, ctxKind, S.pointer.morph, t.a, t.b].join('|');
+    if (key === skinKey) return;
+    skinKey = key;
+    let def = SKINS[name];
+    let ctx = S.pointer.morph && ctxKind !== 'none' ? ctxKind : 'arrow';
+    if (!def.round && ctx === 'text') def = IBEAM;
+    else if (!def.round && ctx === 'hand') def = HAND;
+    cur.className = 'cur on' + (def.round || SKINS[name].round ? ' round' : '') + (SKINS[name].glow ? ' glow' : '');
+    cur.dataset.ctx = ctx;
+    cur.style.setProperty('--g1', t.a);
+    cur.style.setProperty('--g2', t.b);
+    const svg = `<svg viewBox="0 0 24 24" style="left:${-def.hx}px;top:${-def.hy}px;transform-origin:${def.hx}px ${def.hy}px">${def.svg(t)}</svg>`;
+    cur.innerHTML = svg;
+    cur.dataset.down = pressed ? '1' : '0';
+  }
+
+  // ---------------------------------------------------------------- shake detection
+  function feedAxis(a, p, now, amp, win) {
+    let reversed = false;
+    if (a.dir === 0) {
+      if (p - a.ext > amp) { a.dir = 1; a.ext = p; }
+      else if (a.ext - p > amp) { a.dir = -1; a.ext = p; }
+      else if (Math.abs(p - a.ext) < 1) a.ext = p;
+    } else if (a.dir > 0) {
+      if (p > a.ext) a.ext = p;
+      else if (a.ext - p > amp) { a.dir = -1; a.ext = p; reversed = true; }
+    } else {
+      if (p < a.ext) a.ext = p;
+      else if (p - a.ext > amp) { a.dir = 1; a.ext = p; reversed = true; }
+    }
+    if (reversed) a.ev.push(now);
+    while (a.ev.length && now - a.ev[0] > win) a.ev.shift();
+    return reversed;
+  }
+
+  function detect(x, y, now) {
+    if (!S.shake.on) return;
+    if (now - lastMoveT > 220) {
+      axis.x.dir = axis.y.dir = 0; axis.x.ext = x; axis.y.ext = y; axis.x.ev = []; axis.y.ev = [];
+    }
+    lastMoveT = now;
+    const s = SENS[S.shake.sensitivity] || SENS.medium;
+    const rx = feedAxis(axis.x, x, now, s.amp, s.win);
+    const ry = feedAxis(axis.y, y, now, s.amp, s.win);
+    if ((rx && axis.x.ev.length >= s.need) || (ry && axis.y.ev.length >= s.need) || ((rx || ry) && intensity > 0.02)) {
+      intensity = Math.min(1, Math.max(intensity, 0.3) + 0.24);
+    }
+  }
+
+  // ---------------------------------------------------------------- the frame loop
+  const hex = (h, a) => {
+    const n = parseInt(h.slice(1), 16);
+    return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${a})`;
+  };
+
+  function frame(now) {
+    raf = 0;
+    if (!root) return;
+    const dt = Math.min(40, now - (last || now));
+    last = now;
+    const siteOwn = ctxKind === 'none' && !S.pointer.override;   // step aside where the site draws its own pointer
+    const wantCur = wantsCursor() && inside && !siteOwn;
+
+    // follow the real pointer
+    const tau = (S.pointer.on && !reduced()) ? S.pointer.smooth : 0;
+    if (tau > 0) {
+      const k = 1 - Math.exp(-dt / tau);
+      pos.x += (real.x - pos.x) * k;
+      pos.y += (real.y - pos.y) * k;
+    } else { pos.x = real.x; pos.y = real.y; }
+
+    // shake: intensity fades, size follows with a bit of spring
+    if (intensity > 0) intensity = Math.max(0, intensity - dt * 0.0011);
+    const eased = 1 - Math.pow(1 - intensity, 2);
+    const target = 1 + (S.shake.size - 1) * eased;
+    if (reduced()) { shakeScale = target; shakeVel = 0; }
+    else {
+      const k = 300, c = 19, h = dt / 1000;
+      shakeVel += (k * (target - shakeScale) - c * shakeVel) * h;
+      shakeScale += shakeVel * h;
+    }
+    const growing = Math.abs(shakeScale - 1) > 0.015 || intensity > 0;
+
+    // pointer
+    if (wantCur) {
+      if (!drawn) { drawn = true; hideNative(); buildSkin(); }
+      const sc = S.pointer.size * (growing ? shakeScale : 1);
+      cur.style.transform = `translate(${pos.x}px, ${pos.y}px) scale(${sc})`;
+    } else if (drawn) {
+      drawn = false; showNative();
+      if (cur) cur.classList.remove('on');
+      skinKey = '';
+    }
+
+    // halo
+    if (haloEl) {
+      const on = S.halo.on && inside && !G.paused(S, host);
+      haloEl.classList.toggle('on', on);
+      if (on) {
+        const r = S.halo.size / 2, t = G.colors(S);
+        haloEl.style.width = haloEl.style.height = S.halo.size + 'px';
+        haloEl.style.background = `radial-gradient(circle, ${hex(t.a, 0.3)} 0%, ${hex(t.b, 0.12)} 55%, transparent 72%)`;
+        haloEl.style.transform = `translate(${pos.x - r}px, ${pos.y - r}px)`;
+      }
+    }
+
+    drawTrail(now);
+
+    const trailing = pts.length > 0 || sparks.length > 0;
+    if (now < awakeUntil || growing || trailing) raf = requestAnimationFrame(frame);
+    else last = 0;
+  }
+
+  function drawTrail(now) {
+    if (!ctx2) return;
+    ctx2.clearRect(0, 0, innerWidth, innerHeight);
+    const mode = S.trail.mode;
+    const live = mode !== 'off' && !G.paused(S, host) && !reduced();
+    if (live && inside && (Math.hypot(pos.x - (pts.length ? pts[pts.length - 1].x : -999), pos.y - (pts.length ? pts[pts.length - 1].y : -999)) > 2)) {
+      pts.push({ x: pos.x, y: pos.y, t: now });
+      if (mode === 'sparkle' && Math.random() < 0.7) {
+        const t = G.colors(S);
+        sparks.push({ x: pos.x, y: pos.y, vx: (Math.random() - 0.5) * 0.06, vy: (Math.random() - 0.2) * 0.07, t: now, life: 500 + Math.random() * 400, c: Math.random() < 0.5 ? t.a : t.b, r: 1.5 + Math.random() * 2.5 });
+      }
+    }
+    const life = S.trail.length;
+    while (pts.length && (now - pts[0].t > life || !live)) pts.shift();
+    while (sparks.length && now - sparks[0].t > sparks[0].life) sparks.shift();
+    if (!pts.length && !sparks.length) return;
+    const t = G.colors(S);
+
+    if (mode === 'comet' && pts.length > 1) {
+      ctx2.lineCap = 'butt'; ctx2.lineJoin = 'round';
+      for (let i = 1; i < pts.length; i++) {
+        const age = 1 - (now - pts[i].t) / life;
+        const a = Math.max(0, age);
+        ctx2.strokeStyle = hex(i % 2 ? t.a : t.b, a * 0.75);
+        ctx2.lineWidth = 1 + a * 7;
+        ctx2.beginPath(); ctx2.moveTo(pts[i - 1].x, pts[i - 1].y); ctx2.lineTo(pts[i].x, pts[i].y); ctx2.stroke();
+      }
+    } else if (mode === 'dots') {
+      let lastP = null;
+      for (let i = 0; i < pts.length; i++) {
+        const p = pts[i];
+        if (lastP && Math.hypot(p.x - lastP.x, p.y - lastP.y) < 11) continue;
+        lastP = p;
+        const a = Math.max(0, 1 - (now - p.t) / life);
+        ctx2.fillStyle = hex(i % 2 ? t.a : t.b, a * 0.8);
+        ctx2.beginPath(); ctx2.arc(p.x, p.y, 1 + a * 4.5, 0, 6.283); ctx2.fill();
+      }
+    } else if (mode === 'sparkle') {
+      for (const s of sparks) {
+        const age = (now - s.t), a = 1 - age / s.life;
+        const x = s.x + s.vx * age, y = s.y + s.vy * age;
+        const r = s.r * (0.5 + a);
+        ctx2.fillStyle = hex(s.c, Math.max(0, a));
+        ctx2.beginPath();
+        ctx2.moveTo(x, y - r * 2); ctx2.lineTo(x + r * 0.55, y - r * 0.55); ctx2.lineTo(x + r * 2, y);
+        ctx2.lineTo(x + r * 0.55, y + r * 0.55); ctx2.lineTo(x, y + r * 2); ctx2.lineTo(x - r * 0.55, y + r * 0.55);
+        ctx2.lineTo(x - r * 2, y); ctx2.lineTo(x - r * 0.55, y - r * 0.55); ctx2.closePath(); ctx2.fill();
+      }
+    }
+  }
+
+  function wake(ms) {
+    awakeUntil = Math.max(awakeUntil, performance.now() + (ms || 900));
+    if (!raf && root) raf = requestAnimationFrame(frame);
+  }
+
+  function ripple(x, y) {
+    if (!S.click.ripple || !shadow || reduced()) return;
+    const t = G.colors(S);
+    const d = document.createElement('div');
+    d.className = 'rip';
+    d.style.setProperty('--r', t.a);
+    d.style.left = x + 'px'; d.style.top = y + 'px';
+    shadow.appendChild(d);
+    const a = d.animate([
+      { transform: 'scale(1)', opacity: 0.9, borderColor: t.a },
+      { transform: 'scale(7)', opacity: 0, borderColor: t.b }
+    ], { duration: 650, easing: 'cubic-bezier(.2,.7,.3,1)' });
+    a.onfinish = () => d.remove();
+  }
+
+  // ---------------------------------------------------------------- events
+  function needsOverlay() {
+    return !G.paused(S, host) && (S.pointer.on || S.shake.on || S.trail.mode !== 'off' || S.click.ripple || S.halo.on);
+  }
+
+  function onMove(e) {
+    if (!needsOverlay()) return;
+    const now = performance.now();
+    real.x = e.clientX; real.y = e.clientY;
+    inside = true;
+    if (!root) { ensureOverlay(); pos.x = real.x; pos.y = real.y; }
+    if (e.target !== lastTarget) {
+      lastTarget = e.target;
+      const k = kindOf(e.target);
+      if (k !== ctxKind) { ctxKind = k; skinKey = ''; if (drawn) buildSkin(); }
+    }
+    if (lyr && lyr.ok) { const sig = G.topLayerSig(); if (sig !== layerSig) { layerSig = sig; lyr.promote(); } }
+    else if (lyr && !lyr.ok && drawn && G.inModal(e.target)) { showNative(); }
+    detect(e.clientX, e.clientY, now);
+    wake(S.pointer.smooth > 0 ? 1200 : 700);
+  }
+
+  function onDown(e) {
+    if (!needsOverlay()) return;
+    if (!root) ensureOverlay();
+    pressed = true;
+    if (cur) cur.dataset.down = '1';
+    ripple(e.clientX, e.clientY);
+    wake(900);
+  }
+  function onUp() { pressed = false; if (cur) cur.dataset.down = '0'; }
+
+  function onLeave(e) {
+    if (e.relatedTarget === null || e.relatedTarget === undefined) {
+      inside = false; intensity = 0;
+      wake(300);
+    }
+  }
+
+  function apply() {
+    if (!needsOverlay()) { removeOverlay(); pts.length = 0; sparks.length = 0; return; }
+    if (root) { skinKey = ''; if (drawn) buildSkin(); wake(600); }
+  }
+
+  function boot() {
+    const o = { capture: true, passive: true };
+    addEventListener('mousemove', onMove, o);
+    addEventListener('mousedown', onDown, o);
+    addEventListener('mouseup', onUp, o);
+    document.addEventListener('mouseleave', onLeave, o);
+    document.documentElement.addEventListener('mouseleave', onLeave, o);
+    addEventListener('mouseout', onLeave, o);
+    addEventListener('resize', sizeCanvas);
+    addEventListener('blur', () => { inside = false; wake(200); });
+    addEventListener('pagehide', showNative);
+    document.addEventListener('fullscreenchange', () => { if (lyr && lyr.ok) { layerSig = -1; } });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) showNative(); });
+  }
+
+  G.load().then((s) => { S = s; boot(); apply(); });
+  G.watch((s) => { S = s; apply(); });
+
+  if (globalThis.__GLIDE_TEST__) globalThis.__glidePointer = { state: () => ({ intensity, shakeScale, drawn, pos: { ...pos }, real: { ...real }, ctxKind, hidden: !!hideStyle }) };
+})();
+
+</script>
+<script>
+// Glide: a focus ring that glides from one control to the next when you tab around.
+(() => {
+  if (globalThis.__glideFocus) return;
+  globalThis.__glideFocus = true;
+
+  const G = globalThis.Glide;
+  const host = location.hostname;
+  let S = G.DEFAULTS;
+  let root = null, ring = null, lyr = null, layerSig = 0, target = null, hideT = 0;
+
+  const on = () => !G.paused(S, host) && S.focus.glide;
+
+  function ensure() {
+    if (root && root.isConnected) return;
+    root = document.createElement('glide-focus');
+    root.style.cssText = G.ROOT_CSS;
+    const sh = root.attachShadow({ mode: 'closed' });
+    sh.innerHTML = `
+      <style>
+        .ring { position: fixed; left: 0; top: 0; width: 10px; height: 10px; box-sizing: border-box; opacity: 0;
+                border: 2px solid var(--a); border-radius: 8px;
+                box-shadow: 0 0 0 4px color-mix(in srgb, var(--a) 22%, transparent), 0 0 18px color-mix(in srgb, var(--b) 35%, transparent);
+                transition: transform .26s cubic-bezier(.2,.8,.2,1), width .26s cubic-bezier(.2,.8,.2,1),
+                            height .26s cubic-bezier(.2,.8,.2,1), border-radius .26s, opacity .18s; }
+        .ring.snap { transition: opacity .18s; }
+        .ring.on { opacity: 1; }
+      </style><div class="ring"></div>`;
+    ring = sh.querySelector('.ring');
+    (document.documentElement || document).appendChild(root);
+    lyr = G.layer(root);
+    layerSig = G.topLayerSig();
+  }
+
+  function place(snap) {
+    if (!target || !ring) return;
+    const r = target.getBoundingClientRect();
+    if (!r.width || !r.height) { ring.classList.remove('on'); return; }
+    const pad = 5;
+    const radius = parseFloat(getComputedStyle(target).borderTopLeftRadius) || 4;
+    const t = G.colors(S);
+    ring.style.setProperty('--a', t.a);
+    ring.style.setProperty('--b', t.b);
+    ring.classList.toggle('snap', !!snap);
+    ring.style.width = (r.width + pad * 2) + 'px';
+    ring.style.height = (r.height + pad * 2) + 'px';
+    ring.style.borderRadius = (radius + pad) + 'px';
+    ring.style.transform = `translate(${r.left - pad}px, ${r.top - pad}px)`;
+    ring.classList.add('on');
+  }
+
+  function onFocus(e) {
+    if (!on()) return;
+    const t = e.target;
+    if (!(t instanceof Element) || t === document.body || t === document.documentElement) return;
+    let visible = false;
+    try { visible = t.matches(':focus-visible'); } catch (err) { visible = true; }
+    clearTimeout(hideT);
+    if (!visible) { if (ring) ring.classList.remove('on'); return; }
+    ensure();
+    if (lyr.ok) { const sig = G.topLayerSig(); if (sig !== layerSig) { layerSig = sig; lyr.promote(); } }
+    const first = !ring.classList.contains('on');
+    target = t;
+    place(first);
+  }
+
+  function onBlur() {
+    clearTimeout(hideT);
+    hideT = setTimeout(() => { if (ring) ring.classList.remove('on'); target = null; }, 90);
+  }
+
+  function boot() {
+    document.addEventListener('focusin', onFocus, true);
+    document.addEventListener('focusout', onBlur, true);
+    addEventListener('scroll', () => place(true), true);
+    addEventListener('resize', () => place(true));
+  }
+
+  G.load().then((s) => { S = s; boot(); });
+  G.watch((s) => {
+    S = s;
+    if (!on() && root) { root.remove(); root = ring = lyr = null; }
+  });
+})();
+
+</script>
+
+<script>
+(() => {
+  const G = globalThis.Glide, api = G.api;
+  let S = G.DEFAULTS;
+  let host = '';
+
+  const get = (o, p) => p.split('.').reduce((a, k) => a && a[k], o);
+  const set = (o, p, v) => { const ks = p.split('.'); const last = ks.pop(); ks.reduce((a, k) => a[k], o)[last] = v; };
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+
+  async function commit(mutate) {
+    mutate(S);
+    await G.save(S);
+    paint();
+  }
+
+  // ---------------------------------------------------------------- painting
+  function paint() {
+    document.documentElement.style.setProperty('--a', G.colors(S).a);
+    document.documentElement.style.setProperty('--b', G.colors(S).b);
+    $('#enabled').checked = S.enabled;
+    document.body.classList.toggle('off', !S.enabled);
+
+    for (const el of $$('input[type=checkbox][data-k]')) el.checked = !!get(S, el.dataset.k);
+    for (const el of $$('input[type=range][data-k]')) { el.value = get(S, el.dataset.k); fillRange(el); }
+    for (const el of $$('[data-out]')) {
+      const v = get(S, el.dataset.out);
+      el.textContent = (el.dataset.out === 'caret.glide' && +v === 0 ? 'snap' : v) + (el.dataset.suffix || (el.dataset.out === 'caret.glide' ? (+v === 0 ? '' : ' ms') : el.dataset.out === 'caret.width' ? ' px' : ''));
+    }
+    for (const seg of $$('.seg[data-k]')) {
+      const v = get(S, seg.dataset.k);
+      for (const b of $$('button', seg)) b.setAttribute('aria-pressed', String(b.dataset.v === v));
+    }
+    for (const b of $$('#skins button')) b.setAttribute('aria-pressed', String(b.dataset.v === S.pointer.skin));
+    for (const b of $$('#themes button')) b.setAttribute('aria-pressed', String(b.dataset.v === S.theme));
+    for (const b of $$('#caretColors button')) b.setAttribute('aria-pressed', String(b.dataset.v === S.caret.color));
+    const custom = $('#caretCustom');
+    if (custom) {
+      const isCustom = /^#/.test(S.caret.color) && !$$('#caretColors button[data-v]').some(b => b.dataset.v === S.caret.color);
+      custom.parentElement.setAttribute('aria-pressed', String(isCustom));
+      if (/^#/.test(S.caret.color)) custom.value = S.caret.color;
+    }
+    // site row
+    const paused = host && S.pausedSites.includes(host);
+    $('#sitePause').textContent = paused ? 'Resume here' : 'Pause here';
+    $('#sitePause').classList.toggle('on', !!paused);
+    $('#siteRow').classList.toggle('paused', !!paused);
+    for (const el of $$('.dim-when-off')) el.hidden = false;
+  }
+
+  function fillRange(el) {
+    const min = +el.min || 0, max = +el.max || 100;
+    el.style.setProperty('--p', ((+el.value - min) / (max - min) * 100) + '%');
+  }
+
+  // ---------------------------------------------------------------- building the pieces that come from data
+  function build() {
+    const colors = [['auto', 'Text colour', null], ['theme', 'Theme', 'grad'], ['#111827', 'Ink', '#111827'], ['#ef4444', 'Red', '#ef4444'], ['#22c55e', 'Green', '#22c55e'], ['#3b82f6', 'Blue', '#3b82f6'], ['#a855f7', 'Purple', '#a855f7']];
+    const wrap = $('#caretColors');
+    for (const [v, label, sw] of colors) {
+      const b = document.createElement('button');
+      b.dataset.v = v; b.title = label; b.setAttribute('aria-label', label);
+      if (v === 'auto') { b.className = 'auto'; b.textContent = 'Aa'; }
+      else if (sw === 'grad') b.className = 'grad';
+      else b.style.background = sw;
+      b.addEventListener('click', () => commit(s => { s.caret.color = v; }));
+      wrap.appendChild(b);
+    }
+    const cl = document.createElement('label');
+    cl.className = 'custom'; cl.title = 'Pick any colour';
+    cl.innerHTML = '<input type="color" id="caretCustom" value="#3b82f6">';
+    cl.firstChild.addEventListener('input', (e) => commit(s => { s.caret.color = e.target.value; }));
+    wrap.appendChild(cl);
+
+    const sk = $('#skins');
+    for (const name of ['arrow', 'classic', 'dot', 'ring', 'orb', 'cross']) {
+      const b = document.createElement('button');
+      b.dataset.v = name; b.title = name[0].toUpperCase() + name.slice(1);
+      b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${G.SKINS[name].svg({ a: '#3b82f6', b: '#06b6d4' })}</svg>`;
+      b.addEventListener('click', () => commit(s => { s.pointer.skin = name; s.pointer.on = true; }));
+      sk.appendChild(b);
+    }
+
+    const th = $('#themes');
+    for (const [id, t] of Object.entries(G.THEMES)) {
+      const b = document.createElement('button');
+      b.dataset.v = id; b.title = t.name; b.setAttribute('aria-label', t.name);
+      b.style.background = `linear-gradient(135deg, ${t.a}, ${t.b})`;
+      b.addEventListener('click', () => commit(s => { s.theme = id; }));
+      th.appendChild(b);
+    }
+  }
+
+  const PRESETS = {
+    word: (s) => { Object.assign(s.caret, { on: true, style: 'bar', width: 1, color: 'auto', glide: 90, stretch: false, blink: 'smooth', pauseWhileTyping: true, glow: false, sparks: false }); },
+    calm: (s) => { const d = G.DEFAULTS; s.caret = { ...d.caret }; s.pointer = { ...d.pointer }; s.shake = { ...d.shake }; s.trail = { ...d.trail }; s.click = { ...d.click }; s.halo = { ...d.halo }; s.focus = { ...d.focus }; },
+    showcase: (s) => {
+      Object.assign(s.caret, { on: true, style: 'bar', width: 2, color: 'theme', glide: 95, stretch: true, blink: 'smooth', glow: true, sparks: true });
+      Object.assign(s.pointer, { on: true, skin: 'arrow', size: 1.15, smooth: 25, morph: true });
+      Object.assign(s.shake, { on: true, size: 4 });
+      s.trail = { mode: 'comet', length: 450 }; s.click = { ripple: true }; s.halo = { on: true, size: 64 }; s.focus = { glide: true };
+    },
+    reset: (s) => { const keep = s.pausedSites; Object.assign(s, JSON.parse(JSON.stringify(G.DEFAULTS)), { pausedSites: keep }); }
+  };
+
+  // ---------------------------------------------------------------- wiring
+  function wire() {
+    $('#enabled').addEventListener('change', (e) => commit(s => { s.enabled = e.target.checked; }));
+    for (const el of $$('input[type=checkbox][data-k]')) el.addEventListener('change', () => commit(s => set(s, el.dataset.k, el.checked)));
+    for (const el of $$('input[type=range][data-k]')) {
+      el.addEventListener('input', () => { fillRange(el); commit(s => set(s, el.dataset.k, +el.value)); });
+    }
+    for (const seg of $$('.seg[data-k]')) for (const b of $$('button', seg)) b.addEventListener('click', () => commit(s => set(s, seg.dataset.k, b.dataset.v)));
+    for (const b of $$('[data-preset]')) b.addEventListener('click', () => commit(PRESETS[b.dataset.preset]));
+    for (const t of $$('.tabs button')) t.addEventListener('click', () => {
+      for (const o of $$('.tabs button')) o.setAttribute('aria-selected', String(o === t));
+      for (const p of $$('[data-panel]')) p.hidden = p.dataset.panel !== t.dataset.tab;
+      try { localStorage.setItem('glide-tab', t.dataset.tab); } catch (e) { /* private window */ }
+    });
+    $('#sitePause').addEventListener('click', () => commit(s => {
+      const i = s.pausedSites.indexOf(host);
+      if (i >= 0) s.pausedSites.splice(i, 1); else s.pausedSites.push(host);
+    }));
+  }
+
+  async function findHost() {
+    try {
+      const [tab] = await api.tabs.query({ active: true, currentWindow: true });
+      const u = new URL(tab.url);
+      if (/^https?:$/.test(u.protocol) || u.protocol === 'file:') host = u.hostname;
+    } catch (e) { /* no tab, or a page the browser keeps private */ }
+    if (host) $('#siteName').textContent = host;
+    else { $('#siteName').textContent = 'This page is off limits to extensions'; $('#sitePause').hidden = true; }
+  }
+
+  (async () => {
+    S = await G.load();
+    build(); wire();
+    await findHost();
+    paint();
+    G.watch((s) => { S = s; paint(); });
+    try {
+      const t = localStorage.getItem('glide-tab');
+      if (t) $(`.tabs button[data-tab="${t}"]`).click();
+    } catch (e) { /* nothing saved */ }
+  })();
+})();
+
+</script>
+<script>
+(function () {
+  var ta = document.getElementById('glsitesbox'), t = 0;
+  ta.addEventListener('input', function () {
+    clearTimeout(t);
+    t = setTimeout(async function () {
+      var list = ta.value.split(/\s+/).map(function (s) { return s.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, ''); }).filter(Boolean);
+      var s = (await Glide.load()); s.pausedSites = list.filter(function (x, i) { return list.indexOf(x) === i; }).slice(0, 200);
+      Glide.save(s);
+    }, 400);
+  });
+})();
+</script>
+
+</body>
+</html>

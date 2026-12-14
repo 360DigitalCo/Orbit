@@ -636,3 +636,25 @@ The same box on `orbit://extensions` also takes an addons.mozilla.org address (`
 - **Adapting.** Orbit's engine is Chromium, so the unpacked add-on is converted: Manifest V2 becomes V3 (`browser_action` to `action`, host patterns to `host_permissions`, `web_accessible_resources` to objects), `menus` becomes `contextMenus`, Firefox-only keys and permissions are dropped, background scripts run as a generated service worker (`orbit-bg.js`), and a tiny `orbit-shim.js` makes `browser` an alias of `chrome` for content scripts and the add-on's own pages. Versions Chromium would refuse (such as `1.0beta1`) are reduced to numbers, with Mozilla's string kept as `version_name`.
 - **Honesty.** Everything Orbit changed or dropped is shown under the add-on's name. Request-blocking add-ons that need `webRequestBlocking`, and anything that needs a background page or other Firefox-only features, will not work fully.
 - **Updates.** Check for updates compares Mozilla's current version string with the installed one; layout, switch and removal behave as for Chrome Web Store extensions.
+
+## WeBlock rules and YouTube handling (all platforms)
+The uBlock-style engine also loads WeBlock's own rules (`src/filters/weblock.txt`) and, on youtube.com in the top frame, WeBlock's YouTube script
+(`src/weblock/youtube.js`). It removes ad data from YouTube's responses before the player reads it, skips an ad that still plays, takes down the
+"ad blockers are not allowed" wall and nudges a stalled player a few times. YouTube changes its pages often, so this needs upkeep: when ads
+come back, the key lists at the top of that file are where to look. Switch it off with the ad blocker switch on `orbit://ublock`.
+
+## Glide (all platforms, off by default)
+Extensions page, "Glide": a smooth text caret, a custom mouse pointer with shake-to-find, a trail and a focus ring that glides between controls.
+Settings: `orbit://glide` (paused sites are listed there). Turning Glide on applies to tabs opened afterwards; turning settings
+down or off updates open tabs at once. Frames inside a page are updated on their next load. Not available on Orbit's own pages.
+
+## ManyTweaks (all platforms, off by default)
+Extensions page, "ManyTweaks": per-site dark or light mode, fonts, page options, hidden parts of a page (with an element picker), ready-made
+QuickTweaks (cookie banners, Shorts, promoted posts and more), allow right-click, and saving any picture as a clean PNG. Open its panel with
+Alt+Shift+M or the small tab at the edge of a page. The saved-sites list, export and import are at `orbit://manytweaks`. Turning it on applies
+to tabs opened afterwards; settings changes reach open tabs at once. Settings are shared by all tabs and kept in `tweaks.json` in the profile
+folder. Two items are added to the right-click menu of pictures ("Save as clean PNG", "Save as PNG without flat background").
+Pictures from other sites are downloaded by Orbit, not by the page: only http and https, never addresses on this computer or its network
+(localhost, private ranges, link-local, mapped IPv6), redirects are checked one by one, 40 MB at most. The address is checked before the
+download starts, so a site that changes its DNS answer in between could still get through (a known limit). ManyTweaks runs only in the top frame
+of http and https pages. A page whose security policy blocks Orbit's settings request uses the settings it was opened with.

@@ -793,6 +793,13 @@
       add('Save image as…', function () { saveAs(is); });
       add('Copy image', function () { copyImage(img); });
       add('Copy image address', function () { copyText(is); });
+      // ManyTweaks (when it is on) answers this private question and then handles the two items below.
+      var mtq = { on: false };
+      try { window.dispatchEvent(new CustomEvent(SLOT + 'mtq', { detail: mtq })); } catch (e) {}
+      if (mtq.on) {
+        add('Save as clean PNG', function () { window.dispatchEvent(new CustomEvent(SLOT + 'mts', { detail: { src: is, removeBg: false } })); });
+        add('Save as PNG without flat background', function () { window.dispatchEvent(new CustomEvent(SLOT + 'mts', { detail: { src: is, removeBg: true } })); });
+      }
       if (/^https?:/.test(is)) add('Search image with Google Lens', function () { post('open:' + MSGKEY + '\n' + 'https://lens.google.com/uploadbyurl?url=' + encodeURIComponent(is)); });
       sep();
     }

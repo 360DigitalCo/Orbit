@@ -30,6 +30,7 @@ mod net;
 mod single;
 mod sites;
 mod store;
+mod tweaks;
 mod ublock;
 mod ubomatch;
 mod updates;
@@ -132,6 +133,8 @@ const MIRROR_JS: &str = include_str!("mirror.js");
 static TR_BUSY: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
 const PICKERS_JS: &str = include_str!("pickers.js");
 const TRACEGLYPH_HTML: &str = include_str!("pages/traceglyph.html");
+const GLIDE_HTML: &str = include_str!("pages/glide.html");
+const MANYTWEAKS_HTML: &str = include_str!("pages/manytweaks.html");
 const ERROR_HTML: &str = include_str!("pages/errorpage.html");
 const TG_TECH_JS: &str = include_str!("ext/traceglyph/tech-detect.js");
 const TG_WRAP_JS: &str = include_str!("ext/traceglyph/wrap.js");
@@ -146,6 +149,8 @@ const HISTORY_URL: &str = "orbit://history";
 const DOWNLOADS_URL: &str = "orbit://downloads";
 const EXTENSIONS_URL: &str = "orbit://extensions";
 const TRACEGLYPH_URL: &str = "orbit://traceglyph";
+const GLIDE_URL: &str = "orbit://glide";
+const MANYTWEAKS_URL: &str = "orbit://manytweaks";
 const SETTINGS_URL: &str = "orbit://settings";
 const NOTES_URL: &str = "orbit://notes";
 const READING_URL: &str = "orbit://reading";
@@ -668,6 +673,7 @@ fn build_inject(s: &Settings) -> String {
         ("\n".to_string(), "\n".to_string(), "\n".to_string())
     };
     let early = ublock::early_script(s.ublock);
+    let yt = ublock::youtube_script(s.ublock);
     let main = INJECT_JS
         .replace("/*__KEYS__*/", KEYS_JS)
         .replace("__BLOCK__", flag(s.block_trackers))
@@ -699,7 +705,7 @@ fn build_inject(s: &Settings) -> String {
         2 => "dark",
         _ => "system",
     };
-    format!("window.__orbitScheme=\"{scheme}\";\n{early}\n{main}")
+    format!("window.__orbitScheme=\"{scheme}\";\n{early}\n{yt}\n{main}")
 }
 
 // Pages Orbit makes itself
@@ -763,6 +769,8 @@ fn internal_title(url: &str) -> &'static str {
         DOWNLOADS_URL => "Downloads",
         EXTENSIONS_URL => "Extensions",
         TRACEGLYPH_URL => "TraceGlyph",
+        GLIDE_URL => "Glide",
+        MANYTWEAKS_URL => "ManyTweaks",
         SETTINGS_URL => "Settings",
         NOTES_URL => "Notes",
         READING_URL => "Reading list",
@@ -809,6 +817,8 @@ fn normalize_internal(t: &str) -> Option<&'static str> {
         "orbit://downloads" => Some(DOWNLOADS_URL),
         "orbit://extensions" => Some(EXTENSIONS_URL),
         "orbit://traceglyph" => Some(TRACEGLYPH_URL),
+        "orbit://glide" => Some(GLIDE_URL),
+        "orbit://manytweaks" => Some(MANYTWEAKS_URL),
         "orbit://settings" => Some(SETTINGS_URL),
         "orbit://notes" => Some(NOTES_URL),
         "orbit://reading" => Some(READING_URL),
@@ -837,6 +847,8 @@ fn page_html(url: &str) -> String {
         DOWNLOADS_URL => DOWNLOADS_HTML,
         EXTENSIONS_URL => EXTENSIONS_HTML,
         TRACEGLYPH_URL => TRACEGLYPH_HTML,
+        GLIDE_URL => GLIDE_HTML,
+        MANYTWEAKS_URL => MANYTWEAKS_HTML,
         SETTINGS_URL => SETTINGS_HTML,
         NOTES_URL => NOTES_HTML,
         READING_URL => READING_HTML,
@@ -1589,6 +1601,8 @@ enum UserEvent {
     Page(u32, String),
     DownloadStarted(String, String),
     DownloadDone(String, Option<String>, bool),
+    /// ManyTweaks in a page saved its settings: JSON with the key (k) and the value (v).
+    TweakSet(String),
     /// TraceGlyph's report for a tab (JSON from tech-detect.js).
     Trace(u32, String),
     /// A page or link to keep in the reading list, as JSON with url and title.
@@ -1970,6 +1984,10 @@ impl App {
                     if let Some(j) = authed(json) {
                         let _ = p_key.send_event(UserEvent::Later(j.to_string()));
                     }
+                } else if let Some(json) = body.strip_prefix("mtset:") {
+                    if let Some(j) = authed(json) {
+                        let _ = p_key.send_event(UserEvent::TweakSet(j.to_string()));
+                    }
                 } else if let Some(json) = body.strip_prefix("tg:") {
                     let _ = p_key.send_event(UserEvent::Trace(id, json.to_string()));
                 } else if let Some(json) = body.strip_prefix("tr:") {
@@ -2007,6 +2025,12 @@ impl App {
         );
         if self.feature_on("grammar") {
             builder = builder.with_initialization_script(WRITING_JS);
+        }
+        if self.feature_on("glide") {
+            builder = builder.with_initialization_script(tweaks::glide_script(true).as_str());
+        }
+        if self.feature_on("manytweaks") {
+            builder = builder.with_initialization_script(tweaks::manytweaks_script(true).as_str());
         }
         if self.traceglyph_on() {
             builder = builder.with_initialization_script(
@@ -2639,6 +2663,8 @@ impl App {
                     "strip_tracking_params": self.settings.strip_tracking_params,
                     "traceglyph": self.traceglyph_on(),
                     "grammar": self.feature_on("grammar"),
+                    "glide": self.feature_on("glide"),
+                    "manytweaks": self.feature_on("manytweaks"),
                 });
                 let chrome_ext: Vec<serde_json::Value> = extensions::bundled()
                     .iter()
@@ -2832,6 +2858,9 @@ impl App {
                     "sleep_after_minutes": self.settings.sleep_after_minutes,
                 });
             }
+            GLIDE_URL | MANYTWEAKS_URL => {
+                v["tweaks"] = tweaks::all();
+            }
             TRACEGLYPH_URL => {
                 v["features"] = serde_json::json!({ "traceglyph": self.traceglyph_on() });
                 let rows: Vec<serde_json::Value> = self
@@ -2861,6 +2890,16 @@ impl App {
         }
         let data = self.page_data(&t.url);
         let _ = v.evaluate_script(&format!("window.orbitData&&window.orbitData({data});"));
+    }
+
+    /// Hands a changed tweak setting to every open tab that is running it.
+    fn broadcast_tweak(&self, key: &str, saved: &serde_json::Value) {
+        let js = tweaks::update_script(key, saved);
+        for t in &self.tabs {
+            if let Some(v) = t.view.as_ref() {
+                let _ = v.evaluate_script(&js);
+            }
+        }
     }
 
     fn push_pages(&self) {
@@ -2943,7 +2982,7 @@ impl App {
             }
             return;
         }
-        if key == "traceglyph" || key == "grammar" {
+        if key == "traceglyph" || key == "grammar" || key == "glide" || key == "manytweaks" {
             self.store.set_override(key, on);
             if !on {
                 self.trace.clear();
@@ -4420,6 +4459,12 @@ impl App {
                 }
             }
             "feature" => self.set_feature(&m.text, m.open),
+            "tweaks_set" => {
+                if let Some(saved) = tweaks::set(&m.text, &m.value) {
+                    self.broadcast_tweak(&m.text, &saved);
+                    self.push_pages();
+                }
+            }
             "pref" => self.set_pref(&m.text, &m.value),
             "settings_reset" => self.reset_settings(),
             "theme" => {
@@ -4905,6 +4950,21 @@ impl ApplicationHandler<UserEvent> for App {
             UserEvent::DeviceTabs(list) => {
                 for (url, _title, _from) in list.into_iter().take(5) {
                     self.open_tab(&url, false);
+                }
+            }
+            UserEvent::TweakSet(json) => {
+                let Ok(m) = serde_json::from_str::<serde_json::Value>(&json) else {
+                    return;
+                };
+                let (Some(k), Some(v)) = (m["k"].as_str(), m.get("v")) else {
+                    return;
+                };
+                if !self.feature_on("manytweaks") || !matches!(k, "mt" | "mt_detect") {
+                    return;
+                }
+                if let Some(saved) = tweaks::set(k, &v.to_string()) {
+                    self.broadcast_tweak(k, &saved);
+                    self.push_pages();
                 }
             }
             UserEvent::Trace(id, json) => {

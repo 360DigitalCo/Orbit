@@ -26,6 +26,11 @@ const SEED: &str = include_str!("filters/ublock_seed.txt");
 /// uBlock filters, EasyList and EasyPrivacy, put together at build time by tools/build_ublock.py.
 const BUNDLED: &str = include_str!("filters/ublock_bundled.txt");
 const RUNTIME: &str = include_str!("ublock.js");
+/// WeBlock's own rules (Zakii360/WeBlock, MIT): Google vignette, YouTube page elements, trackers. Same syntax as the lists above.
+const WEBLOCK_RULES: &str = include_str!("filters/weblock.txt");
+/// WeBlock's YouTube script: strips ad data from the player's responses, skips ads that get through and removes the
+/// "ad blockers are not allowed" wall. Runs in the page itself, so it needs no extension API.
+const WEBLOCK_YT: &str = include_str!("weblock/youtube.js");
 /// Generic element-hiding rules beyond this many are ignored: every page gets them as CSS.
 const MAX_GENERIC_COSMETIC: usize = 8_000;
 const MAX_LIST_BYTES: usize = 8 * 1024 * 1024;
@@ -109,6 +114,7 @@ fn clean_id(s: &str) -> String {
 fn compile_all() -> Compiled {
     let mut c = Compiled::default();
     parse_into(&mut c, SEED);
+    parse_into(&mut c, WEBLOCK_RULES);
     parse_into(&mut c, BUNDLED);
     parse_into(&mut c, &read_mine());
     if let Some(d) = dir() {
@@ -484,6 +490,16 @@ pub fn early_script(on: bool) -> String {
     )
 }
 
+/// WeBlock's YouTube handling, gated to youtube.com (and its subdomains) in the top frame.
+pub fn youtube_script(on: bool) -> String {
+    if !on {
+        return String::new();
+    }
+    format!(
+        "try{{if(window.top===window&&/(^|\\.)youtube\\.com$/.test(location.hostname)){{{WEBLOCK_YT}\n}}}}catch(e){{}}"
+    )
+}
+
 /// Sent after the page starts loading: element hiding and procedural filters for this site.
 pub fn page_script(host: &str) -> Option<String> {
     let e = engine().read().ok()?;
@@ -495,4 +511,29 @@ pub fn page_script(host: &str) -> Option<String> {
     }
     let data = json!({ "hide": hide, "unhide": unhide, "proc": procs });
     Some(format!("({RUNTIME})('late',{});", data))
+}
+
+#[cfg(test)]
+mod weblock_tests {
+    use super::*;
+
+    #[test]
+    fn weblock_rules_parse_and_apply() {
+        let mut c = Compiled::default();
+        parse_into(&mut c, WEBLOCK_RULES);
+        assert!(c.net_count >= 30, "network rules parsed: {}", c.net_count);
+        assert!(c.cosmetic_count >= 40, "cosmetic rules parsed: {}", c.cosmetic_count);
+        let yt = collect(&c.hide, "www.youtube.com");
+        assert!(yt.iter().any(|s| s.contains("ytd-ad-slot-renderer")), "youtube hide rules missing");
+        assert!(collect(&c.hide, "example.org").iter().any(|s| s.contains("google_vignette")));
+        assert!(!collect(&c.hide, "example.org").iter().any(|s| s.contains("ytd-ad-slot-renderer")));
+    }
+
+    #[test]
+    fn youtube_script_is_gated() {
+        assert_eq!(youtube_script(false), "");
+        let js = youtube_script(true);
+        assert!(js.contains("location.hostname") && js.contains("window.top===window"));
+        assert!(js.contains("__weblockYT"));
+    }
 }
