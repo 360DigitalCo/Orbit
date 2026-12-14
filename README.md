@@ -154,6 +154,11 @@ You need a recent stable Rust toolchain.
 
 The binary is `target/release/orbit`.
 
+## Linux & WSL Steps:
+- If you're unsure what libraries you have and don't have and do not wanna waste time, here's a single command to run in WSL or your BASH terminal to build:
+```bash
+sudo apt update && sudo apt install -y build-essential curl git pkg-config clang lld llvm && rustup update stable && rustup target add x86_64-pc-windows-msvc && cargo install --locked cargo-xwin && cargo xwin build --release --target x86_64-pc-windows-msvc
+```
 ### GitHub Actions
 
 `.github/workflows/build.yml` builds Linux, Windows and macOS on every push and uploads each binary as a workflow artifact. Pushing a tag like `v0.1.0` also attaches zipped builds to a GitHub release. Because Orbit is AGPL-3.0, publish the source alongside any binaries you distribute (a GitHub release does this automatically).
