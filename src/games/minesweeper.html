@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Orbit offline copy of a 360 game (360Digital, Co., AGPL-3.0, github.com/360DigitalCo/360, commit ef186e8). Patched by tools/vendor_games.py: CDN scripts point at /_vendor/, web fonts and analytics removed. -->
+<!-- Orbit offline copy of a 360 game (360Digital, Co., AGPL-3.0, github.com/360DigitalCo/360). Patched by tools/vendor_games.py. -->
 
 
 <html lang="en">
@@ -370,6 +370,16 @@
     }
  </style>
 <meta content="Minesweeper — part of the 360 web platform." name="description"/><meta content="index, follow" name="robots"/><meta content="website" property="og:type"/><meta content="360 — Games" property="og:title"/><meta content="Minesweeper — part of the 360 web platform." property="og:description"/><meta content="https://360-search.com/games/minesweeper.html" property="og:url"/><meta content="360" property="og:site_name"/><meta content="summary" name="twitter:card"/><meta content="360 — Games" name="twitter:title"/><meta content="Minesweeper — part of the 360 web platform." name="twitter:description"/><link href="https://360-search.com/games/minesweeper.html" rel="canonical"/><link href="/assets/css/mobile-nav.css" rel="stylesheet"/>
+<style id="orbit-ms-theme">
+/* the 360 site stylesheet that normally defines these colours is not bundled */
+:root{--a:#1a62e6;--br:#cdd7e8;--mut:#55607a;--mutd:#aab4c8;--txt:#1b2433;--txtd:#e8edf7}
+body{background:#eef2fa;color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+body.dark{background:#121722;color:var(--txtd)}
+.cell:not(.revealed){background:#fff}
+body.dark .cell:not(.revealed){background:#1f2937}
+</style>
+<script>try{if(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)document.addEventListener('DOMContentLoaded',function(){document.body.classList.add('dark')})}catch(e){}</script>
+<style id="orbit-nochrome">.cursor-dot,.cursor-trail,.cursor-crosshair,.cursor-blob,.auth-top-right,.sidebar-toggle,.sidebar,.overlay,.settings-panel,.auth-popup,.back-btn{display:none!important}</style>
 </head>
 <body>
 <div class="cursor-dot"></div>

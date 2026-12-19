@@ -808,5 +808,103 @@ pub fn materialize(base: &Path, root: &Path, all_off: bool) -> HashSet<String> {
     keep
 }
 
+/// One extension button for the toolbar: what to draw and what it opens.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ToolbarItem {
+    pub id: String,
+    pub name: String,
+    pub icon: String,
+    /// Path inside the extension that the button opens (its popup, else its options page).
+    pub page: String,
+}
+
+/// A path inside an extension that is safe to put after `chrome-extension://<id>/`.
+pub(crate) fn safe_ext_path(p: &str) -> Option<String> {
+    let p = p.trim().trim_start_matches('/');
+    let p = p.split(['?', '#']).next().unwrap_or("");
+    if p.is_empty() || p.len() > 200 || p.contains("..") || p.contains('\\') || p.contains(':') {
+        return None;
+    }
+    Some(p.to_string())
+}
+
+fn pick_icon(v: Option<&serde_json::Value>) -> Option<String> {
+    match v? {
+        serde_json::Value::String(s) => Some(s.clone()),
+        serde_json::Value::Object(o) => o
+            .iter()
+            .filter_map(|(k, v)| Some((k.parse::<u32>().ok()?, v.as_str()?.to_string())))
+            .min_by_key(|(k, _)| if *k >= 32 { *k - 32 } else { (32 - *k) + 1000 })
+            .map(|(_, v)| v),
+        _ => None,
+    }
+}
+
+/// What the toolbar button of an installed extension shows and opens, read from its manifest.
+pub(crate) fn toolbar_item(dir: &Path, id: &str, name: &str) -> Option<ToolbarItem> {
+    use base64::Engine;
+    let m = read_json(&dir.join("manifest.json")).ok()?;
+    let action = m.get("action").or_else(|| m.get("browser_action")).or_else(|| m.get("page_action"));
+    let page = action
+        .and_then(|a| a.get("default_popup"))
+        .and_then(|v| v.as_str())
+        .and_then(safe_ext_path)
+        .or_else(|| {
+            m.get("options_ui")
+                .and_then(|o| o.get("page"))
+                .or_else(|| m.get("options_page"))
+                .and_then(|v| v.as_str())
+                .and_then(safe_ext_path)
+        })?;
+    let icon_rel = pick_icon(action.and_then(|a| a.get("default_icon"))).or_else(|| pick_icon(m.get("icons")));
+    let mut icon = String::new();
+    if let Some(rel) = icon_rel.as_deref().and_then(safe_ext_path) {
+        let path = dir.join(&rel);
+        let mime = match path.extension().and_then(|e| e.to_str()).map(|e| e.to_ascii_lowercase()).as_deref() {
+            Some("png") => "image/png",
+            Some("svg") => "image/svg+xml",
+            Some("jpg") | Some("jpeg") => "image/jpeg",
+            Some("webp") => "image/webp",
+            Some("gif") => "image/gif",
+            _ => "",
+        };
+        if !mime.is_empty() && path.metadata().map(|m| m.len() <= 120 * 1024).unwrap_or(false) {
+            if let Ok(bytes) = fs::read(&path) {
+                icon = format!("data:{mime};base64,{}", base64::engine::general_purpose::STANDARD.encode(bytes));
+            }
+        }
+    }
+    Some(ToolbarItem { id: id.to_string(), name: name.to_string(), icon, page })
+}
+
+static TOOLBAR_CACHE: Mutex<Vec<(String, Option<ToolbarItem>)>> = Mutex::new(Vec::new());
+
+/// Buttons for the installed, switched-on extensions that have a popup or options page.
+pub fn toolbar_items() -> Vec<ToolbarItem> {
+    let Ok(base) = profile() else { return Vec::new() };
+    let mut cache = TOOLBAR_CACHE.lock().unwrap_or_else(|e| e.into_inner());
+    let mut out = Vec::new();
+    let mut seen = Vec::new();
+    for e in list() {
+        if !e.enabled || e.removed || !valid_key(&e.id) {
+            continue;
+        }
+        let key = format!("{}:{}:{}", e.id, e.version, e.manifest_version);
+        let item = match cache.iter().find(|(k, _)| *k == key) {
+            Some((_, v)) => v.clone(),
+            None => {
+                let dir = store_root(&base).join(&e.id).join(&e.version);
+                let v = toolbar_item(&dir, &e.id, &e.name);
+                cache.push((key.clone(), v.clone()));
+                v
+            }
+        };
+        seen.push(key);
+        out.extend(item);
+    }
+    cache.retain(|(k, _)| seen.contains(k));
+    out
+}
+
 #[cfg(test)]
 mod tests;

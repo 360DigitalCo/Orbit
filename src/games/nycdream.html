@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>NYC Dream</title>
+<style>
+:root {
+  --yellow:#FFD100; --red:#E8001A; --dark:#0A0A0A; --mid:#1A1A1A;
+  --panel:#141414; --border:#2A2A2A; --text:#E8E8E8; --muted:#666;
+  --green:#00C853; --orange:#FF6B00; --blue:#0066FF; --purple:#8B00FF;
+  --subway-blue:#0039A6; --subway-orange:#FF6319; --subway-green:#00933C;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{background:var(--dark);color:var(--text);font-family:'IBM Plex Mono',monospace;overflow:hidden;height:100vh;width:100vw;}
+
+/* ── SCREENS ── */
+#screen-intro,#screen-game,#screen-event{position:absolute;inset:0;display:none;}
+#screen-intro.active,#screen-game.active,#screen-event.active{display:flex;}
+
+/* ── INTRO ── */
+#screen-intro{flex-direction:column;align-items:center;justify-content:center;background:var(--dark);overflow-y:auto;}
+.skyline-bg{position:absolute;bottom:0;left:0;right:0;height:55vh;background:linear-gradient(to top,#0A0A0A 0%,transparent 60%),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 400'%3E%3Crect x='0' y='200' width='40' height='200' fill='%23111'/%3E%3Crect x='50' y='150' width='60' height='250' fill='%23131313'/%3E%3Crect x='120' y='80' width='35' height='320' fill='%23111'/%3E%3Crect x='220' y='50' width='80' height='350' fill='%230E0E0E'/%3E%3Crect x='465' y='60' width='90' height='340' fill='%230F0F0F'/%3E%3Crect x='475' y='40' width='25' height='25' fill='%23FFD100' opacity='0.6'/%3E%3Crect x='740' y='50' width='100' height='350' fill='%230D0D0D'/%3E%3Crect x='755' y='30' width='15' height='25' fill='%23E8001A' opacity='0.8'/%3E%3Crect x='910' y='80' width='65' height='320' fill='%23111'/%3E%3C/svg%3E") bottom/cover no-repeat;}
+.intro-content{position:relative;z-index:2;text-align:center;padding:20px;}
+.intro-logo{font-family:'Bebas Neue',cursive;font-size:clamp(56px,11vw,130px);color:var(--yellow);letter-spacing:8px;line-height:.9;text-shadow:4px 4px 0 var(--red),8px 8px 0 rgba(232,0,26,.3);}
+.intro-sub{font-family:'IBM Plex Sans',sans-serif;font-size:13px;letter-spacing:6px;color:var(--muted);margin:10px 0 6px;text-transform:uppercase;}
+.intro-tagline{font-family:'IBM Plex Sans',sans-serif;font-style:italic;font-size:16px;color:var(--text);margin-bottom:28px;opacity:.7;}
+.char-create{background:rgba(20,20,20,.9);border:1px solid var(--border);padding:20px 24px;max-width:520px;width:90vw;margin:0 auto 20px;text-align:left;}
+.cc-row{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--border);}
+.cc-row:last-child{border-bottom:none;}
+.cc-label{font-size:9px;letter-spacing:3px;color:var(--muted);min-width:72px;}
+.skin-opt,.style-opt{font-size:22px;cursor:pointer;padding:4px;border:2px solid transparent;border-radius:4px;transition:border-color .15s;}
+.skin-opt.selected,.style-opt.selected{border-color:var(--yellow);}
+.origin-btn{background:var(--dark);border:1px solid var(--border);color:var(--text);font-family:'IBM Plex Mono',monospace;font-size:10px;padding:8px 10px;cursor:pointer;text-align:left;line-height:1.4;transition:border-color .15s;}
+.origin-btn.selected{border-color:var(--yellow);color:var(--yellow);}
+#name-input-wrap{display:flex;flex-direction:column;align-items:center;gap:10px;margin:16px 0 20px;}
+#name-input-wrap label{font-size:10px;letter-spacing:4px;color:var(--muted);}
+#player-name{background:transparent;border:none;border-bottom:2px solid var(--yellow);color:var(--yellow);font-family:'Bebas Neue',cursive;font-size:28px;letter-spacing:4px;text-align:center;width:280px;outline:none;padding:6px 0;}
+#player-name::placeholder{color:#333;}
+.btn-start{background:var(--yellow);color:var(--dark);border:none;font-family:'Bebas Neue',cursive;font-size:22px;letter-spacing:4px;padding:12px 52px;cursor:pointer;clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,12px 100%,0 calc(100% - 12px));transition:transform .1s,background .1s;}
+.btn-start:hover{background:var(--red);transform:scale(1.03);}
+
+/* ── GAME LAYOUT ── */
+#screen-game{flex-direction:row;height:100vh;}
+
+/* LEFT PANEL */
+#panel-left{width:248px;min-width:248px;background:var(--panel);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden;}
+.player-card{padding:12px 14px;border-bottom:1px solid var(--border);background:var(--mid);}
+.char-portrait-wrap{display:flex;align-items:center;gap:10px;}
+#char-portrait{font-size:32px;}
+.player-name-display{font-family:'Bebas Neue',cursive;font-size:20px;color:var(--yellow);letter-spacing:2px;}
+.player-title{font-size:9px;color:var(--muted);letter-spacing:2px;margin-top:1px;}
+.stat-row{display:flex;justify-content:space-between;align-items:center;padding:8px 14px;border-bottom:1px solid var(--border);font-size:11px;}
+.stat-label{color:var(--muted);letter-spacing:1px;font-size:9px;}
+.stat-value{color:var(--yellow);font-weight:700;font-size:12px;}
+.stat-value.green{color:var(--green);} .stat-value.red{color:var(--red);} .stat-value.orange{color:var(--orange);}
+.rating-bar-wrap{padding:8px 14px;border-bottom:1px solid var(--border);}
+.rating-label{display:flex;justify-content:space-between;font-size:9px;color:var(--muted);margin-bottom:5px;}
+.rating-bar{height:5px;background:var(--border);overflow:hidden;}
+.rating-fill{height:100%;background:linear-gradient(90deg,var(--red),var(--orange),var(--yellow),var(--green));background-size:400%;transition:width .5s;}
+.section-title{font-size:8px;letter-spacing:3px;color:var(--muted);padding:10px 14px 5px;border-bottom:1px solid var(--border);text-transform:uppercase;}
+.metro-indicator{display:flex;align-items:center;gap:6px;padding:5px 14px;border-bottom:1px solid var(--border);font-size:9px;}
+.metro-dot{width:9px;height:9px;border-radius:50%;background:var(--subway-blue);}
+.metro-dot.active{background:var(--green);}
+#wanted-row{display:flex;justify-content:space-between;align-items:center;padding:5px 14px;border-bottom:1px solid var(--border);font-size:9px;}
+#wanted-stars{color:var(--yellow);letter-spacing:2px;}
+#resume-panel{overflow-y:auto;max-height:100px;}
+.resume-entry{padding:6px 14px;border-bottom:1px solid #111;font-size:9px;}
+.resume-entry .job-name{color:var(--text);font-weight:600;font-size:10px;}
+.job-rating{display:inline-block;padding:1px 5px;font-size:8px;margin-top:2px;}
+.job-rating.good{background:var(--green);color:#000;} .job-rating.ok{background:var(--orange);color:#000;} .job-rating.bad{background:var(--red);color:#fff;}
+#inventory-list{padding:6px 0;flex:1;overflow-y:auto;}
+.inv-item{display:flex;justify-content:space-between;padding:4px 14px;font-size:9px;color:var(--muted);}
+
+/* CENTER MAP */
+#map-area{flex:1;position:relative;overflow:hidden;background:#0D0D0D;display:flex;flex-direction:column;}
+#time-bar{background:var(--dark);border-bottom:1px solid var(--border);padding:7px 14px;display:flex;align-items:center;gap:20px;font-size:9px;flex-shrink:0;}
+.time-segment{display:flex;align-items:center;gap:6px;}
+.time-icon{font-size:13px;}
+.time-val{color:var(--yellow);font-weight:700;font-size:12px;}
+.time-label{color:var(--muted);font-size:8px;letter-spacing:1px;}
+
+/* Location context bar */
+#loc-context{background:var(--mid);border-bottom:1px solid var(--border);padding:6px 14px;display:flex;align-items:center;gap:12px;font-size:9px;flex-shrink:0;}
+#loc-ctx-actions{display:flex;gap:5px;}
+.ctx-btn{background:transparent;border:1px solid var(--border);color:var(--text);font-family:'IBM Plex Mono',monospace;font-size:9px;padding:3px 8px;cursor:pointer;letter-spacing:.5px;}
+.ctx-btn:hover{border-color:var(--yellow);color:var(--yellow);}
+
+/* Map canvas area — always visible */
+.map-canvas-wrap{flex:1;position:relative;overflow:hidden;}
+#map-canvas{position:absolute;cursor:grab;}
+#map-canvas:active{cursor:grabbing;}
+.player-marker{position:absolute;width:16px;height:16px;z-index:15;transform:translate(-50%,-50%);pointer-events:none;}
+.player-dot{width:12px;height:12px;background:var(--yellow);border-radius:50%;border:2px solid var(--dark);animation:pulse-p 2s infinite;position:relative;z-index:2;}
+@keyframes pulse-p{0%,100%{box-shadow:0 0 0 0 rgba(255,209,0,.7);}50%{box-shadow:0 0 0 8px rgba(255,209,0,0);}}
+.location-tooltip{position:absolute;background:rgba(10,10,10,.97);border:1px solid var(--yellow);padding:7px 12px;font-size:10px;pointer-events:none;display:none;z-index:20;white-space:nowrap;}
+.location-tooltip .loc-name{color:var(--yellow);font-weight:700;letter-spacing:1px;}
+.location-tooltip .loc-type{color:var(--muted);font-size:8px;}
+.location-tooltip .loc-action{color:var(--green);font-size:8px;margin-top:2px;}
+.map-overlay-ui{position:absolute;bottom:36px;left:50%;transform:translateX(-50%);display:flex;gap:6px;z-index:10;}
+.map-btn{background:rgba(10,10,10,.92);border:1px solid var(--border);color:var(--text);font-family:'IBM Plex Mono',monospace;font-size:10px;padding:7px 12px;cursor:pointer;letter-spacing:.5px;transition:border-color .2s,color .2s;}
+.map-btn:hover{border-color:var(--yellow);color:var(--yellow);}
+
+/* MINIMAP (in left panel) */
+#minimap-wrap{position:relative;cursor:pointer;flex-shrink:0;background:#050a10;border-bottom:1px solid var(--border);}
+#minimap-canvas{display:block;width:100%;height:90px;}
+.minimap-overlay{position:absolute;inset:0;display:flex;align-items:flex-end;padding:4px 8px;pointer-events:none;}
+.minimap-label{font-size:7px;letter-spacing:2px;color:rgba(255,255,255,.3);}
+.minimap-clock{position:absolute;top:4px;right:8px;font-size:8px;color:var(--yellow);font-weight:700;}
+.minimap-day{position:absolute;top:4px;left:8px;font-size:8px;color:var(--muted);}
+
+/* TICKER */
+#ticker{flex-shrink:0;height:26px;background:var(--yellow);color:var(--dark);overflow:hidden;display:flex;align-items:center;}
+.ticker-inner{display:flex;gap:60px;animation:ticker-scroll 50s linear infinite;white-space:nowrap;font-size:10px;font-weight:700;letter-spacing:.5px;}
+@keyframes ticker-scroll{from{transform:translateX(100vw);}to{transform:translateX(-100%);}}
+
+/* RIGHT PANEL */
+#panel-right{width:290px;min-width:290px;background:var(--panel);border-left:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden;}
+#log-area{flex:1;overflow-y:auto;padding:6px 0;}
+.log-entry{padding:5px 12px;font-size:9px;line-height:1.5;border-bottom:1px solid #111;animation:fadeInLog .3s ease;}
+@keyframes fadeInLog{from{opacity:0;transform:translateX(8px);}to{opacity:1;transform:translateX(0);}}
+.log-entry .log-time{color:var(--muted);font-size:8px;margin-bottom:1px;}
+.log-entry.log-good .log-msg{color:var(--green);} .log-entry.log-bad .log-msg{color:var(--red);}
+.log-entry.log-warn .log-msg{color:var(--orange);} .log-entry.log-info .log-msg{color:var(--blue);}
+.log-entry.log-money .log-msg{color:var(--yellow);}
+#action-panel{border-top:1px solid var(--border);padding:10px;background:var(--mid);}
+.action-title{font-size:8px;letter-spacing:3px;color:var(--muted);margin-bottom:8px;}
+#action-buttons{display:grid;grid-template-columns:1fr 1fr;gap:5px;}
+.action-btn{background:transparent;border:1px solid var(--border);color:var(--text);font-family:'IBM Plex Mono',monospace;font-size:9px;padding:7px 5px;cursor:pointer;letter-spacing:.3px;text-align:center;transition:all .15s;}
+.action-btn:hover{border-color:var(--yellow);color:var(--yellow);background:rgba(255,209,0,.04);}
+.action-btn.primary{border-color:var(--yellow);color:var(--yellow);}
+.action-btn.primary:hover{background:var(--yellow);color:var(--dark);}
+.action-btn.danger{border-color:var(--red);color:var(--red);}
+
+/* EVENT MODAL */
+#screen-event{position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:100;align-items:center;justify-content:center;backdrop-filter:blur(4px);}
+#event-modal{background:var(--panel);border:1px solid var(--border);width:min(560px,92vw);max-height:88vh;overflow-y:auto;position:relative;}
+.event-header{background:var(--mid);padding:18px 22px 14px;border-bottom:1px solid var(--border);}
+.event-type-tag{font-size:8px;letter-spacing:3px;color:var(--muted);margin-bottom:5px;text-transform:uppercase;}
+.event-title{font-family:'Bebas Neue',cursive;font-size:28px;color:var(--yellow);letter-spacing:2px;line-height:1;}
+.event-location{font-size:9px;color:var(--muted);margin-top:3px;}
+.event-body{padding:18px 22px;}
+.event-description{font-family:'IBM Plex Sans',sans-serif;font-size:12px;line-height:1.7;color:#CCC;margin-bottom:16px;}
+.event-character{display:flex;align-items:flex-start;gap:10px;background:var(--mid);border:1px solid var(--border);padding:12px;margin-bottom:16px;}
+.char-avatar{font-size:32px;flex-shrink:0;}
+.char-name{font-size:12px;font-weight:700;color:var(--text);}
+.char-desc{font-size:10px;color:var(--muted);margin-top:2px;font-family:'IBM Plex Sans',sans-serif;font-style:italic;}
+.task-box{background:rgba(255,209,0,.04);border:1px solid rgba(255,209,0,.18);padding:12px;margin-bottom:14px;}
+.task-title{font-size:9px;letter-spacing:2px;color:var(--yellow);margin-bottom:6px;}
+.task-desc{font-size:11px;font-family:'IBM Plex Sans',sans-serif;color:var(--text);line-height:1.5;}
+.event-stakes{display:flex;gap:10px;margin-bottom:16px;}
+.stake-item{flex:1;padding:8px;background:var(--mid);border:1px solid var(--border);text-align:center;}
+.stake-val{font-size:14px;font-weight:700;} .stake-val.pos{color:var(--green);} .stake-val.neg{color:var(--red);}
+.stake-label{font-size:8px;color:var(--muted);letter-spacing:1px;margin-top:2px;}
+.event-choices{display:flex;flex-direction:column;gap:7px;}
+.choice-btn{background:transparent;border:1px solid var(--border);color:var(--text);font-family:'IBM Plex Mono',monospace;font-size:11px;padding:10px 14px;cursor:pointer;text-align:left;transition:all .15s;display:flex;align-items:center;gap:8px;}
+.choice-btn:hover{border-color:var(--yellow);color:var(--yellow);background:rgba(255,209,0,.04);}
+.choice-key{font-size:8px;border:1px solid currentColor;padding:1px 5px;flex-shrink:0;opacity:.7;}
+/* Minigame */
+#minigame-wrap{padding:0 22px 16px;}
+#minigame-area{background:var(--dark);border:1px solid var(--border);height:150px;position:relative;overflow:hidden;cursor:pointer;user-select:none;}
+.mg-instruction{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:10px;color:var(--muted);text-align:center;pointer-events:none;}
+.mg-target{position:absolute;width:38px;height:38px;border:2px solid var(--yellow);display:flex;align-items:center;justify-content:center;font-size:17px;cursor:pointer;animation:mg-appear .2s ease;}
+@keyframes mg-appear{from{transform:scale(0);}to{transform:scale(1);}}
+.mg-target:hover{background:rgba(255,209,0,.1);}
+.mg-bar-wrap{margin-top:6px;display:flex;align-items:center;gap:8px;font-size:9px;color:var(--muted);}
+.mg-bar{flex:1;height:3px;background:var(--border);}
+.mg-bar-fill{height:100%;background:var(--yellow);transition:width .1s;}
+/* Shop */
+.shop-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;padding:14px 22px;}
+.shop-item{background:var(--mid);border:1px solid var(--border);padding:10px;cursor:pointer;transition:border-color .2s;}
+.shop-item:hover{border-color:var(--yellow);}
+.shop-item-icon{font-size:22px;margin-bottom:5px;}
+.shop-item-name{font-size:10px;color:var(--text);margin-bottom:2px;}
+.shop-item-desc{font-size:8px;color:var(--muted);margin-bottom:6px;font-family:'IBM Plex Sans',sans-serif;}
+.shop-item-price{font-size:12px;color:var(--yellow);font-weight:700;}
+.shop-item.cant-afford{opacity:.35;pointer-events:none;}
+/* Notifications */
+#notif-area{position:fixed;top:14px;right:300px;z-index:200;display:flex;flex-direction:column;gap:7px;pointer-events:none;}
+.notif{background:var(--mid);border-left:3px solid var(--yellow);padding:9px 12px;font-size:10px;animation:notif-in .3s ease,notif-out .3s ease 2.7s forwards;max-width:240px;}
+.notif.green{border-color:var(--green);} .notif.red{border-color:var(--red);} .notif.orange{border-color:var(--orange);}
+@keyframes notif-in{from{opacity:0;transform:translateX(18px);}to{opacity:1;transform:translateX(0);}}
+@keyframes notif-out{from{opacity:1;}to{opacity:0;}}
+/* Map legend */
+#map-legend{position:absolute;bottom:36px;left:8px;background:rgba(10,10,10,.88);border:1px solid var(--border);padding:8px 10px;font-size:8px;z-index:10;}
+.legend-item{display:flex;align-items:center;gap:5px;margin-bottom:3px;}
+.legend-line{width:18px;height:3px;border-radius:1px;}
+/* Scrollbars */
+::-webkit-scrollbar{width:3px;} ::-webkit-scrollbar-track{background:var(--dark);} ::-webkit-scrollbar-thumb{background:var(--border);}
+/* Explore UI */
+#explore-overlay{position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:50;display:none;align-items:flex-end;justify-content:flex-end;padding:16px;}
+#explore-panel{background:var(--panel);border:1px solid var(--border);width:340px;max-height:80vh;overflow-y:auto;}
+.explore-header{background:var(--mid);padding:14px 16px;border-bottom:1px solid var(--border);}
+.explore-title{font-family:'Bebas Neue',cursive;font-size:22px;color:var(--yellow);letter-spacing:2px;}
+.explore-desc{font-size:9px;color:var(--muted);margin-top:3px;}
+.explore-action{display:flex;justify-content:space-between;align-items:center;padding:10px 16px;border-bottom:1px solid var(--border);cursor:pointer;transition:background .15s;}
+.explore-action:hover{background:var(--mid);}
+.explore-action-icon{font-size:18px;margin-right:10px;}
+.explore-action-name{font-size:11px;color:var(--text);}
+.explore-action-cost{font-size:9px;color:var(--muted);margin-top:2px;}
+.explore-result{font-size:10px;color:var(--green);font-weight:700;}
+/* Stock market */
+.stock-row{display:flex;justify-content:space-between;align-items:center;padding:8px 14px;border-bottom:1px solid var(--border);}
+.stock-name{font-size:10px;color:var(--text);}
+.stock-ticker{font-size:8px;color:var(--muted);}
+.stock-price{font-size:11px;color:var(--yellow);font-weight:700;}
+.stock-change-pos{color:var(--green);font-size:9px;}
+.stock-change-neg{color:var(--red);font-size:9px;}
+
+/* ---- completed 2.0: city view and full map ---- */
+#city-view{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:24px;background:radial-gradient(ellipse at 50% 0%,#14161f 0%,var(--dark) 70%);}
+.cv-card{max-width:560px;width:100%;border:1px solid var(--border);background:var(--panel,#0e0e12);padding:28px 30px;}
+.cv-kicker{font-size:9px;letter-spacing:3px;color:var(--muted);}
+.cv-place{font-family:'Bebas Neue',Impact,sans-serif;font-size:44px;letter-spacing:3px;color:var(--yellow);line-height:1.05;margin:6px 0 8px;}
+.cv-desc{font-size:11px;line-height:1.7;color:#bbb;min-height:40px;}
+.cv-row{display:flex;gap:10px;margin-top:20px;flex-wrap:wrap;}
+.cv-btn{flex:1;min-width:180px;padding:12px 14px;background:#141414;color:#ddd;border:1px solid #333;font:700 10px/1 'IBM Plex Mono',monospace;letter-spacing:2px;cursor:pointer;}
+.cv-btn:hover{border-color:var(--yellow);color:var(--yellow);}
+.cv-btn.primary{background:var(--yellow);color:#000;border-color:var(--yellow);}
+.cv-btn.primary:hover{filter:brightness(1.1);color:#000;}
+.cv-mini{display:none;}
+#screen-fullmap{position:fixed;inset:0;z-index:90;display:none;flex-direction:column;background:var(--dark);}
+#screen-fullmap.active{display:flex;}
+#fullmap-bar{display:flex;align-items:center;gap:18px;padding:10px 16px;border-bottom:1px solid var(--border);background:#0a0a0e;}
+#fullmap-title{font-family:'Bebas Neue',Impact,sans-serif;font-size:22px;letter-spacing:4px;color:var(--yellow);}
+#fullmap-location{font-size:10px;color:#ddd;letter-spacing:1px;}
+#fullmap-hint{font-size:9px;color:var(--muted);margin-left:auto;}
+#fullmap-close{background:#141414;color:#ccc;border:1px solid #333;padding:8px 14px;font:700 9px/1 'IBM Plex Mono',monospace;letter-spacing:2px;cursor:pointer;}
+#fullmap-close:hover{border-color:var(--yellow);color:var(--yellow);}
+#fullmap-canvas-wrap{position:relative;flex:1;min-height:0;overflow:hidden;}
+#map-canvas{display:block;width:100%;height:100%;cursor:grab;}
+</style>
+</head>
+<body>
+
+<!-- ══ INTRO SCREEN ══ -->
+<div id="screen-intro" class="active">
+  <div class="skyline-bg"></div>
+  <div class="intro-content">
+    <div class="intro-logo">NYC<br>DREAM</div>
+    <div class="intro-sub">The American Hustle — City Life Simulator 2.0</div>
+    <div class="intro-tagline">"In New York, every man for himself."</div>
+
+    <div class="char-create">
+      <div class="cc-row">
+        <span class="cc-label">SKIN TONE</span>
+        <div style="display:flex;gap:5px;">
+          <div class="skin-opt selected" data-skin="1" onclick="selectSkin(1)">🧑</div>
+          <div class="skin-opt" data-skin="2" onclick="selectSkin(2)">🧑🏽</div>
+          <div class="skin-opt" data-skin="3" onclick="selectSkin(3)">🧑🏾</div>
+          <div class="skin-opt" data-skin="4" onclick="selectSkin(4)">🧑🏿</div>
+          <div class="skin-opt" data-skin="5" onclick="selectSkin(5)">👩🏿</div>
+        </div>
+      </div>
+      <div class="cc-row">
+        <span class="cc-label">STYLE</span>
+        <div style="display:flex;gap:5px;">
+          <div class="style-opt selected" data-style="casual" onclick="selectStyle('casual')" title="Casual">👕</div>
+          <div class="style-opt" data-style="business" onclick="selectStyle('business')" title="Business">👔</div>
+          <div class="style-opt" data-style="street" onclick="selectStyle('street')" title="Streetwear">🧢</div>
+        </div>
+      </div>
+      <div class="cc-row" style="align-items:flex-start;">
+        <span class="cc-label" style="margin-top:4px;">ORIGIN</span>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;flex:1;">
+          <button class="origin-btn selected" data-origin="local" onclick="selectOrigin('local')">🏙️ NYC LOCAL<br><span style="font-size:8px;opacity:.6;">$200 · 60 rep</span></button>
+          <button class="origin-btn" data-origin="immigrant" onclick="selectOrigin('immigrant')">🌍 IMMIGRANT<br><span style="font-size:8px;opacity:.6;">$80 · 40 rep</span></button>
+          <button class="origin-btn" data-origin="tourist" onclick="selectOrigin('tourist')">🗽 TOURIST TURNED RESIDENT<br><span style="font-size:8px;opacity:.6;">$350 · 30 rep</span></button>
+          <button class="origin-btn" data-origin="suburban" onclick="selectOrigin('suburban')">🚂 JERSEY / SUBURBAN<br><span style="font-size:8px;opacity:.6;">$150 · 45 rep</span></button>
+        </div>
+      </div>
+    </div>
+
+    <div id="name-input-wrap">
+      <label>YOUR NAME</label>
+      <input id="player-name" type="text" placeholder="ENTER YOUR NAME" maxlength="16" autocomplete="off"/>
+    </div>
+    <button class="btn-start" onclick="startGame()">ARRIVE IN NEW YORK</button>
+    <div style="font-size:8px;color:#333;letter-spacing:2px;margin-top:10px;">J JOBS · W WORK · S SHOP · H HOUSING · X EXPLORE · M MAP · ESC CLOSE</div>
+  </div>
+</div>
+
+<!-- ══ GAME SCREEN ══ -->
+<div id="screen-game">
+
+  <!-- LEFT PANEL -->
+  <div id="panel-left">
+    <!-- Minimap — always visible, click highlights location -->
+    <div id="minimap-wrap" title="Live map preview">
+      <canvas id="minimap-canvas"></canvas>
+      <div class="minimap-overlay"><span class="minimap-label">NYC MAP</span></div>
+      <div class="minimap-clock" id="mini-clock">8:00 AM</div>
+      <div class="minimap-day" id="mini-day">Day 1</div>
+    </div>
+
+    <div class="player-card">
+      <div class="char-portrait-wrap">
+        <div id="char-portrait">🧑</div>
+        <div class="player-info">
+          <div class="player-name-display" id="display-name">PLAYER</div>
+          <div class="player-title" id="display-title">NEWCOMER · UNEMPLOYED</div>
+          <div id="display-origin" style="font-size:8px;color:var(--muted);letter-spacing:1px;margin-top:1px;">NYC LOCAL</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="rating-bar-wrap">
+      <div class="rating-label">
+        <span>REPUTATION</span>
+        <span id="rating-tier" style="color:var(--yellow);font-size:8px;">NEWCOMER</span>
+        <span id="rating-num" style="color:var(--yellow);font-weight:700;">50</span>
+      </div>
+      <div class="rating-bar"><div class="rating-fill" id="rating-fill" style="width:25%"></div></div>
+    </div>
+
+    <div class="stat-row"><span class="stat-label">CASH</span><span class="stat-value green" id="stat-cash">$0</span></div>
+    <div class="stat-row"><span class="stat-label">SAVINGS</span><span class="stat-value" id="stat-savings">$0</span></div>
+    <div class="stat-row"><span class="stat-label">PORTFOLIO</span><span class="stat-value" style="color:var(--blue)" id="stat-portfolio">$0</span></div>
+    <div class="stat-row"><span class="stat-label">WEEKLY RENT</span><span class="stat-value red" id="stat-rent">NONE</span></div>
+
+    <div class="metro-indicator">
+      <div class="metro-dot" id="metro-dot"></div>
+      <span id="metro-status">No MetroCard</span>
+    </div>
+
+    <div id="wanted-row">
+      <span style="font-size:8px;color:var(--muted);">WANTED</span>
+      <span id="wanted-stars">☆☆☆☆☆</span>
+    </div>
+
+    <div class="section-title">CURRENT JOB</div>
+    <div class="stat-row"><span class="stat-label">POSITION</span><span class="stat-value orange" id="stat-job">NONE</span></div>
+    <div class="stat-row"><span class="stat-label">DAILY PAY</span><span class="stat-value" id="stat-pay">—</span></div>
+    <div class="stat-row"><span class="stat-label">COMMISSION</span><span class="stat-value" id="stat-commission">NONE</span></div>
+    <div class="stat-row"><span class="stat-label">DAYS WORKED</span><span class="stat-value" id="stat-daysworked">0</span></div>
+
+    <div class="section-title">RESUME</div>
+    <div id="resume-panel"><div style="padding:8px 14px;font-size:9px;color:var(--muted)">No work history yet.</div></div>
+
+    <div class="section-title">INVENTORY</div>
+    <div id="inventory-list"><div class="inv-item"><span>Nothing yet</span></div></div>
+  </div>
+
+  <!-- CENTER — MAP ALWAYS VISIBLE -->
+  <div id="map-area">
+    <div id="time-bar">
+      <div class="time-segment"><span class="time-icon">📅</span><div><div class="time-val" id="t-day">Day 1</div><div class="time-label">NEW YORK</div></div></div>
+      <div class="time-segment"><span class="time-icon">🕐</span><div><div class="time-val" id="t-time">8:00 AM</div><div class="time-label">TIME</div></div></div>
+      <div class="time-segment"><span class="time-icon">🌡️</span><div><div class="time-val" id="t-weather">72°F ☀️</div><div class="time-label">WEATHER</div></div></div>
+      <div class="time-segment" style="margin-left:auto;"><div class="time-val" id="t-location" style="font-size:10px;color:var(--muted);">📍 Penn Station</div></div>
+    </div>
+
+    <!-- Location context bar -->
+    <div id="loc-context">
+      <div id="loc-ctx-name" style="color:var(--yellow);font-weight:700;font-size:10px;">🚂 PENN STATION</div>
+      <div id="loc-ctx-desc" style="font-size:8px;color:var(--muted);flex:1;">Transit hub. Many subway connections. Good place to start.</div>
+      <div id="loc-ctx-actions"></div>
+    </div>
+
+    <!-- CITY VIEW -->
+    <div id="city-view">
+      <div class="cv-card">
+        <div class="cv-kicker">YOU ARE AT</div>
+        <div class="cv-place" id="cv-place">Penn Station</div>
+        <div class="cv-desc" id="cv-desc"></div>
+        <div class="cv-row">
+          <button class="cv-btn primary" onclick="openFullMap()">OPEN CITY MAP [M]</button>
+          <button class="cv-btn" onclick="openExplore(G.location)">EXPLORE THIS AREA [X]</button>
+        </div>
+      </div>
+      
+    </div>
+
+    <div class="map-overlay-ui">
+      <button class="map-btn" onclick="openShop()">🛒 SHOP</button>
+      <button class="map-btn" onclick="openJobBoard()">💼 JOBS</button>
+      <button class="map-btn" onclick="doWorkDay()">⚡ WORK</button>
+      <button class="map-btn" onclick="openStockMarket()">📈 STOCKS</button>
+      <button class="map-btn" onclick="advanceDay()">⏭ NEXT DAY</button>
+    </div>
+
+    <div id="ticker"><div class="ticker-inner" id="ticker-text">🗽 WELCOME TO NYC DREAM 2.0 &nbsp;•&nbsp; UNLIMITED REPUTATION &nbsp;•&nbsp; 30+ JOBS &nbsp;•&nbsp; STOCK MARKET &nbsp;•&nbsp; POLICE CHASES &nbsp;•&nbsp; FULL HOUSING SYSTEM &nbsp;•&nbsp; KAREN ENCOUNTERS &nbsp;•&nbsp; BUY PROPERTY IN ALL 5 BOROUGHS &nbsp;•&nbsp; 🗽</div></div>
+  </div>
+
+  <!-- RIGHT PANEL -->
+  <div id="panel-right">
+    <div class="section-title">CITY LOG</div>
+    <div id="log-area"></div>
+    <div id="action-panel">
+      <div class="action-title">QUICK ACTIONS [SHORTCUTS]</div>
+      <div id="action-buttons">
+        <button class="action-btn primary" onclick="openJobBoard()">💼 JOBS [J]</button>
+        <button class="action-btn" onclick="doWorkDay()">⚡ WORK [W]</button>
+        <button class="action-btn" onclick="openShop()">🏪 SHOP [S]</button>
+        <button class="action-btn" onclick="openStockMarket()">📈 STOCKS</button>
+        <button class="action-btn" onclick="travelSubway()">🚇 SUBWAY</button>
+        <button class="action-btn" onclick="talkToNPC()">👤 NETWORK [N]</button>
+        <button class="action-btn" onclick="saveToBank()">🏦 SAVE [B]</button>
+        <button class="action-btn" onclick="withdrawBank()">💳 WITHDRAW</button>
+        <button class="action-btn" onclick="openHousingMenu()">🏠 HOUSING [H]</button>
+        <button class="action-btn" onclick="openWardrobePanel()">👔 WARDROBE</button>
+        <button class="action-btn" onclick="openExplore(G.location)">🚶 EXPLORE [X]</button>
+        <button class="action-btn" onclick="doSleep()">😴 SLEEP [Z]</button>
+        <button class="action-btn" onclick="negotiateCommission()">🤝 COMMISSION [C]</button>
+        <button class="action-btn danger" onclick="quitJob()">🚪 QUIT JOB</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- EVENT MODAL -->
+<div id="screen-event"></div>
+
+
+<!-- FULL MAP -->
+<div id="screen-fullmap">
+  <div id="fullmap-bar">
+    <div id="fullmap-title">NEW YORK CITY</div>
+    <div id="fullmap-location">—</div>
+    <div id="fullmap-hint">Drag to pan, scroll to zoom, click a place to travel there</div>
+    <button id="fullmap-close" onclick="closeFullMap()">CLOSE [ESC]</button>
+  </div>
+  <div id="fullmap-canvas-wrap">
+    <canvas id="map-canvas"></canvas>
+    <div class="player-marker" id="player-marker"><div class="player-dot"></div></div>
+    <div class="location-tooltip" id="location-tooltip">
+      <div class="loc-name" id="tt-name"></div>
+      <div class="loc-type" id="tt-type"></div>
+      <div class="loc-action" id="tt-action">Click to travel here</div>
+    </div>
+    <div id="map-legend">
+      <div style="font-size:7px;letter-spacing:2px;color:var(--muted);margin-bottom:5px;">SUBWAY LINES</div>
+      <div class="legend-item"><div class="legend-line" style="background:#0039A6;"></div>A/C/E</div>
+      <div class="legend-item"><div class="legend-line" style="background:#FF6319;"></div>B/D/F/M</div>
+      <div class="legend-item"><div class="legend-line" style="background:#EE352E;"></div>1/2/3</div>
+      <div class="legend-item"><div class="legend-line" style="background:#00933C;"></div>4/5/6</div>
+      <div class="legend-item"><div class="legend-line" style="background:#FCCC0A;"></div>N/Q/R/W</div>
+      <div class="legend-item"><div class="legend-line" style="background:#A7A9AC;"></div>L</div>
+    </div>
+  </div>
+</div>
+
+<!-- NOTIFICATIONS -->
+<div id="notif-area"></div>
+
+<script src="nyc/data.js"></script>
+<script src="nyc/game.js"></script>
+<script src="nyc/map.js"></script>
+<script src="nyc/explore.js"></script>
+</body>
+</html>

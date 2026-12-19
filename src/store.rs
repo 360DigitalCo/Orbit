@@ -130,10 +130,16 @@ fn session_path() -> Option<PathBuf> {
 }
 
 /// Remembers the open tabs so the next start can bring them back. Writes only when they changed.
-pub fn session_save(urls: &[String], active: usize) {
+pub fn session_save(urls: &[String], active: usize, extra: serde_json::Value) {
     static LAST: Mutex<String> = Mutex::new(String::new());
     let Some(p) = session_path() else { return };
-    let text = serde_json::json!({ "tabs": urls, "active": active }).to_string();
+    let mut v = serde_json::json!({ "tabs": urls, "active": active });
+    if let (Some(o), Some(e)) = (v.as_object_mut(), extra.as_object()) {
+        for (k, x) in e {
+            o.insert(k.clone(), x.clone());
+        }
+    }
+    let text = v.to_string();
     let mut last = LAST.lock().unwrap_or_else(|e| e.into_inner());
     if *last == text {
         return;
@@ -144,6 +150,24 @@ pub fn session_save(urls: &[String], active: usize) {
     if fs::write(p, &text).is_ok() {
         *last = text;
     }
+}
+
+/// The workspaces saved with the last session, and the workspace of each saved tab, in order.
+pub fn session_workspaces() -> (Vec<(u32, String)>, Vec<u32>) {
+    let Some(v) = session_path().and_then(|p| fs::read_to_string(p).ok()).and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok()) else {
+        return (Vec::new(), Vec::new());
+    };
+    let ws = v["workspaces"]
+        .as_array()
+        .map(|a| {
+            a.iter()
+                .filter_map(|w| Some((w["id"].as_u64()? as u32, w["name"].as_str()?.chars().take(24).collect::<String>())))
+                .take(12)
+                .collect()
+        })
+        .unwrap_or_default();
+    let per = v["ws"].as_array().map(|a| a.iter().map(|x| x.as_u64().unwrap_or(0) as u32).collect()).unwrap_or_default();
+    (ws, per)
 }
 
 pub fn session_load() -> Option<(Vec<String>, usize)> {

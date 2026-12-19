@@ -97,6 +97,7 @@ function (d) {
       var inp = root.querySelector('input:not([type=hidden]):not([type=checkbox]),textarea');
       if (inp) inp.focus();
     }
+    post({ t: 'ok' });
   } catch (e) {
     try { window.ipc.postMessage(d && d.internal ? JSON.stringify({ cmd: 'mirror_ev', text: '{"t":"fail"}' }) : 'mirror:' + MK + '\n{"t":"fail"}'); } catch (x) {}
   }

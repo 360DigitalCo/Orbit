@@ -365,3 +365,28 @@ fn a_package_for_another_id_changes_nothing() {
     assert!(!base.join("extensions-store").join(&other).join("1.0.0").exists());
     let _ = fs::remove_dir_all(&base);
 }
+
+#[test]
+fn toolbar_paths_are_confined() {
+    assert_eq!(safe_ext_path("/popup.html?x=1#y").as_deref(), Some("popup.html"));
+    assert_eq!(safe_ext_path("ui/popup.html").as_deref(), Some("ui/popup.html"));
+    for bad in ["../x.html", "a/../../b", "javascript:alert(1)", "https://evil.example/", "a\\b", ""] {
+        assert!(safe_ext_path(bad).is_none(), "{bad}");
+    }
+}
+
+#[test]
+fn toolbar_item_reads_popup_and_icon() {
+    let d = tmpdir("toolbar_item");
+    fs::write(
+        d.join("manifest.json"),
+        r#"{"manifest_version":3,"name":"T","version":"1.0","action":{"default_popup":"p/pop.html","default_icon":{"16":"i16.png","48":"i48.png"}}}"#,
+    )
+    .unwrap();
+    fs::write(d.join("i48.png"), [137, 80, 78, 71]).unwrap();
+    let it = toolbar_item(&d, "abcdefghijklmnopabcdefghijklmnop", "T").unwrap();
+    assert_eq!(it.page, "p/pop.html");
+    assert!(it.icon.starts_with("data:image/png;base64,"));
+    fs::write(d.join("manifest.json"), r#"{"manifest_version":3,"name":"T","version":"1.0","action":{}}"#).unwrap();
+    assert!(toolbar_item(&d, "abcdefghijklmnopabcdefghijklmnop", "T").is_none());
+}

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Orbit offline copy of a 360 game (360Digital, Co., AGPL-3.0, github.com/360DigitalCo/360, commit ef186e8). Patched by tools/vendor_games.py: CDN scripts point at /_vendor/, web fonts and analytics removed. -->
+<!-- Orbit offline copy of a 360 game (360Digital, Co., AGPL-3.0, github.com/360DigitalCo/360). Patched by tools/vendor_games.py. -->
 
 <html lang="en">
 <head>
@@ -252,7 +252,7 @@
 
 <div id="start-screen">
   <h1>✦ SPACE GLIDER</h1>
-  <div style="color:var(--game-accent);font-size:10px;letter-spacing:3px;margin-bottom:4px">REMASTERED · ONLINE CO-OP</div>
+  <div style="color:var(--game-accent);font-size:10px;letter-spacing:3px;margin-bottom:4px">REMASTERED · CO-OP ONLINE, SOLO OFFLINE</div>
   <p>Survive waves together. Bosses every 5 waves. Team up for bonus score.</p>
   <input id="start-name" maxlength="20" placeholder="Callsign..." autocomplete="off" spellcheck="false"/>
   <div id="team-row">
@@ -308,6 +308,7 @@ const TEAM_COLS = { red:'#ff6b6b', blue:'#60a5fa' };
 
 // --- Multiplayer (REST polling — no WebSockets needed) ---
 let remotePlayers = {};
+let netChannel = null;   /* live channel: not used by this offline copy, so the check below never sends */
 let teamScores = { red:0, blue:0 };
 let _pushTimer = 0, _pollTimer = 0;
 const NET_DOT = () => document.getElementById('net-dot');

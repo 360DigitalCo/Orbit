@@ -27,7 +27,40 @@ SKIP = {
     'index.html',                 # 360's own catalogue; Orbit has its own
     'dr.html',                    # needs the Rapier physics engine from a CDN, not bundled
     'STARFALL_#U03a9jar.html',    # same game as the file below, with a damaged file name
+    # Reviewed and dropped: broken, unfinished, or the same game as a better file.
+    'overtonight.html',           # an empty stub
+    'nycdreambeta.html', 'nyc_dream.html',   # replaced by nycdream.html, which is kept in this repo (see KEEP)
+    'ba.html', 'bp.html',         # byte-for-byte copies of ballarena.html
+    'vrvr.html',                  # damaged text encoding; VortexRunner.html is the clean copy
+    'untitledMonsterFighter.html',  # a prototype; the Remastered version is the game
+    'starfallrng.html',           # replaced by Starfall RNG Ultimate
 }
+# The 360 site's menu, sign-in bar and custom cursor are baked into these pages and need its
+# stylesheet, which is not bundled. Hide them so only the game shows.
+NOCHROME = {'Blockblast.html', 'UnBlockMe.html', 'angelrng.html', 'minesweeper.html', 'spaceGlider.html'}
+MS_THEME = '''<style id="orbit-ms-theme">
+/* the 360 site stylesheet that normally defines these colours is not bundled */
+:root{--a:#1a62e6;--br:#cdd7e8;--mut:#55607a;--mutd:#aab4c8;--txt:#1b2433;--txtd:#e8edf7}
+body{background:#eef2fa;color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+body.dark{background:#121722;color:var(--txtd)}
+.cell:not(.revealed){background:#fff}
+body.dark .cell:not(.revealed){background:#1f2937}
+</style>
+<script>try{if(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)document.addEventListener('DOMContentLoaded',function(){document.body.classList.add('dark')})}catch(e){}</script>
+'''
+PATCHES = {
+    # the live-channel variable was never declared, so launching the game threw
+    'SpaceGlider-Remastered.html': [
+        ('let remotePlayers = {};', 'let remotePlayers = {};\nlet netChannel = null;   /* live channel: not used by this offline copy */'),
+        ('REMASTERED \u00b7 ONLINE CO-OP', 'REMASTERED \u00b7 CO-OP ONLINE, SOLO OFFLINE'),
+    ],
+    # the site stylesheet that defines its colours is not bundled
+    'minesweeper.html': [
+        ('</head>', MS_THEME + '</head>'),
+    ],
+}
+NOCHROME_CSS = ('<style id="orbit-nochrome">.cursor-dot,.cursor-trail,.cursor-crosshair,.cursor-blob,.auth-top-right,'
+                '.sidebar-toggle,.sidebar,.overlay,.settings-panel,.auth-popup,.back-btn{display:none!important}</style>\n')
 RENAME = {'STARFALL_Ωjar.html': 'STARFALL_Omegajar.html'}
 
 def git(repo, *args):
@@ -37,6 +70,15 @@ def commit(repo):
     return git(repo, 'rev-parse', 'HEAD').decode().strip()
 
 out = a.out
+# Orbit's own completed NYC Dream (nycdream.html and nyc/) lives only in this repo, not in 360's.
+KEEP = ['nycdream.html', 'nyc']
+kept = {}
+for k in KEEP:
+    kp = os.path.join(out, k)
+    if os.path.isdir(kp):
+        kept[k] = shutil.copytree(kp, os.path.join('/tmp', 'orbit-keep-' + k), dirs_exist_ok=True)
+    elif os.path.isfile(kp):
+        shutil.copy(kp, os.path.join('/tmp', 'orbit-keep-' + k)); kept[k] = os.path.join('/tmp', 'orbit-keep-' + k)
 if os.path.isdir(out):
     shutil.rmtree(out)
 os.makedirs(out + '/_vendor', exist_ok=True)
@@ -68,8 +110,7 @@ for name in sorted(os.listdir(src)):
     if name in SKIP:
         continue
     if not name.endswith('.html'):
-        shutil.copy(p, os.path.join(out, name))     # data.js, game.js, ... used by NYC Dream
-        continue
+        continue                                    # data.js, game.js ... were only used by NYC Dream 1.0
     text = open(p, encoding='utf-8').read()
     for rx, rep in SUBS:
         text = rx.sub(rep, text)
@@ -77,6 +118,11 @@ for name in sorted(os.listdir(src)):
     title = html.unescape(m.group(1)).strip() if m else name[:-5]
     title = re.sub(r'\s*[|\-–—·•]\s*(360.*|Play.*)$', '', title).strip() or name[:-5]
     new = RENAME.get(name, name)
+    for old, new in PATCHES.get(name, []):
+        assert old in text, (name, old)
+        text = text.replace(old, new, 1)
+    if name in NOCHROME:
+        text = text.replace('</head>', NOCHROME_CSS + '</head>', 1)
     # keep <!doctype> first
     dm = re.match(r'\s*<!doctype[^>]*>', text, re.I)
     text = (text[:dm.end()] + '\n' + HEAD_NOTE + text[dm.end():]) if dm else HEAD_NOTE + text
@@ -143,12 +189,14 @@ open(V + '/README.txt', 'w').write(
 
 games.sort(key=lambda g: g['title'].lower())
 
-# Orbit's own catalogue page
-def esc(s): return html.escape(s, quote=True)
-cards = '\n'.join('      <a class="g" href="%s" data-t="%s"><span class="av" style="--h:%d">%s</span><b>%s</b></a>' % (
-    esc(g['file']), esc(g['title'].lower()), (sum(map(ord, g['file'])) * 37) % 360, esc(g['title'][:1].upper()), esc(g['title'])) for g in games)
-page = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'games_index.tpl.html'), encoding='utf-8').read()
-open(out + '/index.html', 'w', encoding='utf-8').write(page.replace('<!--__CARDS__-->', cards).replace('__COUNT__', str(len(games))))
+for k, tmp in kept.items():
+    dst = os.path.join(out, k)
+    if os.path.isdir(tmp):
+        shutil.copytree(tmp, dst)
+    else:
+        shutil.copy(tmp, dst)
+# Orbit's own catalogue page (tools/build_games_index.py lists what is on it)
+subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'build_games_index.py'), out], check=True)
 tags = {t: git(a.three, 'rev-parse', t + '^{commit}').decode().strip() for t in ('r128', 'r160', 'r180')}
 json.dump({'games': games, 'commit_360': commit(a.games360), 'threejs_tags': tags}, open(out + '/_vendor/sources.json', 'w'), indent=1)
 print('games:', len(games))

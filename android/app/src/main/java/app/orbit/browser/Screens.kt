@@ -383,12 +383,19 @@ object Screens {
             s.switchRow(c, "Block ads and trackers", "Stops requests to known ad and tracking servers, and third-party cookies.", st.settingBool("block")) { v -> h.pref("block", v) }
             s.switchRow(c, "Hide ads and cookie banners", "Removes page elements that known filter lists mark as ads or consent pop-ups.", st.settingBool("cosmetic")) { v -> h.pref("cosmetic", v) }
             s.switchRow(c, "Always use HTTPS", "Opens the secure version of a site when it has one. If it does not, Orbit asks before opening the plain version.", st.settingBool("httpsonly")) { v -> h.pref("httpsonly", v) }
+            s.switchRow(c, "Fingerprint protection", "Makes canvas, audio and device readings vary a little, so sites cannot recognise your phone without cookies. Applies to pages you open next. It cannot make you anonymous.", st.settingBool("fingerprint")) { v -> h.pref("fingerprint", v) }
+            s.valueRow(c, "Secure DNS", "Encrypts the lookups that turn site names into addresses. Android sets this for the whole phone.", privateDnsStatus(a)) { secureDnsSheet(a) }
             s.switchRow(c, "Remove tracking from links", "Strips campaign tags and ad-click IDs such as utm_ and fbclid from addresses you open, copy or share.", st.settingBool("strip")) { v -> h.pref("strip", v) }
             s.switchRow(c, "Save browsing history", "Pages you visit are listed on the History page. Private tabs never save.", st.settingBool("savehist")) { v -> h.pref("savehist", v) }
             s.switchRow(c, "Clear data when Orbit closes", "Removes history, cookies and site data when the app is closed. Swiping it away from recents may skip this.", st.settingBool("clearexit")) { v -> h.pref("clearexit", v) }
             s.switchRow(c, "Lock private tabs", "Asks for your screen lock when you come back to Orbit. Needs a screen lock set on the phone.", st.settingBool("lockprivate")) { v -> h.pref("lockprivate", v) }
             s.switchRow(c, "Address bar suggestions", "Shows answers, actions, open tabs, bookmarks and history as you type. Matching runs on this phone.", st.settingBool("suggest")) { v -> h.pref("suggest", v) }
             s.switchRow(c, "Offer to translate pages", "Shows a Translate bar when a page is in another language than your phone.", st.settingBool("translateprompt")) { v -> h.pref("translateprompt", v) }
+
+            // Speed
+            s.header("Speed and memory")
+            c = s.card()
+            s.switchRow(c, "Put unused tabs to sleep", "Lets go of pages you have not looked at for ten minutes once more than four are open. They load again when you open them. A page playing sound in the background stops.", st.settingBool("tabsleep")) { v -> h.pref("tabsleep", v) }
 
             // Clear data
             s.header("Clear browsing data")
@@ -581,4 +588,40 @@ object Screens {
         s.fill()
         return s
     }
+}
+
+/** What Android's Private DNS is set to, in words. Orbit can read this but not change it. */
+fun privateDnsStatus(a: Activity): String {
+    return try {
+        val mode = android.provider.Settings.Global.getString(a.contentResolver, "private_dns_mode") ?: ""
+        val host = android.provider.Settings.Global.getString(a.contentResolver, "private_dns_specifier") ?: ""
+        when {
+            mode == "hostname" && host.isNotEmpty() -> "On: $host"
+            mode == "hostname" -> "On"
+            mode == "off" -> "Off"
+            mode == "opportunistic" || mode.isEmpty() -> "Automatic"
+            else -> mode
+        }
+    } catch (e: Exception) { "Not known" }
+}
+
+/**
+ * Secure DNS (DNS over HTTPS or TLS) on Android is a phone setting called Private DNS. Web views
+ * cannot choose their own resolver, so Orbit helps you turn it on with Cloudflare's server.
+ */
+fun secureDnsSheet(a: Activity) {
+    val rows = ArrayList<Row>()
+    rows.add(Row("Copy Cloudflare's address", sub = "one.one.one.one", icon = "share") {
+        try {
+            val cm = a.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+            cm.setPrimaryClip(android.content.ClipData.newPlainText("Private DNS", "one.one.one.one"))
+            android.widget.Toast.makeText(a, "Copied. Paste it as the Private DNS provider.", android.widget.Toast.LENGTH_LONG).show()
+        } catch (e: Exception) {}
+    })
+    rows.add(Row("Open network settings", sub = "Look for Private DNS, choose the provider hostname option and paste", icon = "gear") {
+        try { a.startActivity(android.content.Intent(android.provider.Settings.ACTION_WIRELESS_SETTINGS)) } catch (e: Exception) {
+            android.widget.Toast.makeText(a, "Open Android Settings, then Network, then Private DNS", android.widget.Toast.LENGTH_LONG).show()
+        }
+    })
+    Dlg.sheet(a, "Secure DNS", rows)
 }

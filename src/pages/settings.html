@@ -222,6 +222,18 @@ window.render = function (d) {
   rg.addEventListener('change', function () { pref('region', rg.value); });
   put('s-language', [row('Your language', 'The default when you translate a page.', lg), row('Your region', 'Saved with your profile.', rg)]);
 
+  // Secure DNS
+  var DNS = [['', 'Use my system\u2019s DNS'], ['cloudflare', 'Cloudflare (1.1.1.1), recommended'], ['quad9', 'Quad9 (blocks known malicious sites)'], ['mullvad', 'Mullvad'], ['adguard', 'AdGuard (blocks ads)'], ['custom', 'Custom address\u2026']];
+  var cur = s.secure_dns === undefined ? 'cloudflare' : s.secure_dns, isCustom = cur && !DNS.some(function (o) { return o[0] === cur; });
+  var dsel = el('select'); DNS.forEach(function (o) { var op = el('option', '', o[1]); op.value = o[0]; dsel.appendChild(op); }); dsel.value = isCustom ? 'custom' : cur;
+  var dcus = el('input'); dcus.type = 'url'; dcus.placeholder = 'https://dns.example.net/dns-query'; dcus.style.width = '280px'; dcus.value = isCustom ? cur : ''; dcus.hidden = dsel.value !== 'custom';
+  dsel.addEventListener('change', function () { dcus.hidden = dsel.value !== 'custom'; if (dsel.value !== 'custom') pref('secure_dns', dsel.value); else dcus.focus(); });
+  dcus.addEventListener('change', function () { pref('secure_dns', dcus.value.trim()); });
+  var dwrap = el('div'); dwrap.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;align-items:center'; dwrap.appendChild(dsel); dwrap.appendChild(dcus);
+  var dnote = s.secure_dns_works === false ? ' Orbit can set this only on Windows. On this system, turn on secure DNS in your system or router settings instead.' : ' Takes effect the next time you start Orbit.';
+  var dsec = document.getElementById('s-privacy');
+  if (dsec) dsec.appendChild(row('Secure DNS', 'Looks up site addresses over an encrypted connection so your network cannot see or change them. If a network blocks secure DNS, Orbit falls back to your system\u2019s DNS so pages still load.' + dnote, dwrap));
+
   // Performance
   var mins = el('input'); mins.type = 'number'; mins.min = 0; mins.max = 1440; mins.style.width = '90px'; mins.value = s.sleep_after_minutes;
   mins.addEventListener('change', function () { var n = parseInt(mins.value, 10); if (n >= 0 && n <= 1440) pref('sleep_after_minutes', n); else mins.value = s.sleep_after_minutes; });

@@ -20,6 +20,10 @@ class Tab {
     /** Address to load the first time this tab is opened (restored tabs wait until then). */
     var pending: String? = null
     var pinned = false
+    /** Workspace name; empty is Main. */
+    var ws = ""
+    /** When the person last looked at this tab (milliseconds), for putting idle tabs to sleep. */
+    var lastUsed = 0L
     /** A private tab: Orbit keeps no history, saved passwords or session entry for it. */
     var priv = false
     /** Set while a saved offline copy is shown: the address of the original page. */
@@ -50,5 +54,5 @@ class Bridge(private val act: MainActivity, private val tab: Tab) {
     }
 
     @JavascriptInterface
-    fun pdfPage(n: Int, w: Int): String = act.pdfPage(tab, n, w)
+    fun pdfPage(n: Int, w: Int): String = Pdfs.page(tab, n, w)
 }

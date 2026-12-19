@@ -4,44 +4,125 @@
 <title>New tab</title>
 <link rel="stylesheet" href="common.css">
 <style>
-.nt { max-width: 520px; margin: 0 auto; padding: 8vh 16px 60px; text-align: center; animation: pagein .3s ease both; }
-.logo { width: 84px; height: 84px; color: var(--accent); }
-.nt h1 { margin: 6px 0 18px; font-size: 30px; letter-spacing: -.02em; }
-#q { margin: 0; min-height: 52px; border-radius: 26px; padding: 0 22px; background: var(--paper); box-shadow: 0 4px 18px rgba(16,32,70,.12); }
-.tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px 6px; margin: 26px 0 8px; }
-.tile { border: 0; background: none; color: var(--ink); font: inherit; font-size: 12px; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 6px 0; }
-.tile .ico { width: 54px; height: 54px; border-radius: 18px; background: var(--paper); border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; color: var(--accent); font-size: 21px; font-weight: 700; }
+.nt { max-width: 520px; margin: 0 auto; padding: 6vh 16px 60px; animation: pagein .3s ease both; }
+.brand { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 22px; }
+.logo { width: 44px; height: 44px; color: var(--accent); }
+.brand h1 { margin: 0; font-size: 28px; letter-spacing: -.02em; }
+.sbox { display: flex; align-items: center; gap: 6px; min-height: 56px; border-radius: 28px; padding: 0 8px 0 20px; background: var(--paper); box-shadow: 0 2px 6px rgba(16,32,70,.10), 0 6px 22px rgba(16,32,70,.08); }
+#q { flex: 1; margin: 0; min-height: 52px; border: 0; background: none; box-shadow: none; padding: 0; font-size: 17px; font-weight: 500; }
+#q:focus { outline: none; }
+.mic { width: 44px; height: 44px; border: 0; border-radius: 22px; background: none; color: var(--ink); display: flex; align-items: center; justify-content: center; flex: none; }
+.mic:active { background: var(--accent-soft); }
+.mic svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.scard { margin-top: 18px; padding: 14px 6px 8px; border-radius: 28px; background: var(--paper); border: 1px solid var(--line); }
+.tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px 2px; }
+.tile { border: 0; background: none; color: var(--ink); font: inherit; font-size: 12px; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 4px 0; min-width: 0; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.tile span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tile .ico { width: 52px; height: 52px; border-radius: 18px; background: var(--field); display: flex; align-items: center; justify-content: center; color: var(--accent); font-size: 21px; font-weight: 700; }
 .tile:active .ico { background: var(--accent-soft); }
-.chips { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
-.chip { min-height: 36px; padding: 0 16px; border: 1px solid var(--line); border-radius: 18px; background: var(--paper); color: var(--ink); font: inherit; font-size: 13px; }
+.tile.add .ico { background: none; border: 2px dashed var(--line); color: var(--soft); }
+.chips { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
+.chip { min-height: 38px; padding: 0 18px; border: 0; border-radius: 14px; background: var(--paper); color: var(--ink); font: inherit; font-size: 13.5px; font-weight: 600; border: 1px solid var(--line); }
 .chip:active { background: var(--accent-soft); }
 #recent { text-align: left; margin-top: 12px; }
+.veil { position: fixed; inset: 0; background: rgba(0,0,0,.4); display: none; z-index: 5; }
+.veil.on { display: block; }
+.sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; background: var(--paper); border-radius: 28px 28px 0 0; padding: 18px 18px 26px; display: none; box-shadow: 0 -8px 30px rgba(0,0,0,.25); }
+.sheet.on { display: block; }
+.sheet h2 { margin: 0 0 12px; font-size: 18px; }
+.sheet input { width: 100%; margin: 0 0 10px; min-height: 48px; border-radius: 14px; }
+.sheet .acts { display: flex; gap: 10px; margin-top: 6px; }
+.sheet .acts .btn { flex: 1; }
+.sheet .big { display: flex; width: 100%; min-height: 52px; align-items: center; padding: 0 14px; border: 0; background: none; font: inherit; font-size: 16px; color: var(--ink); border-radius: 14px; text-align: left; }
+.sheet .big:active { background: var(--accent-soft); }
+.sheet .big.danger { color: var(--danger); }
 </style>
 </head><body>
 <div class="nt">
-  <svg class="logo" viewBox="0 0 96 96" aria-hidden="true"><g transform="rotate(-24 48 48)"><ellipse cx="48" cy="48" rx="42" ry="14.8" fill="none" stroke="currentColor" stroke-width="3.2" opacity=".45"/><circle cx="48" cy="48" r="23" fill="currentColor"/><circle cx="90" cy="48" r="5.5" fill="currentColor"/></g></svg>
-  <h1>Orbit</h1>
-  <form id="f"><input id="q" type="search" placeholder="Search 360 or type an address" autocomplete="off" enterkeyhint="search"></form>
-  <div class="tiles" id="tiles"></div>
+  <div class="brand"><svg class="logo" viewBox="0 0 96 96" aria-hidden="true"><g transform="rotate(-24 48 48)"><ellipse cx="48" cy="48" rx="42" ry="14.8" fill="none" stroke="currentColor" stroke-width="3.2" opacity=".45"/><circle cx="48" cy="48" r="23" fill="currentColor"/><circle cx="90" cy="48" r="5.5" fill="currentColor"/></g></svg><h1>Orbit</h1></div>
+  <form id="f" class="sbox"><input id="q" type="search" placeholder="Search 360 or type an address" autocomplete="off" enterkeyhint="search"><button type="button" class="mic" id="mic" aria-label="Search by voice"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button></form>
+  <div class="scard"><div class="tiles" id="tiles"></div></div>
   <div class="chips" id="chips"></div>
   <div id="recent"></div>
 </div>
+<div class="veil" id="veil"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true"></div>
 <script src="common.js"></script>
 <script>
 
 var DEF = [['360 Search', 'https://360-search.com/'], ['Chat', 'https://360-search.com/chat']];
+var data = null, MAXT = 8;
+// The shortcut list: the one you made, or else your bookmarks and a few defaults.
+function list(d) {
+  if (Array.isArray(d.shortcuts)) return d.shortcuts.map(function (x) { return { title: x.title, url: x.url }; });
+  var out = [];
+  d.bookmarks.slice(0, MAXT).forEach(function (b) { out.push({ title: b.title, url: b.url }); });
+  DEF.forEach(function (x) { if (out.length < MAXT && !out.some(function (y) { return y.url === x[1]; })) out.push({ title: x[0], url: x[1] }); });
+  if (d.games && out.length < MAXT) out.push({ title: 'Games', url: 'orbit://games' });
+  return out;
+}
+function save(l) { send({ cmd: 'shortcuts', list: l }); }
+function fixUrl(u) {
+  u = (u || '').trim();
+  if (!u) return '';
+  if (/^(https?|orbit):\/\//i.test(u)) return u;
+  return /\s/.test(u) || u.indexOf('.') < 0 ? '' : 'https://' + u;
+}
+function closeSheet() { $('veil').classList.remove('on'); $('sheet').classList.remove('on'); $('sheet').textContent = ''; }
+function openSheet(build) { var s = $('sheet'); s.textContent = ''; build(s); s.classList.add('on'); $('veil').classList.add('on'); }
+$('veil').addEventListener('click', closeSheet);
+function form(idx) {
+  var l = list(data), cur = idx == null ? { title: '', url: '' } : l[idx];
+  openSheet(function (s) {
+    s.appendChild(el('h2', '', idx == null ? 'Add shortcut' : 'Edit shortcut'));
+    var n = el('input'); n.placeholder = 'Name'; n.value = cur.title; n.maxLength = 40; n.setAttribute('aria-label', 'Name');
+    var u = el('input'); u.placeholder = 'Address, for example example.com'; u.value = cur.url; u.type = 'url'; u.setAttribute('aria-label', 'Address');
+    var err = el('div', 'note', ''); err.style.color = 'var(--danger)';
+    var acts = el('div', 'acts'), c = el('button', 'btn', 'Cancel'), ok = el('button', 'btn pri', 'Save');
+    c.type = ok.type = 'button'; c.addEventListener('click', closeSheet);
+    ok.addEventListener('click', function () {
+      var url = fixUrl(u.value);
+      if (!url) { err.textContent = 'Enter a web address.'; return; }
+      var item = { title: n.value.trim() || host(url), url: url };
+      if (idx == null) l.push(item); else l[idx] = item;
+      closeSheet(); save(l);
+    });
+    acts.appendChild(c); acts.appendChild(ok);
+    s.appendChild(n); s.appendChild(u); s.appendChild(err); s.appendChild(acts);
+    setTimeout(function () { n.focus(); }, 50);
+  });
+}
+function menu(idx) {
+  var l = list(data);
+  openSheet(function (s) {
+    s.appendChild(el('h2', '', l[idx].title));
+    var e = el('button', 'big', 'Edit shortcut'), r = el('button', 'big danger', 'Remove');
+    e.type = r.type = 'button';
+    e.addEventListener('click', function () { closeSheet(); form(idx); });
+    r.addEventListener('click', function () { l.splice(idx, 1); closeSheet(); save(l); });
+    s.appendChild(e); s.appendChild(r);
+  });
+}
 window.render = function (d) {
+  data = d;
   var tiles = $('tiles'); tiles.textContent = '';
-  var list = [];
-  d.bookmarks.slice(0, 8).forEach(function (b) { list.push([b.title, b.url]); });
-  if (list.length < 8) DEF.forEach(function (x) { if (list.length < 8 && !list.some(function (y) { return y[1] === x[1]; })) list.push(x); });
-  if (d.games && list.length < 8) list.push(['Games', 'orbit://games']);
-  list.forEach(function (t) {
+  var l = list(d);
+  l.forEach(function (t, i) {
     var a = el('button', 'tile'); a.type = 'button';
-    a.appendChild(el('div', 'ico', letter(t[0]))); a.appendChild(el('span', '', t[0].length > 14 ? t[0].slice(0, 13) + '…' : t[0]));
-    a.addEventListener('click', function () { send({ cmd: 'open', url: t[1] }); });
+    a.appendChild(el('div', 'ico', letter(t.title))); a.appendChild(el('span', '', t.title));
+    var held = false, timer = 0;
+    a.addEventListener('touchstart', function () { held = false; timer = setTimeout(function () { held = true; menu(i); }, 500); }, { passive: true });
+    ['touchend', 'touchmove', 'touchcancel'].forEach(function (ev) { a.addEventListener(ev, function () { clearTimeout(timer); }, { passive: true }); });
+    a.addEventListener('contextmenu', function (e) { e.preventDefault(); clearTimeout(timer); held = true; menu(i); });
+    a.addEventListener('click', function () { if (held) { held = false; return; } send({ cmd: 'open', url: t.url }); });
     tiles.appendChild(a);
   });
+  if (l.length < MAXT) {
+    var add = el('button', 'tile add'); add.type = 'button';
+    add.appendChild(el('div', 'ico', '+')); add.appendChild(el('span', '', 'Add shortcut'));
+    add.addEventListener('click', function () { form(null); });
+    tiles.appendChild(add);
+  }
   var rc = $('recent'); rc.textContent = '';
   if (d.recent.length) {
     rc.appendChild(el('div', 'sub', 'Recently visited'));
@@ -54,6 +135,7 @@ window.render = function (d) {
   }
 };
 $('f').addEventListener('submit', function (e) { e.preventDefault(); var q = $('q').value.trim(); if (q) send({ cmd: 'search', q: q }); });
+$('mic').addEventListener('click', function () { send({ cmd: 'voice' }); });
 [['bookmarks', 'Bookmarks'], ['history', 'History'], ['downloads', 'Downloads']].forEach(function (x) {
   var b = el('button', 'chip', x[1]); b.type = 'button'; b.addEventListener('click', function () { send({ cmd: 'open', url: 'orbit://' + x[0] }); }); $('chips').appendChild(b);
 });

@@ -21,7 +21,7 @@ class Store(ctx: Context) {
         if (o.has(k)) return o.get(k)
         return when (k) {
             "search" -> defaultSearch
-            "block" -> true
+            "block", "fingerprint", "tabsleep" -> true
             "restore" -> true
             "desktop" -> false
             "zoom" -> 100
@@ -53,7 +53,7 @@ class Store(ctx: Context) {
 
     fun settingsJson(): JSONObject {
         val o = JSONObject()
-        for (k in listOf("search", "block", "restore", "desktop", "zoom", "cosmetic", "darkpages", "writing", "traceglyph", "autoupdate", "hidebar", "strip", "httpsonly", "savehist", "clearexit", "homepage", "suggest", "bottombar", "translateprompt", "toolbtn", "lockprivate", "translateTo", "region")) o.put(k, setting(k))
+        for (k in listOf("search", "block", "restore", "desktop", "zoom", "cosmetic", "darkpages", "writing", "traceglyph", "autoupdate", "hidebar", "strip", "httpsonly", "savehist", "clearexit", "homepage", "suggest", "bottombar", "translateprompt", "toolbtn", "lockprivate", "translateTo", "region", "fingerprint", "tabsleep")) o.put(k, setting(k))
         return o
     }
 

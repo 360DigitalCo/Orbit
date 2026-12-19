@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Screenshot</title>
+<link rel="stylesheet" href="common.css">
+<style>
+.wrap{max-width:none;padding:8px 12px 24px}
+.head{margin:8px 2px 8px}
+#msg{font-size:13px;color:var(--soft);margin:0 2px 8px;min-height:18px}
+.tools{display:flex;flex-direction:column;gap:8px;margin:0 0 10px}
+.scroll{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 4px;scrollbar-width:none}
+.scroll::-webkit-scrollbar{display:none}
+.grp{display:flex;gap:2px;padding:3px;border-radius:14px;background:var(--paper);border:1px solid var(--line);flex:none;align-items:center}
+button.t{width:44px;height:44px;border:0;border-radius:11px;background:none;color:var(--soft);display:flex;align-items:center;justify-content:center;flex:none}
+button.t:active{background:var(--hover)}
+button.t.on{background:var(--accent-soft);color:var(--accent)}
+button.t:disabled{opacity:.35}
+.tools svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.cdot{width:30px;height:30px;border-radius:50%;border:0;margin:6px 4px;box-shadow:0 0 0 1px var(--line);flex:none}
+.cdot.on{box-shadow:0 0 0 2px var(--paper),0 0 0 4px var(--accent)}
+input[type=range]{width:110px;accent-color:var(--accent)}
+.stage{position:relative;display:flex;justify-content:center;align-items:flex-start;overflow:auto;border-radius:16px;background:var(--field);border:1px solid var(--line);padding:10px}
+.box{position:relative;line-height:0;background:#fff;box-shadow:0 4px 16px rgba(0,0,0,.18)}
+#cv{display:block;touch-action:none}
+#txt{position:absolute;display:none;min-width:80px;padding:0;margin:0;border:1px dashed var(--accent);background:rgba(255,255,255,.7);outline:none;font:600 20px/1.2 system-ui,sans-serif;resize:none;overflow:hidden;white-space:pre}
+.bar{position:sticky;bottom:0;display:flex;gap:10px;padding:12px 0 4px;background:linear-gradient(transparent,var(--page) 30%)}
+.bar .btn{flex:1}
+.empty-s{padding:40px 18px;text-align:center;color:var(--soft)}
+</style></head><body>
+<div class="wrap">
+  <div class="head"><h1>Screenshot</h1></div>
+  <div id="msg" role="status"></div>
+  <div id="app" style="display:none">
+    <div class="tools">
+      <div class="scroll"><div class="grp" id="g-tools"></div></div>
+      <div class="scroll">
+        <div class="grp" id="g-colors"></div>
+        <div class="grp" style="padding:3px 12px;gap:10px"><span style="font-size:12px;color:var(--soft)">Size</span><input type="range" id="size" min="1" max="24" value="5" aria-label="Line size"></div>
+        <div class="grp"><button class="t" id="undo" aria-label="Undo"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button><button class="t" id="redo" aria-label="Redo"><svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button></div>
+      </div>
+    </div>
+    <div class="stage" id="stage"><div class="box" id="box"><canvas id="cv"></canvas><textarea id="txt" rows="1" spellcheck="false" aria-label="Text"></textarea></div></div>
+    <p class="note" id="note"></p>
+    <div class="bar"><button class="btn pri" id="save">Save to Pictures</button></div>
+  </div>
+  <div id="none" class="card empty-s">Nothing captured yet. Open a web page, then choose Screenshot from the menu.</div>
+</div>
+<script src="common.js"></script>
+<script>
+var ICONS = {
+  crop: '<path d="M6 2v14a2 2 0 0 0 2 2h14M2 6h14a2 2 0 0 1 2 2v14"/>',
+  pen: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+  mark: '<path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/>',
+  arrow: '<path d="M5 19 19 5"/><path d="M9 5h10v10"/>',
+  line: '<path d="M5 19 19 5"/>',
+  rect: '<rect x="4" y="5" width="16" height="14" rx="1.5"/>',
+  oval: '<ellipse cx="12" cy="12" rx="9" ry="7"/>',
+  text: '<path d="M5 6V4h14v2M12 4v16M9 20h6"/>',
+  blur: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 12h16M12 4v16M8 4v16M16 4v16M4 8h16M4 16h16" opacity=".5"/>'
+};
+var TOOLS = [['crop', 'Crop'], ['pen', 'Pen'], ['mark', 'Highlighter'], ['arrow', 'Arrow'], ['line', 'Line'], ['rect', 'Rectangle'], ['oval', 'Ellipse'], ['text', 'Text'], ['blur', 'Blur / hide']];
+var COLORS = ['#e5252a', '#f59e0b', '#facc15', '#22a559', '#1a62e6', '#8b3fd9', '#111111', '#ffffff'];
+var tool = 'pen', color = COLORS[0], size = 5;
+var img = null, W = 0, H = 0, ops = [], redo = [], draft = null, crop = null, shotN = -1, meta = {};
+var cv = $('cv'), cx = cv.getContext('2d'), box = $('box');
+
+function svg(name) { var s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.innerHTML = ICONS[name]; return s; }
+function buildBar() {
+  var g = $('g-tools'); g.textContent = '';
+  TOOLS.forEach(function (t) {
+    var b = el('button', 't'); b.type = 'button'; b.title = t[1]; b.setAttribute('aria-label', t[1]); b.dataset.tool = t[0];
+    b.appendChild(svg(t[0]));
+    b.addEventListener('click', function () { setTool(t[0]); });
+    g.appendChild(b);
+  });
+  var c = $('g-colors'); c.textContent = '';
+  COLORS.forEach(function (col) {
+    var b = el('button', 'cdot'); b.type = 'button'; b.style.background = col; b.title = col; b.setAttribute('aria-label', 'Colour ' + col); b.dataset.c = col;
+    b.addEventListener('click', function () { color = col; paintBar(); if (editing) { txt.style.color = color; } });
+    c.appendChild(b);
+  });
+  paintBar();
+}
+function paintBar() {
+  Array.prototype.forEach.call($('g-tools').children, function (b) { b.classList.toggle('on', b.dataset.tool === tool); });
+  Array.prototype.forEach.call($('g-colors').children, function (b) { b.classList.toggle('on', b.dataset.c === color); });
+  $('undo').disabled = !ops.length; $('redo').disabled = !redo.length;
+  cv.style.cursor = tool === 'text' ? 'text' : 'crosshair';
+}
+function setTool(t) { commitText(); tool = t; paintBar(); }
+
+// The picture is drawn from the captured image plus a list of marks, so every mark can be undone.
+function cropRect() { return crop || { x: 0, y: 0, w: W, h: H }; }
+function paint(extra) {
+  var r = cropRect();
+  if (cv.width !== r.w || cv.height !== r.h) { cv.width = r.w; cv.height = r.h; }
+  fit();
+  cx.save(); cx.clearRect(0, 0, r.w, r.h); cx.translate(-r.x, -r.y);
+  cx.drawImage(img, 0, 0, W, H);
+  ops.forEach(function (o) { drawOp(cx, o); });
+  if (extra) drawOp(cx, extra);
+  cx.restore();
+  if (tool === 'crop' && draft && draft.t === 'crop') { // shade what would be cut away
+    var d = draft, a = norm(d);
+    cx.save(); cx.fillStyle = 'rgba(0,0,0,.45)';
+    cx.beginPath(); cx.rect(0, 0, r.w, r.h); cx.rect(a.x - r.x, a.y - r.y, a.w, a.h); cx.fill('evenodd');
+    cx.strokeStyle = '#fff'; cx.lineWidth = Math.max(2, r.w / 500); cx.setLineDash([8, 6]); cx.strokeRect(a.x - r.x, a.y - r.y, a.w, a.h); cx.restore();
+  }
+}
+function fit() {
+  var s = $('stage'), r = cropRect(), maxW = s.clientWidth - 34;
+  var k = Math.min(1, maxW / r.w);
+  cv.style.width = Math.round(r.w * k) + 'px'; cv.style.height = Math.round(r.h * k) + 'px';
+}
+function norm(o) { return { x: Math.min(o.x1, o.x2), y: Math.min(o.y1, o.y2), w: Math.abs(o.x2 - o.x1), h: Math.abs(o.y2 - o.y1) }; }
+function drawOp(c, o) {
+  c.save(); c.lineCap = 'round'; c.lineJoin = 'round'; c.strokeStyle = o.c; c.fillStyle = o.c; c.lineWidth = o.s;
+  if (o.t === 'pen' || o.t === 'mark') {
+    if (o.t === 'mark') { c.globalAlpha = .38; c.lineWidth = o.s * 3.2; c.globalCompositeOperation = 'multiply'; c.lineCap = 'butt'; }
+    c.beginPath(); o.p.forEach(function (p, i) { if (i) c.lineTo(p[0], p[1]); else c.moveTo(p[0], p[1]); });
+    if (o.p.length === 1) c.lineTo(o.p[0][0] + .01, o.p[0][1]);
+    c.stroke();
+  } else if (o.t === 'line' || o.t === 'arrow') {
+    c.beginPath(); c.moveTo(o.x1, o.y1); c.lineTo(o.x2, o.y2); c.stroke();
+    if (o.t === 'arrow') {
+      var a = Math.atan2(o.y2 - o.y1, o.x2 - o.x1), L = Math.max(14, o.s * 4);
+      c.beginPath(); c.moveTo(o.x2, o.y2);
+      c.lineTo(o.x2 - L * Math.cos(a - .45), o.y2 - L * Math.sin(a - .45));
+      c.lineTo(o.x2 - L * Math.cos(a + .45), o.y2 - L * Math.sin(a + .45)); c.closePath(); c.fill();
+    }
+  } else if (o.t === 'rect') { var r = norm(o); c.strokeRect(r.x, r.y, r.w, r.h); }
+  else if (o.t === 'oval') { var e = norm(o); c.beginPath(); c.ellipse(e.x + e.w / 2, e.y + e.h / 2, Math.max(1, e.w / 2), Math.max(1, e.h / 2), 0, 0, Math.PI * 2); c.stroke(); }
+  else if (o.t === 'text') {
+    c.font = '600 ' + o.fs + 'px -apple-system,"Segoe UI",sans-serif'; c.textBaseline = 'top';
+    o.text.split('\n').forEach(function (ln, i) { c.fillText(ln, o.x1, o.y1 + i * o.fs * 1.2); });
+  } else if (o.t === 'blur') {
+    var b = norm(o), bx = Math.max(0, Math.round(b.x)), by = Math.max(0, Math.round(b.y));
+    var bw = Math.min(W - bx, Math.round(b.w)), bh = Math.min(H - by, Math.round(b.h));
+    if (bw > 1 && bh > 1) {
+      var blk = Math.max(6, Math.round(Math.max(bw, bh) / 22)), sw = Math.max(1, Math.ceil(bw / blk)), sh = Math.max(1, Math.ceil(bh / blk));
+      var tmp = document.createElement('canvas'); tmp.width = sw; tmp.height = sh;
+      var tc = tmp.getContext('2d'); tc.imageSmoothingEnabled = true;
+      tc.drawImage(c.canvas, bx - cropRect().x, by - cropRect().y, bw, bh, 0, 0, sw, sh);
+      c.imageSmoothingEnabled = false; c.drawImage(tmp, 0, 0, sw, sh, bx, by, sw * blk, sh * blk);
+    }
+  }
+  c.restore();
+}
+
+function pt(e) {
+  var r = cv.getBoundingClientRect(), c = cropRect();
+  return [c.x + (e.clientX - r.left) * (c.w / r.width), c.y + (e.clientY - r.top) * (c.h / r.height)];
+}
+var drawing = false;
+cv.addEventListener('pointerdown', function (e) {
+  if (e.button !== 0 || !img) return;
+  commitText();
+  var p = pt(e);
+  if (tool === 'text') { startText(p); return; }
+  drawing = true; cv.setPointerCapture(e.pointerId);
+  var base = { c: color, s: size };
+  if (tool === 'pen' || tool === 'mark') draft = { t: tool, c: color, s: size, p: [p] };
+  else if (tool === 'crop') draft = { t: 'crop', x1: p[0], y1: p[1], x2: p[0], y2: p[1] };
+  else draft = { t: tool, c: base.c, s: base.s, x1: p[0], y1: p[1], x2: p[0], y2: p[1] };
+  paint(draft.t === 'crop' ? null : draft);
+});
+cv.addEventListener('pointermove', function (e) {
+  if (!drawing || !draft) return;
+  var p = pt(e);
+  if (draft.p) draft.p.push(p); else { draft.x2 = p[0]; draft.y2 = p[1]; }
+  paint(draft.t === 'crop' ? null : draft);
+});
+function endDraw() {
+  if (!drawing || !draft) return;
+  drawing = false; var d = draft; draft = null;
+  if (d.t === 'crop') {
+    var a = norm(d);
+    if (a.w > 8 && a.h > 8) {
+      var r = cropRect(), nx = Math.max(r.x, a.x), ny = Math.max(r.y, a.y);
+      var nw = Math.min(r.x + r.w, a.x + a.w) - nx, nh = Math.min(r.y + r.h, a.y + a.h) - ny;
+      if (nw > 8 && nh > 8) { ops.push({ t: 'cropstep', prev: crop }); crop = { x: Math.round(nx), y: Math.round(ny), w: Math.round(nw), h: Math.round(nh) }; redo = []; }
+    }
+  } else {
+    var tiny = d.p ? false : (Math.abs(d.x2 - d.x1) < 3 && Math.abs(d.y2 - d.y1) < 3);
+    if (!tiny) { ops.push(d); redo = []; }
+  }
+  paint(); paintBar();
+}
+cv.addEventListener('pointerup', endDraw);
+cv.addEventListener('pointercancel', endDraw);
+
+// Text is typed in place, then drawn onto the picture.
+var txt = $('txt'), editing = null;
+function startText(p) {
+  var r = cv.getBoundingClientRect(), c = cropRect(), k = r.width / c.w, fs = Math.max(14, size * 4);
+  editing = { x: p[0], y: p[1], fs: fs };
+  txt.style.display = 'block'; txt.style.left = ((p[0] - c.x) * k) + 'px'; txt.style.top = ((p[1] - c.y) * k) + 'px';
+  txt.style.fontSize = (fs * k) + 'px'; txt.style.color = color; txt.value = ''; txt.rows = 1; txt.style.width = '120px'; txt.style.height = (fs * k * 1.25) + 'px';
+  setTimeout(function () { txt.focus(); }, 0);
+}
+function commitText() {
+  if (!editing) return;
+  var v = txt.value.replace(/\s+$/, ''), e = editing; editing = null; txt.style.display = 'none';
+  if (v) { ops.push({ t: 'text', c: color, s: 1, x1: e.x, y1: e.y, fs: e.fs, text: v }); redo = []; paint(); paintBar(); }
+}
+txt.addEventListener('input', function () {
+  var lines = txt.value.split('\n'); txt.rows = lines.length;
+  var k = parseFloat(txt.style.fontSize) || 20;
+  txt.style.height = (k * 1.25 * lines.length) + 'px';
+  var m = Math.max.apply(null, lines.map(function (l) { return l.length; }));
+  txt.style.width = Math.max(120, m * k * .62 + 20) + 'px';
+});
+txt.addEventListener('keydown', function (e) {
+  e.stopPropagation();
+  if (e.key === 'Escape') { editing = null; txt.style.display = 'none'; }
+  else if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); commitText(); }
+});
+
+function undo() {
+  commitText();
+  var o = ops.pop(); if (!o) return;
+  if (o.t === 'cropstep') { redo.push({ t: 'cropredo', rect: crop }); crop = o.prev; } else redo.push(o);
+  paint(); paintBar();
+}
+function redoIt() {
+  var o = redo.pop(); if (!o) return;
+  if (o.t === 'cropredo') { ops.push({ t: 'cropstep', prev: crop }); crop = o.rect; } else ops.push(o);
+  paint(); paintBar();
+}
+$('undo').addEventListener('click', undo); $('redo').addEventListener('click', redoIt);
+document.addEventListener('keydown', function (e) {
+  var m = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
+  if (m && k === 'z' && !e.shiftKey) { e.preventDefault(); undo(); }
+  else if (m && (k === 'y' || (k === 'z' && e.shiftKey))) { e.preventDefault(); redoIt(); }
+  else if (m && k === 's') { e.preventDefault(); saveOut(); }
+});
+
+// Output: the visible crop with all marks flattened in.
+function flat() {
+  var r = cropRect(), c = document.createElement('canvas'); c.width = r.w; c.height = r.h;
+  var x = c.getContext('2d'); x.translate(-r.x, -r.y); x.drawImage(img, 0, 0, W, H);
+  ops.forEach(function (o) { drawOp(x, o); });
+  return c;
+}
+function say(t) { $('msg').textContent = t; clearTimeout(say.t); say.t = setTimeout(function () { $('msg').textContent = ''; }, 6000); }
+function saveOut() { commitText(); send({ cmd: 'shot_save', text: flat().toDataURL('image/png') }); say('Saving…'); }
+window.shotSaved = function (m) { say(m); };
+$('save').addEventListener('click', saveOut);
+
+window.addEventListener('resize', function () { if (img) fit(); });
+window.render = function (d) {
+  var s = d && d.shot;
+  if (!s || !s.png || s.n === shotN) return;       // later pushes must not wipe the marks being made
+  shotN = s.n;
+  var im = new Image();
+  im.onload = function () {
+    img = im; W = im.naturalWidth; H = im.naturalHeight; ops = []; redo = []; crop = null; draft = null; editing = null; txt.style.display = 'none';
+    meta = s; $('none').style.display = 'none'; $('app').style.display = '';
+    $('note').textContent = (s.title ? s.title + ' · ' : '') + W + ' × ' + H + ' px. This is the part of the page that was on screen.';
+    paint(); paintBar();
+  };
+  im.src = s.png;
+};
+$('size').addEventListener('input', function () { size = Math.max(1, +$('size').value || 5); });
+buildBar();
+window.__shotTest = { get ops() { return ops; }, get crop() { return crop; }, flat: flat };
+</script>
+</body></html>

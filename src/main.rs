@@ -112,6 +112,10 @@ const DOWNLOADS_HTML: &str = include_str!("pages/downloads.html");
 const EXTENSIONS_HTML: &str = include_str!("pages/extensions.html");
 const SETTINGS_HTML: &str = include_str!("pages/settings.html");
 const NOTES_HTML: &str = include_str!("pages/notes.html");
+const SCREENSHOT_HTML: &str = include_str!("pages/screenshot.html");
+/// html-to-image (MIT), used by `shot.js` to draw a page into a picture.
+const SHOT_LIB: &str = include_str!("vendor/html-to-image.js");
+const SHOT_JS: &str = include_str!("shot.js");
 const READING_HTML: &str = include_str!("pages/reading.html");
 const VERSION_HTML: &str = include_str!("pages/version.html");
 const PERF_HTML: &str = include_str!("pages/performance.html");
@@ -153,6 +157,7 @@ const GLIDE_URL: &str = "orbit://glide";
 const MANYTWEAKS_URL: &str = "orbit://manytweaks";
 const SETTINGS_URL: &str = "orbit://settings";
 const NOTES_URL: &str = "orbit://notes";
+const SCREENSHOT_URL: &str = "orbit://screenshot";
 const READING_URL: &str = "orbit://reading";
 const VERSION_URL: &str = "orbit://version";
 const PERF_URL: &str = "orbit://performance";
@@ -267,6 +272,8 @@ struct Settings {
     ublock: bool,
     language: String,
     region: String,
+    /// Secure DNS: "" (use the system's), a provider name, or the https address of a DNS-over-HTTPS server.
+    secure_dns: String,
 }
 
 impl Default for Settings {
@@ -289,6 +296,7 @@ impl Default for Settings {
             ublock: true,
             language: String::new(),
             region: String::new(),
+            secure_dns: "cloudflare".into(),
         }
     }
 }
@@ -392,6 +400,9 @@ fn apply_prefs(s: &mut Settings, p: &HashMap<String, String>) {
     }
     if let Some(v) = p.get("region").filter(|v| valid_region(v)) {
         s.region = v.clone();
+    }
+    if let Some(v) = p.get("secure_dns").filter(|v| valid_secure_dns(v)) {
+        s.secure_dns = v.clone();
     }
     if let Some(v) = p.get("search_url").filter(|v| valid_search_url(v)) {
         s.search_url = v.clone();
@@ -773,6 +784,7 @@ fn internal_title(url: &str) -> &'static str {
         MANYTWEAKS_URL => "ManyTweaks",
         SETTINGS_URL => "Settings",
         NOTES_URL => "Notes",
+        SCREENSHOT_URL => "Screenshot",
         READING_URL => "Reading list",
         VERSION_URL => "About Orbit",
         PERF_URL => "Performance",
@@ -821,6 +833,7 @@ fn normalize_internal(t: &str) -> Option<&'static str> {
         "orbit://manytweaks" => Some(MANYTWEAKS_URL),
         "orbit://settings" => Some(SETTINGS_URL),
         "orbit://notes" => Some(NOTES_URL),
+        "orbit://screenshot" => Some(SCREENSHOT_URL),
         "orbit://reading" => Some(READING_URL),
         "orbit://version" | "orbit://about" => Some(VERSION_URL),
         "orbit://performance" | "orbit://memory" => Some(PERF_URL),
@@ -851,6 +864,7 @@ fn page_html(url: &str) -> String {
         MANYTWEAKS_URL => MANYTWEAKS_HTML,
         SETTINGS_URL => SETTINGS_HTML,
         NOTES_URL => NOTES_HTML,
+        SCREENSHOT_URL => SCREENSHOT_HTML,
         READING_URL => READING_HTML,
         VERSION_URL => VERSION_HTML,
         PERF_URL => PERF_HTML,
@@ -1061,9 +1075,10 @@ fn lock_down<'a>(b: WebViewBuilder<'a>) -> WebViewBuilder<'a> {
         .with_default_context_menus(false)
         .with_browser_accelerator_keys(false)
         .with_general_autofill_enabled(false)
-        .with_additional_browser_args(
-            "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,OverscrollHistoryNavigation,TouchpadOverscrollHistoryNavigation --overscroll-history-navigation=0",
-        )
+        .with_additional_browser_args(&format!(
+            "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,OverscrollHistoryNavigation,TouchpadOverscrollHistoryNavigation --overscroll-history-navigation=0{}",
+            doh_engine_args(SECURE_DNS.get().map(String::as_str).unwrap_or(""))
+        ))
         // Every web view in a process must agree on this, so it is set everywhere. The
         // extensions folder (see extensions.rs) is only given when extensions are in use.
         .with_browser_extensions_enabled(true);
@@ -1455,6 +1470,21 @@ fn show_in_folder(path: &std::path::Path) {
     }
 }
 
+/// "2026-12-16 15.41.07" (UTC) from seconds since 1970, for file names.
+fn file_stamp(secs: u64) -> String {
+    let (days, rem) = ((secs / 86_400) as i64, secs % 86_400);
+    let z = days + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z.rem_euclid(146_097);
+    let yoe = (doe - doe / 1_460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    let y = yoe + era * 400 + i64::from(m <= 2);
+    format!("{y:04}-{m:02}-{d:02} {:02}.{:02}.{:02}", rem / 3600, rem % 3600 / 60, rem % 60)
+}
+
 fn open_folder(dir: &std::path::Path) {
     #[cfg(windows)]
     {
@@ -1493,6 +1523,66 @@ const LANGUAGES: &[&str] = &[
     "Turkish", "Greek", "Arabic", "Hebrew", "Hindi", "Chinese (Simplified)", "Chinese (Traditional)", "Japanese",
     "Korean", "Vietnamese", "Thai", "Indonesian", "Swedish",
 ];
+
+/// DNS-over-HTTPS providers Orbit offers by name.
+const DOH_PROVIDERS: [(&str, &str); 4] = [
+    ("cloudflare", "https://cloudflare-dns.com/dns-query"),
+    ("quad9", "https://dns.quad9.net/dns-query"),
+    ("mullvad", "https://dns.mullvad.net/dns-query"),
+    ("adguard", "https://dns.adguard-dns.com/dns-query"),
+];
+
+/// A Secure DNS choice Orbit accepts: nothing (system DNS), a provider name, or an https address.
+fn valid_secure_dns(v: &str) -> bool {
+    let v = v.trim();
+    v.is_empty() || DOH_PROVIDERS.iter().any(|(n, _)| *n == v) || doh_custom(v).is_some()
+}
+
+/// A custom server address: https, a host name or public-looking address, no credentials,
+/// no characters that could end the engine switch it is written into.
+fn doh_custom(v: &str) -> Option<String> {
+    if v.len() > 300 || !v.starts_with("https://") || !v.bytes().all(|b| b.is_ascii_graphic()) {
+        return None;
+    }
+    if v.contains(['"', '\'', ' ', '`', '^', '%', '<', '>', '{', '}', '|', '\\', ',', ';']) {
+        return None;
+    }
+    let u = Url::parse(v).ok()?;
+    if u.scheme() != "https" || !u.username().is_empty() || u.password().is_some() || u.query().is_some() || u.fragment().is_some() {
+        return None;
+    }
+    let host = u.host_str()?;
+    if !host.contains('.') && host.parse::<std::net::IpAddr>().is_err() {
+        return None;
+    }
+    Some(u.to_string())
+}
+
+/// The DNS-over-HTTPS server address for a Secure DNS choice, or None for the system's DNS.
+fn doh_template(choice: &str) -> Option<String> {
+    let c = choice.trim();
+    DOH_PROVIDERS.iter().find(|(n, _)| *n == c).map(|(_, u)| u.to_string()).or_else(|| doh_custom(c))
+}
+
+/// The engine switches for a Secure DNS choice (Windows, where Orbit sets the engine's switches).
+/// Fallback is on: a network that blocks secure DNS (a sign-in page at a cafe, a company network)
+/// still loads pages through the system's DNS instead of breaking.
+/// The address is percent-escaped because the switch value is itself split on `/`.
+fn doh_engine_args(choice: &str) -> String {
+    let Some(t) = doh_template(choice) else { return String::new() };
+    let mut esc = String::new();
+    for b in t.bytes() {
+        if b.is_ascii_alphanumeric() || b == b'-' || b == b'.' || b == b'_' || b == b'~' {
+            esc.push(b as char);
+        } else {
+            esc.push_str(&format!("%{b:02X}"));
+        }
+    }
+    format!(" --enable-features=DnsOverHttps:Fallback/true/Templates/{esc}")
+}
+
+/// Set once at start from the saved choice; the engine's switches cannot change afterwards.
+static SECURE_DNS: OnceLock<String> = OnceLock::new();
 
 fn valid_region(s: &str) -> bool {
     s.is_empty() || (s.len() == 2 && s.bytes().all(|b| b.is_ascii_uppercase()))
@@ -1576,6 +1666,8 @@ fn open_private_window() {
 enum UserEvent {
     /// A message from the toolbar.
     Ui(String),
+    /// A picture of a page for the screenshot editor: tab id, JSON.
+    Shot(u32, String),
     /// A keyboard shortcut forwarded from a page, tagged with its tab id.
     TabKey(u32, String),
     /// A reserved browser shortcut caught by the host before any page saw it (see `winkeys`).
@@ -1681,6 +1773,14 @@ struct Tab {
     pinned: bool,
     /// The page's preview image and description, for the tab hover card.
     meta: Option<serde_json::Value>,
+    /// The workspace this tab belongs to (0 is Main).
+    ws: u32,
+}
+
+/// A named set of tabs. Only the tabs of the active workspace show in the tab strip.
+struct Workspace {
+    id: u32,
+    name: String,
 }
 
 struct App {
@@ -1698,6 +1798,12 @@ struct App {
     private: bool,
     groups: Vec<Group>,
     next_group: u32,
+    /// The latest page picture for the screenshot editor: JSON with the picture and a number.
+    shot: Option<serde_json::Value>,
+    shot_n: u32,
+    workspaces: Vec<Workspace>,
+    ws_active: u32,
+    next_ws: u32,
     scripts_js: Vec<String>,
     trace: HashMap<u32, serde_json::Value>,
     /// The settings as read from settings.json, before switches and Settings-page values.
@@ -1784,6 +1890,11 @@ impl App {
             private,
             groups: Vec::new(),
             next_group: 1,
+            shot: None,
+            shot_n: 0,
+            workspaces: vec![Workspace { id: 0, name: "Main".into() }],
+            ws_active: 0,
+            next_ws: 1,
             scripts_js: Vec::new(),
             trace: HashMap::new(),
             base,
@@ -1966,6 +2077,10 @@ impl App {
                     if let Some(j) = authed(json) {
                         let _ = p_key.send_event(UserEvent::Mirror(id, j.to_string()));
                     }
+                } else if let Some(json) = body.strip_prefix("shot:") {
+                    if let Some(j) = authed(json) {
+                        let _ = p_key.send_event(UserEvent::Shot(id, j.to_string()));
+                    }
                 } else if let Some(json) = body.strip_prefix("media:") {
                     let _ = p_key.send_event(UserEvent::Media(id, json.to_string()));
                 } else if let Some(json) = body.strip_prefix("pick:") {
@@ -2111,13 +2226,17 @@ impl App {
     fn push_state(&self) {
         let Some(ui) = &self.ui else { return };
         if self.session_on && !self.private && self.app_url.is_none() && !self.setup {
-            let urls: Vec<String> = self
+            let kept: Vec<&Tab> = self
                 .tabs
                 .iter()
-                .map(|t| t.url.clone())
-                .filter(|u| u != PROFILES_URL && u.len() < 2000 && !u.starts_with("view-source:"))
+                .filter(|t| t.url != PROFILES_URL && t.url != SCREENSHOT_URL && t.url.len() < 2000 && !t.url.starts_with("view-source:"))
                 .collect();
-            store::session_save(&urls, self.active);
+            let urls: Vec<String> = kept.iter().map(|t| t.url.clone()).collect();
+            let extra = serde_json::json!({
+                "ws": kept.iter().map(|t| t.ws).collect::<Vec<_>>(),
+                "workspaces": self.workspaces.iter().map(|w| serde_json::json!({ "id": w.id, "name": w.name })).collect::<Vec<_>>(),
+            });
+            store::session_save(&urls, self.active, extra);
         }
         let tabs: Vec<serde_json::Value> = self
             .tabs
@@ -2140,6 +2259,7 @@ impl App {
                     "media": t.media,
                     "zoom": t.zoom,
                     "pinned": t.pinned,
+                    "ws": t.ws,
                     "icon": t.meta.as_ref().map(|m| m["icon"].clone()),
                 })
             })
@@ -2159,6 +2279,8 @@ impl App {
         let payload = serde_json::json!({
             "tabs": tabs,
             "groups": groups,
+            "workspaces": self.workspaces.iter().map(|w| serde_json::json!({ "id": w.id, "name": w.name, "count": self.tabs.iter().filter(|t| t.ws == w.id).count() })).collect::<Vec<_>>(),
+            "ws": self.ws_active,
             "theme": self.theme_id(),
             "private": self.private,
             "split": self.split,
@@ -2170,6 +2292,11 @@ impl App {
             "vertical": VERT.load(Ordering::Relaxed),
             "look": self.look(),
             "mirror": self.tabs.get(self.active).map(|t| t.view.is_some()).unwrap_or(false),
+            "exts": if extensions::SUPPORTED && !self.private && extensions::path().is_some() {
+                webstore::toolbar_items().iter().map(|e| serde_json::json!({ "id": e.id, "name": e.name, "icon": e.icon })).collect::<Vec<_>>()
+            } else {
+                Vec::new()
+            },
             "profiles": store::profiles().iter().map(|p| serde_json::json!({ "id": p.id, "name": p.name, "color": p.color })).collect::<Vec<_>>(),
             "me": serde_json::json!({ "id": self.me.id, "name": self.me.name, "color": self.me.color, "guest": store::is_guest(), "avatar": store::account_avatar(&self.me.id), "sync": store::account_status() }),
             "downloads": self.store.data.downloads.iter().take(8).map(|d| serde_json::json!({
@@ -2436,6 +2563,7 @@ impl App {
                 g.collapsed = false;
             }
         }
+        self.ws_active = self.tabs[idx].ws;
         let prev_id = self.tabs.get(self.active).map(|t| t.id);
         if let Some(p) = prev_id.filter(|p| *p != self.tabs[idx].id) {
             self.prev_active = Some((p, Instant::now()));
@@ -2509,6 +2637,7 @@ impl App {
             zoom: 1.0,
             meta: None,
             pinned: false,
+            ws: self.ws_active,
         });
         let last = self.tabs.len() - 1;
         self.activate(last);
@@ -2539,6 +2668,7 @@ impl App {
                 zoom: 1.0,
                 meta: None,
                 pinned: false,
+                ws: self.tabs.get(self.active).map(|t| t.ws).unwrap_or(self.ws_active),
             },
         );
         self.push_state();
@@ -2559,17 +2689,115 @@ impl App {
                 self.closed_tabs.remove(0);
             }
         }
+        let closed_ws = self.tabs[idx].ws;
+        let was_active = idx == self.active;
         self.tabs.remove(idx);
         self.prune_groups();
-        let next = if idx < self.active {
-            self.active - 1
-        } else if idx == self.active {
-            idx.min(self.tabs.len() - 1)
+        if was_active {
+            // Stay in the same workspace; when it has no tabs left, it gets a fresh one.
+            match self.ws_pick(closed_ws, idx.min(self.tabs.len() - 1)) {
+                Some(next) => self.activate(next),
+                None => {
+                    self.ws_active = closed_ws;
+                    let home = self.settings.homepage.clone();
+                    self.open_tab(&home, false);
+                }
+            }
         } else {
-            self.active
-        };
-        self.activate(next);
+            let next = if idx < self.active { self.active - 1 } else { self.active };
+            self.activate(next);
+        }
         false
+    }
+
+    /// The tab of workspace `ws` nearest to index `near`, looking right first.
+    fn ws_pick(&self, ws: u32, near: usize) -> Option<usize> {
+        let n = self.tabs.len();
+        (near..n).chain((0..near.min(n)).rev()).find(|&i| self.tabs[i].ws == ws)
+    }
+
+    /// Indexes of the tabs in the active workspace, in strip order.
+    fn ws_indexes(&self) -> Vec<usize> {
+        (0..self.tabs.len()).filter(|&i| self.tabs[i].ws == self.ws_active).collect()
+    }
+
+    fn workspace_cmd(&mut self, m: &UiMsg) {
+        let name: String = m.text.split_whitespace().collect::<Vec<_>>().join(" ").chars().take(24).collect();
+        match m.cmd.as_str() {
+            "ws_new" => {
+                if self.workspaces.len() >= 12 || name.is_empty() {
+                    return;
+                }
+                let id = self.next_ws;
+                self.next_ws += 1;
+                self.workspaces.push(Workspace { id, name });
+                self.ws_active = id;
+                let home = self.settings.homepage.clone();
+                self.open_tab(&home, true);
+            }
+            "ws_switch" => {
+                if !self.workspaces.iter().any(|w| w.id == m.gid) || m.gid == self.ws_active {
+                    return;
+                }
+                let best = (0..self.tabs.len())
+                    .filter(|&i| self.tabs[i].ws == m.gid)
+                    .max_by_key(|&i| self.tabs[i].last_active);
+                match best {
+                    Some(i) => self.activate(i),
+                    None => {
+                        self.ws_active = m.gid;
+                        let home = self.settings.homepage.clone();
+                        self.open_tab(&home, true);
+                    }
+                }
+            }
+            "ws_rename" => {
+                if let Some(w) = self.workspaces.iter_mut().find(|w| w.id == m.gid) {
+                    if !name.is_empty() {
+                        w.name = name;
+                    }
+                }
+                self.push_state();
+            }
+            "ws_delete" => {
+                if m.gid == 0 || !self.workspaces.iter().any(|w| w.id == m.gid) {
+                    return;
+                }
+                // Its tabs are kept: they move to Main.
+                for t in self.tabs.iter_mut().filter(|t| t.ws == m.gid) {
+                    t.ws = 0;
+                }
+                self.workspaces.retain(|w| w.id != m.gid);
+                let a = self.active;
+                self.activate(a);
+            }
+            "tab_ws" => {
+                // Move tab `m.id` into workspace `m.gid`.
+                if !self.workspaces.iter().any(|w| w.id == m.gid) {
+                    return;
+                }
+                let Some(i) = self.tab_index(m.id) else { return };
+                let from = self.tabs[i].ws;
+                if from == m.gid {
+                    return;
+                }
+                self.tabs[i].ws = m.gid;
+                if i == self.active {
+                    // The tab leaves the workspace being shown: stay in it.
+                    match self.ws_pick(from, i) {
+                        Some(n) => self.activate(n),
+                        None => {
+                            self.ws_active = from;
+                            let home = self.settings.homepage.clone();
+                            self.open_tab(&home, false);
+                        }
+                    }
+                } else {
+                    self.push_state();
+                }
+            }
+            _ => {}
+        }
     }
 
     fn navigate(&mut self, url: &str) {
@@ -2645,6 +2873,9 @@ impl App {
             "startup": d.prefs.get("startup").cloned().unwrap_or_else(|| "restore".into()),
             "look": self.look(),
         });
+        if url == SCREENSHOT_URL {
+            v["shot"] = self.shot.clone().unwrap_or(serde_json::Value::Null);
+        }
         if url == NEWTAB_URL {
             if let Some(d) = self.background_data() {
                 v["look"]["bgdata"] = serde_json::json!(d);
@@ -2726,6 +2957,8 @@ impl App {
                     "version": env!("CARGO_PKG_VERSION"),
                     "language": s.language,
                     "region": s.region,
+                    "secure_dns": s.secure_dns,
+                    "secure_dns_works": cfg!(windows),
                 });
                 if url == WELCOME_URL {
                     v["found"] = serde_json::json!(import::detect()
@@ -2961,7 +3194,7 @@ impl App {
                             Err(e) => UserEvent::Webstore(e, None),
                         },
                         _ => match webstore::install(&text) {
-                            Ok(r) => UserEvent::Webstore(format!("Installed {} {}. It starts working the next time you start Orbit.", r.name, r.version), None),
+                            Ok(r) => UserEvent::Webstore(format!("Installed {} {}. Close every Orbit window and open Orbit again: it then starts working, and its button appears in the toolbar next to your profile.", r.name, r.version), None),
                             Err(e) => UserEvent::Webstore(e, None),
                         },
                     };
@@ -3047,6 +3280,7 @@ impl App {
             "onboarded" => value.trim() == "1",
             "language" => value.trim().is_empty() || LANGUAGES.contains(&value.trim()),
             "region" => valid_region(value.trim()),
+            "secure_dns" => valid_secure_dns(value.trim()),
             "startup" => matches!(value.trim(), "restore" | "newtab"),
             "bookmarks_bar" => matches!(value.trim(), "0" | "1"),
             "accent" => valid_hex(value.trim()) || value.trim().is_empty(),
@@ -3157,6 +3391,18 @@ impl App {
         self.mirror_tab = Some(aid);
     }
 
+    /// A toolbar extension button: opens the extension's popup page in a tab. WebView2 has no
+    /// popup of its own for embedded browsers, so the page opens as a tab.
+    fn open_extension(&mut self, id: &str) {
+        if !webstore::valid_key(id) {
+            return;
+        }
+        let Some(item) = webstore::toolbar_items().into_iter().find(|e| e.id == id) else {
+            return;
+        };
+        self.open_tab(&format!("chrome-extension://{}/{}", item.id, item.page), false);
+    }
+
     fn mirror_hide(&mut self) {
         if let Some(id) = self.mirror_tab.take() {
             if let Some(v) = self
@@ -3171,6 +3417,57 @@ impl App {
     }
 
     /// A click or key in a popup copy: the real popup in the toolbar handles it.
+    fn notify_ui(&self, msg: &str) {
+        self.show_dialog(hooks::Dialog { id: 0, kind: "alert".into(), host: "Orbit".into(), message: msg.into(), value: String::new() });
+    }
+
+    /// Asks the page being viewed for a picture of itself; it comes back as `UserEvent::Shot`.
+    fn take_shot(&mut self, mode: &str) {
+        let Some(t) = self.tabs.get(self.active) else { return };
+        let web = t.url.starts_with("http://") || t.url.starts_with("https://");
+        if !web || t.view.is_none() {
+            self.notify_ui("Orbit can only take a screenshot of a web page.");
+            return;
+        }
+        let js = format!(
+            "try{{(({SHOT_JS})((function(globalThis){{{SHOT_LIB}\n;return globalThis.htmlToImage;}})({{}}),{},{}));}}catch(e){{window.ipc.postMessage('shot:'+{}+'\\n'+JSON.stringify({{error:'This page could not be captured.'}}));}}",
+            js_string(mode),
+            js_string(hooks::msg_key()),
+            js_string(hooks::msg_key())
+        );
+        if let Some(v) = &t.view {
+            let _ = v.evaluate_script(&js);
+        }
+    }
+
+    fn shot_event(&mut self, id: u32, json: &str) {
+        // Only the tab that is being looked at asked for a picture.
+        if self.tabs.get(self.active).map(|t| t.id) != Some(id) || json.len() > 26_000_000 {
+            return;
+        }
+        let Ok(mut v) = serde_json::from_str::<serde_json::Value>(json) else { return };
+        if let Some(e) = v.get("error").and_then(|e| e.as_str()) {
+            let e = e.chars().take(160).collect::<String>();
+            self.notify_ui(&e);
+            return;
+        }
+        let ok = v.get("png").and_then(|p| p.as_str()).map(|p| p.starts_with("data:image/png;base64,")).unwrap_or(false);
+        if !ok {
+            return;
+        }
+        self.shot_n += 1;
+        v["n"] = self.shot_n.into();
+        // Only these fields reach the editor.
+        let keep = serde_json::json!({
+            "png": v["png"], "w": v["w"], "h": v["h"], "n": v["n"],
+            "title": v["title"].as_str().unwrap_or("").chars().take(200).collect::<String>(),
+            "url": v["url"].as_str().unwrap_or("").chars().take(500).collect::<String>(),
+        });
+        self.shot = Some(keep);
+        self.open_internal(SCREENSHOT_URL);
+        self.push_pages();
+    }
+
     fn mirror_event(&mut self, id: u32, json: &str) {
         if self.mirror_tab == Some(id) {
             self.ui_script(&format!(
@@ -3592,6 +3889,9 @@ impl App {
             }
             "welcome" => self.open_internal(WELCOME_URL),
             "notes" => self.open_internal(NOTES_URL),
+            "screenshot" => self.take_shot("visible"),
+            "screenshot_full" => self.take_shot("full"),
+            "screenshot_open" => self.open_internal(SCREENSHOT_URL),
             "reading" => self.open_internal(READING_URL),
             "apps" => self.open_internal(APPS_URL),
             "performance" | "tasks" => self.open_internal(PERF_URL),
@@ -3678,19 +3978,18 @@ impl App {
             "settings" | "clear_data" => self.open_internal(SETTINGS_URL),
             "private" => open_private_window(),
             "next_tab" | "prev_tab" => {
-                let n = self.tabs.len();
+                let list = self.ws_indexes();
+                let n = list.len();
                 if n > 1 {
-                    let i = if key == "next_tab" {
-                        (self.active + 1) % n
-                    } else {
-                        (self.active + n - 1) % n
-                    };
-                    self.activate(i);
+                    let at = list.iter().position(|&i| i == self.active).unwrap_or(0);
+                    let to = if key == "next_tab" { (at + 1) % n } else { (at + n - 1) % n };
+                    self.activate(list[to]);
                 }
             }
             "last_tab" => {
-                let last = self.tabs.len().saturating_sub(1);
-                self.activate(last);
+                if let Some(&last) = self.ws_indexes().last() {
+                    self.activate(last);
+                }
             }
             "tab_left" | "tab_right" => {
                 let n = self.tabs.len();
@@ -3766,8 +4065,8 @@ impl App {
             }),
             k if k.starts_with("tab_") => {
                 if let Some(n) = k[4..].parse::<usize>().ok().filter(|n| *n >= 1) {
-                    if n <= self.tabs.len() {
-                        self.activate(n - 1);
+                    if let Some(&i) = self.ws_indexes().get(n - 1) {
+                        self.activate(i);
                     }
                 }
             }
@@ -3818,6 +4117,7 @@ impl App {
         match m.cmd.as_str() {
             "ready" => self.push_state(),
             "overlay" => self.set_overlay(m.open),
+            "ext_open" => self.open_extension(&m.text),
             "mirror_show" => self.mirror_show(&m.text),
             "mirror_hide" => self.mirror_hide(),
             "tip" => self.show_tip(&m),
@@ -3903,11 +4203,12 @@ impl App {
             "tab_close_others" | "tab_close_right" => {
                 if let Some(i) = self.tabs.iter().position(|t| t.id == m.id) {
                     let right = m.cmd == "tab_close_right";
+                    let ws = self.tabs[i].ws;
                     let ids: Vec<u32> = self
                         .tabs
                         .iter()
                         .enumerate()
-                        .filter(|(j, _)| if right { *j > i } else { *j != i })
+                        .filter(|(j, t)| t.ws == ws && if right { *j > i } else { *j != i })
                         .map(|(_, t)| t.id)
                         .collect();
                     for id in ids {
@@ -4062,6 +4363,7 @@ impl App {
                     self.shutdown(el);
                 }
             }
+            "ws_new" | "ws_switch" | "ws_rename" | "ws_delete" | "tab_ws" => self.workspace_cmd(&m),
             "tab_move" => {
                 if let Some(from) = self.tab_index(m.id) {
                     let to = (m.n as usize).min(self.tabs.len().saturating_sub(1));
@@ -4096,6 +4398,24 @@ impl App {
         }
         let visible = !self.overlay && self.tabs.get(self.active).map(|t| t.id) == Some(id);
         match m.cmd.as_str() {
+            "shot_save" if url == SCREENSHOT_URL => {
+                // The edited picture arrives as base64 PNG text and is written to Downloads.
+                use base64::Engine;
+                let raw = m.text.strip_prefix("data:image/png;base64,").unwrap_or("");
+                let Ok(bytes) = base64::engine::general_purpose::STANDARD.decode(raw) else { return };
+                if bytes.len() < 8 || bytes.len() > 40_000_000 || &bytes[1..4] != b"PNG" {
+                    return;
+                }
+                let stamp = file_stamp(std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0));
+                let path = unique_path(download_dir().join(format!("Orbit screenshot {stamp}.png")));
+                let msg = match fs::write(&path, &bytes) {
+                    Ok(()) => format!("Saved to {}", path.display()),
+                    Err(e) => format!("Could not save the screenshot: {e}"),
+                };
+                if let Some(v) = self.tabs.iter().find(|t| t.id == id).and_then(|t| t.view.as_ref()) {
+                    let _ = v.evaluate_script(&format!("window.shotSaved&&window.shotSaved({});", js_string(&msg)));
+                }
+            }
             "ready" => {
                 if url == EXTENSIONS_URL {
                     self.reload_scripts();
@@ -4561,6 +4881,15 @@ impl ApplicationHandler<UserEvent> for App {
         match restore.then(store::session_load).flatten() {
             Some((urls, act)) => {
                 let act = act.min(urls.len() - 1);
+                let (saved_ws, tab_ws) = store::session_workspaces();
+                for (id, name) in saved_ws.into_iter().filter(|(id, _)| *id != 0) {
+                    if self.workspaces.len() < 12 && !self.workspaces.iter().any(|w| w.id == id) {
+                        self.next_ws = self.next_ws.max(id + 1);
+                        self.workspaces.push(Workspace { id, name });
+                    }
+                }
+                let ws_of = |app: &App, i: usize| tab_ws.get(i).copied().filter(|w| app.workspaces.iter().any(|x| x.id == *w)).unwrap_or(0);
+                self.ws_active = ws_of(self, act);
                 for (i, u) in urls.iter().enumerate() {
                     if i == act {
                         self.open_tab(u, false);
@@ -4587,6 +4916,7 @@ impl ApplicationHandler<UserEvent> for App {
                             zoom: 1.0,
                             meta: None,
                             pinned: false,
+                            ws: ws_of(self, i),
                         });
                     }
                 }
@@ -4770,6 +5100,7 @@ impl ApplicationHandler<UserEvent> for App {
                 }
             }
             UserEvent::Mirror(id, json) => self.mirror_event(id, &json),
+            UserEvent::Shot(id, json) => self.shot_event(id, &json),
             UserEvent::Meta(id, json) => {
                 if json.len() < 2000 {
                     if let Some(t) = self.tabs.iter_mut().find(|t| t.id == id) {
@@ -5198,6 +5529,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
     APPMODE.store(app_url.is_some(), Ordering::Relaxed);
     let store = Store::open(private);
+    {
+        let mut ps = HashMap::new();
+        if let Some(v) = store.data.prefs.get("secure_dns") {
+            ps.insert("secure_dns".to_string(), v.clone());
+        }
+        let mut tmp = settings.clone();
+        apply_prefs(&mut tmp, &ps);
+        let _ = SECURE_DNS.set(tmp.secure_dns);
+    }
     extensions::prepare(private, |key| {
         store
             .data
@@ -5250,6 +5590,36 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 }
 
 #[cfg(test)]
+mod secure_dns_tests {
+    use super::*;
+
+    #[test]
+    fn providers_and_custom_addresses() {
+        assert!(valid_secure_dns(""));
+        assert!(valid_secure_dns("cloudflare"));
+        assert!(valid_secure_dns("https://dns.example.net/dns-query"));
+        let bad = [
+            "http://dns.example.net/dns-query", "https://user:pw@dns.example.net/x", "https://dns.example.net/x?a=b", "https://localhost/x",
+            "https://a.example/x y", "https://a.example/x\\y", "https://a.example/x\" --evil", "javascript:alert(1)", "ftp://a.example", "nonsense",
+        ];
+        for b in bad {
+            assert!(!valid_secure_dns(b), "{b}");
+        }
+    }
+
+    #[test]
+    fn engine_switch_is_one_clean_value() {
+        assert_eq!(doh_engine_args(""), "");
+        let a = doh_engine_args("quad9");
+        assert!(a.starts_with(" --enable-features=DnsOverHttps:Fallback/true/Templates/https%3A%2F%2Fdns.quad9.net%2Fdns-query"), "{a}");
+        assert!(!a[1..].contains(' '));
+        for p in DOH_PROVIDERS {
+            assert!(doh_template(p.0).is_some() && p.1.starts_with("https://"));
+        }
+    }
+}
+
+#[cfg(test)]
 mod engine_list_tests {
     #[test]
     fn bundled_engines_are_plain_web_searches() {
@@ -5291,5 +5661,15 @@ mod engine_list_tests {
         assert!(!super::valid_shortcut("@history") && !super::valid_shortcut("@tabs") && !super::valid_shortcut("@bookmarks"));
         assert!(super::expand_shortcut("@nope cats").is_none());
         assert!(super::expand_shortcut("hello @ddg").is_none());
+    }
+}
+
+#[cfg(test)]
+mod shot_tests {
+    #[test]
+    fn stamp_matches_known_dates() {
+        assert_eq!(super::file_stamp(0), "1970-01-01 00.00.00");
+        assert_eq!(super::file_stamp(1_781_624_467), "2026-06-16 15.41.07");
+        assert_eq!(super::file_stamp(951_782_400), "2000-02-29 00.00.00");
     }
 }

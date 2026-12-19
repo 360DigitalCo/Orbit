@@ -92,6 +92,11 @@
   .tab .x { width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; display: flex; align-items: center; justify-content: center; flex: none; }
   .tab .x:hover, button.nb:hover { background: var(--hover); }
   svg.i { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  #wsbtn { height: 26px; margin: 0 6px 4px 0; padding: 0 9px 0 7px; border: 0; border-radius: 13px; background: var(--hover); color: var(--ink-soft); display: none; align-items: center; gap: 5px; flex: none; font: 600 12px/1 inherit; max-width: 130px; }
+  #wsbtn.on { display: flex; }
+  #wsbtn:hover { color: var(--ink); }
+  #wsbtn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  body.rail #wsbtn { margin: 4px 0 0; border-radius: 8px; height: 30px; max-width: none; }
   #newtab { width: 28px; height: 28px; margin: 0 0 4px 4px; border: 0; border-radius: 50%; background: none; color: var(--ink-soft); display: flex; align-items: center; justify-content: center; flex: none; }
   #newtab:hover { background: var(--hover); }
   #bar { height: 42px; display: flex; align-items: center; gap: 2px; padding: 0 8px; background: var(--paper); border-bottom: 1px solid var(--tab-line); }
@@ -256,6 +261,12 @@
   .tab .aud { width: 16px; height: 16px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--accent); display: flex; align-items: center; justify-content: center; flex: none; }
   .tab .aud:hover { background: var(--hover); }
   .tab .aud svg { width: 12px; height: 12px; }
+  #exts { display: flex; align-items: center; flex: none; }
+  #exts:empty { display: none; }
+  #exts button.nb { width: 30px; height: 30px; }
+  #exts button.nb img { width: 18px; height: 18px; border-radius: 4px; display: block; }
+  #exts button.nb b { width: 18px; height: 18px; border-radius: 5px; background: var(--accent); color: #fff; font: 700 11px/18px system-ui, sans-serif; text-align: center; }
+  body.app #exts, body.rail #exts { display: none; }
   #prof { position: relative; overflow: visible; }
   #prof[data-sync]:not([data-sync="off"])::after { content: ""; position: absolute; right: -2px; bottom: -2px; width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--paper); background: #2f9e44; }
   #prof[data-sync="stale"]::after { background: #c79200; }
@@ -427,6 +438,7 @@
       <svg viewBox="-2 -2 28 28" style="overflow:visible" aria-hidden="true"><defs><clipPath id="ob-f-ui"><rect x="-4" y="12" width="32" height="16"/></clipPath></defs><g transform="rotate(-24 12 12)"><ellipse cx="12" cy="12" rx="10.5" ry="3.7" fill="none" stroke="currentColor" stroke-width="1.1" opacity=".5"/><circle r="1.9" style="fill:var(--paper,#fff)" stroke="currentColor" stroke-width="1.1"><animateMotion dur="5s" repeatCount="indefinite" path="M22.5 12 A10.5 3.7 0 1 1 1.5 12 A10.5 3.7 0 1 1 22.5 12"/></circle><circle cx="12" cy="12" r="5.8" fill="currentColor"/><path d="M1.5 12 A10.5 3.7 0 0 0 22.5 12" fill="none" stroke="currentColor" stroke-width="1.1" opacity=".5"/><g clip-path="url(#ob-f-ui)"><circle r="1.9" style="fill:var(--paper,#fff)" stroke="currentColor" stroke-width="1.1"><animateMotion dur="5s" repeatCount="indefinite" path="M22.5 12 A10.5 3.7 0 1 1 1.5 12 A10.5 3.7 0 1 1 22.5 12"/></circle></g></g></svg>
     </div>
     <button id="tabsearch" title="Search tabs"><svg class="i" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3.5 3.5"/></svg></button>
+    <button id="wsbtn" title="Workspaces"><svg class="i" viewBox="0 0 16 16"><rect x="2" y="2.5" width="12" height="4" rx="1"/><rect x="2" y="9.5" width="12" height="4" rx="1"/></svg><span id="wsname">Main</span></button>
     <div id="strip" style="display:contents"></div>
     <button id="newtab" title="New tab"><svg class="i" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></svg></button>
     <div class="grow"></div>
@@ -444,6 +456,7 @@
     </div>
     <button class="nb" id="med" title="Media controls" hidden><svg class="i" viewBox="0 0 16 16"><path d="M6 11.5V4l6-1.5V10"/><circle cx="4.5" cy="11.5" r="1.8"/><circle cx="10.5" cy="10" r="1.8"/></svg></button>
     <button class="nb" id="dl" title="Downloads" hidden><svg class="i" viewBox="0 0 16 16"><path d="M8 2.5v8M4.5 7.5 8 11l3.5-3.5M3 13.5h10"/></svg><span class="ring"></span><span class="dot"></span></button>
+    <span id="exts"></span>
     <button class="nb" id="prof" title="You"></button>
     <button class="nb" id="menu" title="Menu" aria-haspopup="menu"><svg class="i" viewBox="0 0 16 16"><circle cx="8" cy="3.5" r="1.25" fill="currentColor" stroke="none"/><circle cx="8" cy="8" r="1.25" fill="currentColor" stroke="none"/><circle cx="8" cy="12.5" r="1.25" fill="currentColor" stroke="none"/></svg></button>
   </div>
@@ -486,6 +499,8 @@
       <button class="c-dropdown__item mn-row" role="menuitem" data-key="find" data-i="find"><span class="mn-ic"></span><span class="mn-tx">Find in page…</span><span class="mn-sc">Ctrl+F</span></button>
       <button class="c-dropdown__item mn-row" role="menuitem" data-cmd="reader" data-i="read"><span class="mn-ic"></span><span class="mn-tx">Reader mode</span><span class="mn-sc">Ctrl+Alt+R</span></button>
       <button class="c-dropdown__item mn-row" role="menuitem" data-cmd="dark" data-i="moon"><span class="mn-ic"></span><span class="mn-tx">Dark pages</span><span class="mn-sc">Ctrl+Alt+D</span></button>
+      <button class="c-dropdown__item mn-row" role="menuitem" data-key="screenshot" data-i="shot"><span class="mn-ic"></span><span class="mn-tx">Screenshot</span><span class="mn-sc">Ctrl+Shift+X</span></button>
+      <button class="c-dropdown__item mn-row" role="menuitem" data-key="screenshot_full" data-i="shot"><span class="mn-ic"></span><span class="mn-tx">Screenshot of the whole page</span></button>
       <button class="c-dropdown__item mn-row" role="menuitem" data-cmd="split" data-i="split"><span class="mn-ic"></span><span class="mn-tx">Split view</span><span class="mn-sc">Ctrl+Shift+S</span></button>
       <button class="c-dropdown__item mn-row" role="menuitem" data-cmd="install_app" data-i="down"><span class="mn-ic"></span><span class="mn-tx">Install this site as an app</span></button>
       <button class="c-dropdown__item mn-row" role="menuitem" data-cmd="devtools" data-i="code"><span class="mn-ic"></span><span class="mn-tx">Developer tools</span><span class="mn-sc">F12</span></button>
@@ -576,7 +591,8 @@
   var swatches = document.getElementById('swatches') || document.createElement('div');
   var GROUP_COLORS = [['Blue', '#4a86f0'], ['Red', '#e5534b'], ['Yellow', '#d99a1f'], ['Green', '#2ea06b'], ['Purple', '#a66bd6'], ['Pink', '#e06aa0'], ['Cyan', '#25a8b6'], ['Grey', '#7d879b']];
   var THEMES = [['blue', 'Blue', '#1a62e6'], ['teal', 'Teal', '#049a8b'], ['violet', 'Violet', '#6e2fda'], ['rose', 'Rose', '#d11a57'], ['amber', 'Amber', '#c26c0a'], ['graphite', 'Graphite', '#4c5361']];
-  var renameGid = 0;
+  var renameGid = 0, renameMode = 'group';
+  var wsBtn = document.getElementById('wsbtn');
   var REQUIRED = 'CLEAR';
   var overlay = false;
 
@@ -615,7 +631,13 @@
     });
     strip.textContent = '';
     var prev = null;
+    var wsList = state.workspaces || [];
+    var wsCur = null;
+    wsList.forEach(function (w) { if (w.id === state.ws) wsCur = w; });
+    document.getElementById('wsname').textContent = wsCur ? wsCur.name : 'Main';
+    wsBtn.classList.toggle('on', wsList.length > 1 || (state.ws || 0) !== 0);
     state.tabs.forEach(function (t) {
+      if ((t.ws || 0) !== (state.ws || 0)) return;
       var g = t.group ? groupById(t.group) : null;
       if (g && g.id !== prev) {
         var chip = document.createElement('div');
@@ -710,6 +732,7 @@
     if (l.scheme === 'light' || l.scheme === 'dark') r.dataset.scheme = l.scheme; else delete r.dataset.scheme;
     canMirror = !!s.mirror && !RAIL;
     paintMenu(s);
+    paintExts(s.exts || []);
     var me = s.me || {}, pb = document.getElementById('prof');
     if (pb) { pb.textContent = (me.name || '?').trim().charAt(0).toUpperCase(); pb.style.background = me.color || ''; if (me.avatar) { var im = document.createElement('img'); im.src = me.avatar; im.alt = ''; im.referrerPolicy = 'no-referrer'; im.addEventListener('error', function () { im.remove(); }); pb.textContent = ''; pb.appendChild(im); } pb.title = (me.name || 'You') + (me.guest ? ' (Guest)' : '');
       var sy = me.sync || {}, age = sy.synced ? (Date.now() / 1000 - sy.synced) : 0, ss = 'off', tip = '';
@@ -859,6 +882,11 @@
     ['Close other tabs', '', { cmd: 'key', text: 'close_others' }],
     ['Reopen closed tab', 'Ctrl+Shift+T', { cmd: 'key', text: 'reopen_tab' }],
     ['Split view', 'Ctrl+Shift+S', { cmd: 'key', text: 'split' }],
+    ['Screenshot', 'Ctrl+Shift+X', { cmd: 'key', text: 'screenshot' }],
+    ['Screenshot of the whole page', '', { cmd: 'key', text: 'screenshot_full' }],
+    ['Open the screenshot editor', '', { cmd: 'key', text: 'screenshot_open' }],
+    ['Workspaces: new workspace', '', { cmd: 'ws_prompt' }],
+    ['Workspaces: switch', '', { cmd: 'ws_menu' }],
     ['Translate this page', '', { cmd: 'translate_bar' }],
     ['Send page to your devices', '', { cmd: 'send_tab' }],
     ['Picture in picture', '', { cmd: 'pip' }],
@@ -939,6 +967,8 @@
   function runPalette(i) {
     var it = palItems[i]; if (!it) return;
     closeAll();
+    if (it.run.cmd === 'ws_prompt') { setTimeout(function () { showRename(null, 'ws_new'); }, 0); return; }
+    if (it.run.cmd === 'ws_menu') { setTimeout(function () { var r = wsBtn.getBoundingClientRect(); wsMenu(r.left || 60, (r.bottom || 30) + 4); }, 0); return; }
     if (it.run.cmd === 'newtab_go') { send({ cmd: 'go', text: it.run.text }); } else send(it.run);
   }
   palQ.addEventListener('input', function () { palSel = 0; paintPalette(); });
@@ -1225,6 +1255,11 @@
     (state.groups || []).forEach(function (g) {
       if (g.id !== t.group) items.push({ label: 'Add to ' + gname(g), color: gcolor(g), fn: function () { send({ cmd: 'tab_group_add', id: t.id, gid: g.id }); } });
     });
+    if ((state.workspaces || []).length > 1) {
+      (state.workspaces || []).forEach(function (w) {
+        if (w.id !== t.ws) items.push({ label: 'Move to workspace: ' + w.name, fn: function () { send({ cmd: 'tab_ws', id: t.id, gid: w.id }); } });
+      });
+    }
     items.push('-');
     items.push({ label: 'New tab', fn: function () { send({ cmd: 'newtab' }); } });
     items.push({ label: 'Reload', fn: function () { send({ cmd: 'tab_reload', id: t.id }); } });
@@ -1241,6 +1276,19 @@
     openCtx(x, y, items);
   }
 
+  function wsMenu(x, y) {
+    var items = [];
+    (state.workspaces || []).forEach(function (w) {
+      items.push({ label: (w.id === state.ws ? '\u2713 ' : '') + w.name + '  (' + w.count + ')', fn: function () { send({ cmd: 'ws_switch', gid: w.id }); } });
+    });
+    items.push('-');
+    items.push({ label: 'New workspace\u2026', keep: true, fn: function () { showRename(null, 'ws_new'); } });
+    items.push({ label: 'Rename this workspace\u2026', keep: true, fn: function () { showRename({ id: state.ws, name: wsNameOf(state.ws) }, 'ws_rename'); } });
+    if (state.ws) items.push({ label: 'Delete this workspace (tabs go to Main)', fn: function () { send({ cmd: 'ws_delete', gid: state.ws }); } });
+    openCtx(x, y, items);
+  }
+  function wsNameOf(id) { var n = 'Main'; (state.workspaces || []).forEach(function (w) { if (w.id === id) n = w.name; }); return n; }
+
   function groupMenu(g, x, y) {
     var items = [{ label: 'Rename group…', keep: true, fn: function () { showRename(g); } }];
     GROUP_COLORS.forEach(function (c, i) {
@@ -1252,10 +1300,13 @@
     openCtx(x, y, items);
   }
 
-  function showRename(g) {
+  function showRename(g, mode) {
     ctx.classList.remove('open');
-    renameGid = g.id;
-    rInput.value = g.name || '';
+    renameMode = mode || 'group';
+    document.getElementById('renameTitle').textContent = renameMode === 'group' ? 'Name this group' : (renameMode === 'ws_new' ? 'Name the new workspace' : 'Rename workspace');
+    rInput.placeholder = renameMode === 'group' ? 'Group name' : 'Workspace name';
+    renameGid = g ? g.id : 0;
+    rInput.value = g ? (g.name || '') : '';
     rModal.classList.add('open');
     rModal.setAttribute('aria-hidden', 'false');
     setTimeout(function () { rInput.focus(); rInput.select(); }, 0);
@@ -1330,6 +1381,16 @@
     var payload = { parts: parts, attrs: attrs, bodyClass: document.body.className.replace(/(^|\s)mp(?=\s|$)/g, ''), nofocus: document.activeElement === addr };
     if (!cssSent) { payload.css = shadowCss(); cssSent = true; }
     send({ cmd: 'mirror_show', text: JSON.stringify(payload) });
+    // The page must confirm it drew the copy. If it never does (a page that blocks it, a script
+    // that did not run, a message that was lost) the popup falls back to the full-window one,
+    // so a popup can never silently fail to open.
+    if (!mirrorAck) mirrorAck = setTimeout(function () { mirrorAck = 0; if (overlay && usedMirror) mirrorFail(); }, 900);
+  }
+  var mirrorAck = 0;
+  function mirrorFail() {
+    clearTimeout(mirrorAck); mirrorAck = 0;
+    mirrorBroken = hostKey();
+    if (overlay) { mirrorObs && mirrorObs.disconnect(); send({ cmd: 'mirror_hide' }); usedMirror = false; document.body.classList.remove('mp'); send({ cmd: 'overlay', open: true }); }
   }
   function mirrorStart() {
     cssSent = false;
@@ -1342,7 +1403,7 @@
   }
   function mirrorStop() {
     if (mirrorObs) mirrorObs.disconnect();
-    clearTimeout(mirrorT);
+    clearTimeout(mirrorT); clearTimeout(mirrorAck); mirrorAck = 0;
     send({ cmd: 'mirror_hide' });
   }
 
@@ -1526,7 +1587,8 @@
     mev: function (raw) {
       var m; try { m = JSON.parse(raw); } catch (e) { return; }
       if (m.t === 'outside') { closeMenusOnly(); return; }
-      if (m.t === 'fail') { mirrorBroken = hostKey(); if (overlay) { mirrorObs && mirrorObs.disconnect(); send({ cmd: 'mirror_hide' }); send({ cmd: 'overlay', open: true }); } return; }
+      if (m.t === 'ok') { clearTimeout(mirrorAck); mirrorAck = 0; return; }
+      if (m.t === 'fail') { mirrorFail(); return; }
       var el = (typeof m.mid === 'string' && /^[A-Za-z0-9_-]{1,24}$/.test(m.mid)) ? document.querySelector('[data-mid="' + m.mid + '"]') : null;
       if (m.t === 'click' && el) el.click();
       else if (m.t === 'input' && el) { el.value = m.v; el.dispatchEvent(new Event('input', { bubbles: true })); }
@@ -1617,6 +1679,7 @@
     grid: 'M3 3h4v4H3zM9 3h4v4H9zM3 9h4v4H3zM9 9h4v4H9z', shield: 'M8 2l5 1.800v4c0 3-2.200 5-5 6-2.800-1-5-3-5-6v-4z', key: 'M5.500 10.500a3 3 0 1 1 2.200-1l5 .2V11.500M10.500 10v1.500',
     lock: 'M4 7h8v6.500H4zM5.500 7V5a2.500 2.500 0 0 1 5 0v2', form: 'M3 3h10v10H3zM5.500 6.500h5M5.500 9.500h3', trash: 'M3 4.500h10M6.500 4.500V3h3v1.500M4.500 4.500l.6 8.500h5.800l.6-8.500',
     read: 'M2.500 3.500h11v9h-11zM5 6.500h6M5 9.500h4', moon: 'M12.500 9.500A5 5 0 0 1 6.500 3.500a5 5 0 1 0 6 6z', code: 'M5.500 4.500 2 8l3.500 3.500M10.500 4.500 14 8l-3.500 3.500M9 3 7 13',
+    shot: 'M2.500 5.500V3.500h2M11.500 3.500h2v2M13.500 10.500v2h-2M4.500 12.500h-2v-2M8 6.500a1.500 1.500 0 1 0 0 3 1.500 1.500 0 0 0 0-3z',
     split: 'M2.500 3.500h11v9h-11zM8 3.500v9', vert: 'M2.500 3.500h11v9h-11zM6 3.500v9', bar: 'M2.500 3.500h11v3h-11zM4 9.500h8M4 12h5', cmd: 'M3 12.500l4-4.500-4-4.500M8.500 12.500H13',
     puzzle: 'M6 3h2.500a1.200 1.200 0 0 1 2.400 0H13v3a1.200 1.200 0 0 0 0 2.400V13H9.800a1.200 1.200 0 0 0-2.400 0H3V9.500a1.200 1.200 0 0 1 0-2.400V3z', gauge: 'M2.500 11.500a5.500 5.500 0 1 1 11 0M8 11.500l2.500-3.500',
     doc: 'M4 2.500h5.500L12.500 5.500v8H4zM9.500 2.500v3h3M6 8.500h4M6 11h4', info: 'M8 2.500a5.500 5.500 0 1 0 0 11 5.500 5.500 0 0 0 0-11zM8 7.500v3.500M8 5.200h.01', window: 'M2.500 3.500h11v9h-11zM2.500 6h11', print: 'M4.500 6V2.500h7V6M4.500 11.500h-2v-5h11v5h-2M4.500 9.500h7v4h-7z', find: 'M7 2.500a4.500 4.500 0 1 0 0 9 4.500 4.500 0 0 0 0-9zM10.500 10.500l3 3', full: 'M2.500 6V2.500H6M10 2.500h3.500V6M13.500 10v3.500H10M6 13.500H2.500V10', power: 'M8 2.500v5M4.700 4.700a5 5 0 1 0 6.600 0'
@@ -1627,6 +1690,23 @@
     var sv = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), pa = document.createElementNS('http://www.w3.org/2000/svg', 'path');
     sv.setAttribute('viewBox', '0 0 16 16'); pa.setAttribute('d', d); sv.appendChild(pa); h.appendChild(sv);
   });
+  var extsKey = '';
+  function paintExts(list) {
+    var key = JSON.stringify(list.map(function (e) { return [e.id, e.name, e.icon.length]; }));
+    if (key === extsKey) return;
+    extsKey = key;
+    var box = document.getElementById('exts');
+    if (!box) return;
+    box.textContent = '';
+    list.forEach(function (e) {
+      var b = document.createElement('button');
+      b.className = 'nb'; b.title = e.name; b.setAttribute('aria-label', e.name);
+      if (e.icon) { var im = document.createElement('img'); im.alt = ''; im.src = e.icon; b.appendChild(im); }
+      else { var l = document.createElement('b'); l.textContent = (e.name || '?').trim().charAt(0).toUpperCase(); b.appendChild(l); }
+      b.addEventListener('click', function () { send({ cmd: 'ext_open', text: e.id }); });
+      box.appendChild(b);
+    });
+  }
   function paintMenu(s) {
     var a = (s.tabs || []).filter(function (t) { return t.active; })[0];
     var z = document.getElementById('mnzoom');
@@ -1648,9 +1728,10 @@
   document.getElementById('pickCancel').addEventListener('click', closeAll);
   document.getElementById('pickOk').addEventListener('click', finishPicker);
   document.getElementById('pickAll').addEventListener('change', function () { if (pk.cur) renderPicker(pk.cur); });
+  wsBtn.addEventListener('click', function () { var r = wsBtn.getBoundingClientRect(); wsMenu(r.left, r.bottom + 4); });
   document.getElementById('renameCancel').addEventListener('click', closeAll);
   document.getElementById('renameSave').addEventListener('click', function () {
-    send({ cmd: 'group_rename', gid: renameGid, text: rInput.value });
+    send({ cmd: renameMode === 'group' ? 'group_rename' : renameMode, gid: renameGid, text: rInput.value });
     closeAll();
   });
   rInput.addEventListener('keydown', function (e) {

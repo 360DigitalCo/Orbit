@@ -74,6 +74,10 @@ class MainActivity : Activity(), ScreenHost {
 
     private val tabs = ArrayList<Tab>()
     private var cur = -1
+    /** The workspace being shown in the tab switcher and used for new tabs. */
+    private var curWs = Workspaces.MAIN
+    /** Tabs closed this session (title, address), newest first, for "Recently closed". */
+    private val closedTabs = ArrayList<Pair<String, String>>()
     private val main = Handler(Looper.getMainLooper())
     private var acctMsg = ""
     private lateinit var store: Store
@@ -93,8 +97,11 @@ class MainActivity : Activity(), ScreenHost {
     private var blocked: Set<String> = emptySet()
     private var token = ""
     private var injectJs = ""
-    private var qrJs = ""
-    private var trJs = ""
+    private val qrJs: String by lazy { try { assets.open("qr.js").bufferedReader().readText() } catch (e: Exception) { "" } }
+    private val fpJs: String by lazy {
+        try { assets.open("fingerprint.js").bufferedReader().readText().replace("__SEED__", JSONObject.quote(token)) } catch (e: Exception) { "" }
+    }
+    private val trJs: String by lazy { try { assets.open("translate.js").bufferedReader().readText() } catch (e: Exception) { "" } }
     private val translated = HashSet<Tab>()
     private val offeredLang = HashSet<String>()
     private var offerView: View? = null
@@ -123,8 +130,6 @@ class MainActivity : Activity(), ScreenHost {
         token = Base64.encodeToString(tb, Base64.NO_WRAP or Base64.URL_SAFE)
         blocked = readLines("blocklist.txt").map { it.trim().lowercase() }.filter { it.isNotEmpty() && !it.startsWith("#") }.toSet()
         injectJs = try { assets.open("inject.js").bufferedReader().readText().replace("%TOKEN%", token) } catch (e: Exception) { "" }
-        qrJs = try { assets.open("qr.js").bufferedReader().readText() } catch (e: Exception) { "" }
-        trJs = try { assets.open("translate.js").bufferedReader().readText() } catch (e: Exception) { "" }
         window.statusBarColor = p.paper
         window.navigationBarColor = p.paper
         window.decorView.systemUiVisibility = if (p.dark) View.SYSTEM_UI_FLAG_VISIBLE else View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
@@ -166,7 +171,7 @@ class MainActivity : Activity(), ScreenHost {
     }
 
     private val devPoll = object : Runnable {
-        override fun run() { checkDevices(); main.postDelayed(this, 40000) }
+        override fun run() { checkDevices(); sleepTabs(); main.postDelayed(this, 40000) }
     }
 
     override fun onResume() {
@@ -212,7 +217,7 @@ class MainActivity : Activity(), ScreenHost {
         val pill = LinearLayout(this)
         pill.orientation = LinearLayout.HORIZONTAL
         pill.gravity = Gravity.CENTER_VERTICAL
-        pill.background = rounded(p.field, dp(this, 26).toFloat())
+        pill.background = rounded(p.field, dp(this, 26).toFloat(), p.line, 1)
         lockIcon = IconView(this, "orbit", p.accent)
         lockIcon.setOnClickListener { siteInfo() }
         pill.addView(lockIcon, LinearLayout.LayoutParams(dp(this, 44), dp(this, 44)))
@@ -233,23 +238,27 @@ class MainActivity : Activity(), ScreenHost {
             } else false
         }
         // Swipe sideways across the address to move between tabs, as in Chrome.
-        var sx = 0f; var sy = 0f; var swiping = false
+        var sx = 0f; var sy = 0f; var swiping = false; var swipeDown = false
         address.setOnTouchListener { _, e ->
             when (e.actionMasked) {
-                android.view.MotionEvent.ACTION_DOWN -> { sx = e.rawX; sy = e.rawY; swiping = false; false }
+                android.view.MotionEvent.ACTION_DOWN -> { sx = e.rawX; sy = e.rawY; swiping = false; swipeDown = false; false }
                 android.view.MotionEvent.ACTION_MOVE -> {
                     val dx = e.rawX - sx; val dy = e.rawY - sy
                     if (!address.hasFocus() && Math.abs(dx) > dp(this, 28) && Math.abs(dx) > Math.abs(dy) * 2) swiping = true
-                    swiping
+                    // Swipe down on the address to see all tabs, as in Chrome.
+                    if (!swiping && !address.hasFocus() && dy > dp(this, 44) && dy > Math.abs(dx) * 2) swipeDown = true
+                    swiping || swipeDown
                 }
                 android.view.MotionEvent.ACTION_UP -> {
-                    if (swiping) {
+                    if (swipeDown) {
+                        swipeDown = false; showTabs(); true
+                    } else if (swiping) {
                         val dx = e.rawX - sx
-                        if (tabs.size > 1) select(if (dx < 0) (cur + 1) % tabs.size else (cur + tabs.size - 1) % tabs.size)
+                        val to = Workspaces.step(tabs, cur, if (dx < 0) 1 else -1); if (to != cur) select(to)
                         swiping = false; true
                     } else false
                 }
-                android.view.MotionEvent.ACTION_CANCEL -> { val was = swiping; swiping = false; was }
+                android.view.MotionEvent.ACTION_CANCEL -> { val was = swiping || swipeDown; swiping = false; swipeDown = false; was }
                 else -> false
             }
         }
@@ -296,8 +305,18 @@ class MainActivity : Activity(), ScreenHost {
         progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal)
         progress.max = 100
         progress.visibility = View.GONE
-        progress.progressDrawable.setColorFilter(p.accent, android.graphics.PorterDuff.Mode.SRC_IN)
-        col.addView(progress, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(this, 3)))
+        // A rounded loading bar, as in Chrome's newer design.
+        val barTrack = android.graphics.drawable.GradientDrawable()
+        barTrack.cornerRadius = dp(this, 2).toFloat()
+        barTrack.setColor(Color.TRANSPARENT)
+        val barFill = android.graphics.drawable.GradientDrawable()
+        barFill.cornerRadius = dp(this, 2).toFloat()
+        barFill.setColor(p.accent)
+        val barLayers = android.graphics.drawable.LayerDrawable(arrayOf(barTrack, android.graphics.drawable.ClipDrawable(barFill, Gravity.START, android.graphics.drawable.ClipDrawable.HORIZONTAL)))
+        barLayers.setId(0, android.R.id.background)
+        barLayers.setId(1, android.R.id.progress)
+        progress.progressDrawable = barLayers
+        col.addView(progress, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(this, 4)))
 
         findBar = LinearLayout(this)
         findBar.orientation = LinearLayout.HORIZONTAL
@@ -371,6 +390,7 @@ class MainActivity : Activity(), ScreenHost {
     private fun newTab(url: String, priv: Boolean = false) {
         enterAnim = true
         val t = Tab()
+        t.ws = curWs
         t.priv = priv
         // New tabs go after the pinned ones.
         tabs.add(t)
@@ -399,6 +419,18 @@ class MainActivity : Activity(), ScreenHost {
             val g = Ext.traceglyph(this, token)
             if (g.isNotEmpty()) v.evaluateJavascript(g, null)
         }
+    }
+
+    /**
+     * Fingerprint protection: the same script as desktop Orbit makes canvas, audio and device
+     * readings vary a little per site. Android's WebView has no start-of-page hook without an extra
+     * library, so it runs as soon as the page starts (and again when it finishes, which does nothing
+     * if it already ran). Scripts that read these values before that can still see the real ones,
+     * and frames inside the page are not covered.
+     */
+    private fun protect(v: WebView, url: String) {
+        if (fpJs.isEmpty() || !url.startsWith("http") || url.contains(GAMES_HOST) || !store.settingBool("fingerprint")) return
+        v.evaluateJavascript(fpJs, null)
     }
 
     private fun devTools() {
@@ -461,6 +493,7 @@ class MainActivity : Activity(), ScreenHost {
 
     private fun openSplit(url: String) {
         val t = Tab()
+        t.ws = curWs
         tabs.add(t)
         split = t
         t.pending = null
@@ -727,6 +760,8 @@ class MainActivity : Activity(), ScreenHost {
         showBar(true)
         cur = i
         val t = tabs[i]
+        curWs = t.ws
+        t.lastUsed = System.currentTimeMillis()
         val pend = t.pending
         if (pend != null) {
             t.pending = null
@@ -753,9 +788,18 @@ class MainActivity : Activity(), ScreenHost {
         if (i !in tabs.indices) return
         val t = tabs.removeAt(i)
         if (split === t) split = null
+        if (!t.priv && !t.internal && t.url.startsWith("http")) {
+            closedTabs.removeAll { it.second == t.url }
+            closedTabs.add(0, Pair(t.title, t.url))
+            while (closedTabs.size > 10) closedTabs.removeAt(closedTabs.size - 1)
+        }
         destroyWeb(t)
-        if (tabs.isEmpty()) { newTab(home); return }
-        if (i == cur || cur >= tabs.size) select(minOf(i, tabs.size - 1)) else { if (i < cur) cur--; refreshBar() }
+        if (tabs.isEmpty()) { curWs = t.ws; newTab(home); return }
+        if (i == cur || cur >= tabs.size) {
+            // Stay in the workspace of the tab that was closed; an emptied workspace gets a fresh tab.
+            val next = Workspaces.pick(tabs, t.ws, minOf(i, tabs.size - 1))
+            if (next >= 0) select(next) else { curWs = t.ws; newTab(home) }
+        } else { if (i < cur) cur--; refreshBar() }
         saveSession()
     }
 
@@ -765,18 +809,12 @@ class MainActivity : Activity(), ScreenHost {
         t.hasWeb = false
         (w.parent as? ViewGroup)?.removeView(w)
         main.post { try { w.destroy() } catch (e: Exception) {} }
-        closePdf(t)
-    }
-
-    private fun closePdf(t: Tab) {
-        val d = t.pdf ?: return
-        t.pdf = null
-        try { d.r.close(); d.pfd.close(); d.file.delete() } catch (e: Exception) {}
+        Pdfs.close(t)
     }
 
     private fun refreshBar() {
         val t = curTab() ?: return
-        tabIcon.label = tabs.size.toString()
+        tabIcon.label = (if (t.priv) tabs.count { it.priv } else Workspaces.count(tabs, t.ws)).toString()
         tabIcon.invalidate()
         applyShortcut()
         // Like Chrome's incognito: no screenshots or recents thumbnails while a private tab is showing.
@@ -854,14 +892,14 @@ class MainActivity : Activity(), ScreenHost {
 
     private val internalNames = setOf(
         "newtab", "bookmarks", "history", "downloads", "settings", "passwords", "autofill",
-        "permissions", "version", "viewsource", "pdf", "error", "notes", "music", "traceglyph", "reading", "welcome"
+        "permissions", "version", "viewsource", "pdf", "error", "notes", "music", "traceglyph", "reading", "welcome", "screenshot"
     )
 
     private fun titleOf(kind: String): String = when (kind) {
         "newtab" -> "New tab"; "bookmarks" -> "Bookmarks"; "history" -> "History"; "downloads" -> "Downloads"
         "settings" -> "Settings"; "passwords" -> "Passwords"; "autofill" -> "Autofill"
         "permissions" -> "Site permissions"; "version" -> "About Orbit"; "viewsource" -> "Page source"
-        "notes" -> "Notes"; "reading" -> "Reading list"; "music" -> "Music"; "traceglyph" -> "TraceGlyph"; "welcome" -> "Welcome to Orbit"; "pdf" -> "PDF"; "error" -> "Can't reach this page"; else -> "Orbit"
+        "notes" -> "Notes"; "reading" -> "Reading list"; "music" -> "Music"; "traceglyph" -> "TraceGlyph"; "welcome" -> "Welcome to Orbit"; "screenshot" -> "Screenshot"; "pdf" -> "PDF"; "error" -> "Can't reach this page"; else -> "Orbit"
     }
 
     /** Shows one of Orbit's own pages in this tab. `shownUrl` keeps a failed address for Retry. */
@@ -935,50 +973,6 @@ class MainActivity : Activity(), ScreenHost {
         }
     }
 
-    private fun mime(key: String): String {
-        val ext = key.substringAfterLast('.', "").lowercase()
-        return when (ext) {
-            "html", "htm" -> "text/html"; "js", "mjs" -> "text/javascript"; "css" -> "text/css"
-            "json" -> "application/json"; "txt" -> "text/plain"; "png" -> "image/png"
-            "jpg", "jpeg" -> "image/jpeg"; "gif" -> "image/gif"; "webp" -> "image/webp"
-            "svg" -> "image/svg+xml"; "ico" -> "image/x-icon"; "mp3" -> "audio/mpeg"
-            "wav" -> "audio/wav"; "ogg" -> "audio/ogg"; "wasm" -> "application/wasm"
-            "woff2" -> "font/woff2"; "woff" -> "font/woff"; else -> "application/octet-stream"
-        }
-    }
-
-    private fun empty(type: String): WebResourceResponse =
-        WebResourceResponse(type, "utf-8", ByteArrayInputStream(ByteArray(0)))
-
-    /** The offline games, bundled into the app by the build workflow. */
-    private fun gameAsset(path: String): WebResourceResponse? {
-        var key = path.trimStart('/')
-        if (key.startsWith("games/")) key = key.removePrefix("games/")
-        if (key.isEmpty() || key == "games") key = "index.html"
-        if (key.contains("..")) return notFound()
-        return try {
-            val s = assets.open("games/$key")
-            val r = WebResourceResponse(mime(key), "utf-8", s)
-            r.responseHeaders = mapOf("Access-Control-Allow-Origin" to "*")
-            r
-        } catch (e: Exception) {
-            if (key.startsWith("assets/js/") && key.endsWith(".js")) WebResourceResponse("text/javascript", "utf-8", ByteArrayInputStream("/* not needed offline */".toByteArray()))
-            else if (key.startsWith("assets/css/") && key.endsWith(".css")) empty("text/css")
-            else notFound()
-        }
-    }
-
-    private fun filterAsset(name: String): WebResourceResponse? {
-        if (name.contains("..") || name.contains('/')) return notFound()
-        return try { WebResourceResponse("text/css", "utf-8", assets.open("filters/$name")) } catch (e: Exception) { notFound() }
-    }
-
-    private fun notFound(): WebResourceResponse {
-        val r = WebResourceResponse("text/plain", "utf-8", ByteArrayInputStream("Not found".toByteArray()))
-        r.setStatusCodeAndReasonPhrase(404, "Not Found")
-        return r
-    }
-
     private val UA_DESKTOP_CUT = Regex("\\(Linux; Android[^)]*\\)")
 
     private fun applyWebSettings(t: Tab) {
@@ -1045,7 +1039,7 @@ class MainActivity : Activity(), ScreenHost {
             if (t.kind == "music" && u.scheme == "https") return null
             // Password checkup asks one service for hash prefixes only (see passwords.html).
             if (t.kind == "passwords" && u.scheme == "https" && u.host == "api.pwnedpasswords.com") return null
-            return empty("text/plain") // Orbit's own pages never touch the network
+            return WebAssets.empty("text/plain") // Orbit's own pages never touch the network
         }
 
         override fun shouldOverrideUrlLoading(v: WebView, r: WebResourceRequest): Boolean {
@@ -1061,10 +1055,10 @@ class MainActivity : Activity(), ScreenHost {
             val host = r.url.host
             if (host == GAMES_HOST) {
                 val path = r.url.path ?: "/"
-                if (path.startsWith("/_filters/")) return filterAsset(path.removePrefix("/_filters/"))
-                return gameAsset(path)
+                if (path.startsWith("/_filters/")) return WebAssets.filter(assets, path.removePrefix("/_filters/"))
+                return WebAssets.game(assets, path)
             }
-            return if (isBlocked(host)) empty("text/plain") else null
+            return if (isBlocked(host)) WebAssets.empty("text/plain") else null
         }
 
         override fun shouldOverrideUrlLoading(v: WebView, r: WebResourceRequest): Boolean {
@@ -1098,6 +1092,7 @@ class MainActivity : Activity(), ScreenHost {
 
         override fun onPageStarted(v: WebView, url: String, f: Bitmap?) {
             if (!url.startsWith("file://")) v.settings.allowFileAccess = false
+            protect(v, url)
             t.url = if (url.startsWith("file://") && t.offlineOf.isNotEmpty()) t.offlineOf else displayUrl(url)
             t.progress = 5
             if (t === curTab()) refreshBar()
@@ -1108,6 +1103,7 @@ class MainActivity : Activity(), ScreenHost {
             t.title = v.title ?: t.url
             t.progress = 100
             if (!t.priv && store.settingBool("savehist") && url.startsWith("http") && !url.contains(GAMES_HOST)) store.historyAdd(t.title, url)
+            protect(v, url)
             if (injectJs.isNotEmpty()) v.evaluateJavascript(injectJs, null)
             addOns(v, url)
             if (t === curTab()) refreshBar()
@@ -1165,6 +1161,7 @@ class MainActivity : Activity(), ScreenHost {
         override fun onCreateWindow(v: WebView, dialog: Boolean, user: Boolean, msg: android.os.Message): Boolean {
             if (!user) return false // pop-ups a page opens by itself are refused
             val nt = Tab()
+            nt.ws = curWs
             tabs.add(nt)
             select(tabs.size - 1)
             swapWeb(nt, false)
@@ -1297,17 +1294,52 @@ class MainActivity : Activity(), ScreenHost {
         val chipLp = { val l = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(a, 40)); l.leftMargin = dp(a, 8); l }
         head.addView(chip("Private", p.accent) { d.dismiss(); newTab(home, true) }, chipLp())
         head.addView(chip("Close all", p.danger) {
-            Dlg.confirm(a, "Close all tabs?", "Pinned tabs stay open.", "Close", danger = true) { ok ->
+            Dlg.confirm(a, "Close all tabs?", "Pinned tabs stay open." + (if (curWs.isEmpty()) "" else " Only tabs in " + curWs + " are closed."), "Close", danger = true) { ok ->
                 if (ok) {
-                    val keep = tabs.filter { it.pinned }
-                    tabs.filter { !it.pinned }.forEach { destroyWeb(it) }
+                    val keep = tabs.filter { it.pinned || !shownIn(it) }
+                    tabs.filter { it !in keep }.forEach { destroyWeb(it) }
                     tabs.retainAll(keep.toSet())
-                    if (tabs.isEmpty()) newTab(home) else select(0)
+                    if (privView) privView = false
+                    val first = tabs.indexOfFirst { !it.priv && it.ws == curWs }
+                    if (first < 0) newTab(home) else select(first)
                     d.dismiss()
                 }
             }
         }, chipLp())
         page.addView(head)
+        var privView = curTab()?.priv == true
+        var applyMode: () -> Unit = {}
+        // Tabs / Private, as in Chrome: private tabs live in their own view.
+        val seg = LinearLayout(a)
+        seg.orientation = LinearLayout.HORIZONTAL
+        seg.background = rounded(p.field, dp(a, 22).toFloat())
+        seg.setPadding(dp(a, 3), dp(a, 3), dp(a, 3), dp(a, 3))
+        val segTabs = TextView(a)
+        val segPriv = TextView(a)
+        fun segStyle(v: TextView, label: String, on: Boolean) {
+            v.text = label
+            v.textSize = 14f
+            v.typeface = android.graphics.Typeface.DEFAULT_BOLD
+            v.gravity = Gravity.CENTER
+            v.setTextColor(if (on) Color.WHITE else p.soft)
+            v.background = rounded(if (on) p.accent else 0, dp(a, 19).toFloat())
+        }
+        segTabs.setOnClickListener { privView = false; applyMode() }
+        segPriv.setOnClickListener { privView = true; applyMode() }
+        seg.addView(segTabs, LinearLayout.LayoutParams(dp(a, 120), dp(a, 38)))
+        seg.addView(segPriv, LinearLayout.LayoutParams(dp(a, 120), dp(a, 38)))
+        val modeRow = LinearLayout(a)
+        modeRow.gravity = Gravity.CENTER_HORIZONTAL
+        modeRow.setPadding(dp(a, 16), 0, dp(a, 16), dp(a, 10))
+        modeRow.addView(seg)
+        page.addView(modeRow)
+        val wsScroll = android.widget.HorizontalScrollView(a)
+        wsScroll.isHorizontalScrollBarEnabled = false
+        val wsRow = LinearLayout(a)
+        wsRow.orientation = LinearLayout.HORIZONTAL
+        wsRow.setPadding(dp(a, 16), 0, dp(a, 16), dp(a, 6))
+        wsScroll.addView(wsRow)
+        page.addView(wsScroll, LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT))
         val sv = android.widget.ScrollView(a)
         val grid = LinearLayout(a)
         grid.orientation = LinearLayout.VERTICAL
@@ -1317,16 +1349,22 @@ class MainActivity : Activity(), ScreenHost {
         sv.setPadding(0, 0, 0, dp(a, 84))
         page.addView(sv, LinearLayout.LayoutParams(-1, 0, 1f))
 
+        fun shownIn(t: Tab): Boolean = if (privView) t.priv else (!t.priv && t.ws == curWs)
+        var refreshChips: () -> Unit = {}
         fun rebuild() {
-            title.text = if (tabs.size == 1) "1 tab" else "${tabs.size} tabs"
+            val shown = tabs.count { shownIn(it) }
+            title.text = (if (privView) "Private  ·  " else if (curWs.isEmpty()) "" else curWs + "  ·  ") + (if (shown == 1) "1 tab" else "$shown tabs")
             grid.removeAllViews()
             var row: LinearLayout? = null
+            var k = 0
             for ((i, t) in tabs.withIndex()) {
-                if (i % 2 == 0) {
+                if (!shownIn(t)) continue
+                if (k % 2 == 0) {
                     row = LinearLayout(a)
                     row.orientation = LinearLayout.HORIZONTAL
                     grid.addView(row, LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT))
                 }
+                k++
                 val card = LinearLayout(a)
                 card.orientation = LinearLayout.VERTICAL
                 card.setPadding(dp(a, 14), dp(a, 10), dp(a, 6), dp(a, 12))
@@ -1392,9 +1430,11 @@ class MainActivity : Activity(), ScreenHost {
                     })
                     if (!t.priv) rows.add(Row("Open in split view") { d.dismiss(); val u = t.pending ?: realUrl(t.url); if (split == null && t !== curTab()) { split = t; placeWebs() } else openSplit(if (t.internal) t.url else u) })
                     rows.add(Row("Duplicate") { val u = t.pending ?: realUrl(t.url); d.dismiss(); newTab(if (t.internal) t.url else u) })
+                    rows.add(Row("Move to workspace", sub = if (t.ws.isEmpty()) "Now in Main" else "Now in " + t.ws) { moveToWorkspace(a, t) { rebuild(); refreshChips() } })
                     rows.add(Row("Close other tabs", danger = true) {
-                        tabs.filter { it !== t && !it.pinned }.forEach { destroyWeb(it) }
-                        tabs.retainAll(tabs.filter { it === t || it.pinned }.toSet())
+                        val gone = tabs.filter { it !== t && !it.pinned && it.ws == t.ws && it.priv == t.priv }
+                        gone.forEach { destroyWeb(it) }
+                        tabs.removeAll(gone.toSet())
                         select(tabs.indexOf(t)); rebuild()
                     })
                     Dlg.sheet(a, t.title.take(50), rows)
@@ -1404,14 +1444,71 @@ class MainActivity : Activity(), ScreenHost {
                 lp.setMargins(dp(a, 5), dp(a, 5), dp(a, 5), dp(a, 5))
                 row?.addView(card, lp)
             }
-            if (tabs.size % 2 == 1) {
+            if (k == 0) {
+                val none = TextView(a)
+                none.text = if (privView) "No private tabs. Nothing you do in them is saved in Orbit." else "No tabs in this workspace yet. Tap New tab to start one."
+                none.textSize = 14f
+                none.setTextColor(p.soft)
+                none.setPadding(dp(a, 12), dp(a, 24), dp(a, 12), dp(a, 12))
+                grid.addView(none)
+            }
+            if (k % 2 == 1) {
                 val sp = View(a)
                 val lp = LinearLayout.LayoutParams(0, 1, 1f)
                 lp.setMargins(dp(a, 5), 0, dp(a, 5), 0)
                 row?.addView(sp, lp)
             }
         }
+        fun chips() {
+            wsRow.removeAllViews()
+            fun wsChip(label: String, ws: String?, on: Boolean) {
+                val c = TextView(a)
+                c.text = label
+                c.textSize = 13.5f
+                c.typeface = android.graphics.Typeface.DEFAULT_BOLD
+                c.gravity = Gravity.CENTER
+                c.setPadding(dp(a, 14), 0, dp(a, 14), 0)
+                c.setTextColor(if (on) Color.WHITE else if (ws == null) p.accent else p.ink)
+                c.background = rounded(if (on) p.accent else p.paper, dp(a, 18).toFloat())
+                if (ws == null) {
+                    c.setOnClickListener {
+                        Dlg.prompt(a, "New workspace", "Name it, for example Work or School. Tabs in other workspaces are hidden until you switch back.", "") { name ->
+                            if (name != null) {
+                                if (Workspaces.add(store, tabs, name)) { curWs = Workspaces.clean(name); saveSession(); chips(); rebuild() }
+                                else toast("Pick a different name")
+                            }
+                        }
+                    }
+                } else {
+                    c.setOnClickListener { curWs = ws; chips(); rebuild() }
+                    if (ws.isNotEmpty()) c.setOnLongClickListener {
+                        val rows = ArrayList<Row>()
+                        rows.add(Row("Rename workspace") {
+                            Dlg.prompt(a, "Rename workspace", null, ws) { name ->
+                                if (name != null && Workspaces.rename(store, tabs, ws, name)) { if (curWs == ws) curWs = Workspaces.clean(name); saveSession(); chips(); rebuild() }
+                            }
+                        })
+                        rows.add(Row("Delete workspace", sub = "Its tabs move to Main", danger = true) {
+                            Workspaces.remove(store, tabs, ws)
+                            if (curWs == ws) curWs = Workspaces.MAIN
+                            saveSession(); chips(); rebuild()
+                        })
+                        Dlg.sheet(a, ws, rows)
+                        true
+                    }
+                }
+                val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(a, 36))
+                lp.rightMargin = dp(a, 8)
+                wsRow.addView(c, lp)
+            }
+            wsChip("Main  " + Workspaces.count(tabs, Workspaces.MAIN), Workspaces.MAIN, curWs.isEmpty())
+            for (n in Workspaces.names(store, tabs)) wsChip(n + "  " + Workspaces.count(tabs, n), n, curWs == n)
+            wsChip("+  Workspace", null, false)
+        }
+        refreshChips = { chips() }
+        chips()
         rebuild()
+        d.setOnDismissListener { curTab()?.let { curWs = it.ws } }
         val fab = TextView(a)
         fab.text = "+  New tab"
         fab.textSize = 16f
@@ -1421,11 +1518,19 @@ class MainActivity : Activity(), ScreenHost {
         fab.setPadding(dp(a, 24), 0, dp(a, 26), 0)
         fab.background = rounded(p.accent, dp(a, 28).toFloat())
         fab.elevation = dp(a, 6).toFloat()
-        fab.setOnClickListener { d.dismiss(); newTab(home) }
+        fab.setOnClickListener { d.dismiss(); newTab(home, privView) }
         val shell = FrameLayout(a)
         shell.setBackgroundColor(p.strip)
         shell.addView(page, FrameLayout.LayoutParams(-1, -1))
         shell.addView(fab, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(a, 56), Gravity.BOTTOM or Gravity.END).also { it.setMargins(0, 0, dp(a, 20), dp(a, 24)) })
+        applyMode = {
+            segStyle(segTabs, "Tabs", !privView)
+            segStyle(segPriv, "Private", privView)
+            wsScroll.visibility = if (privView) View.GONE else View.VISIBLE
+            fab.text = if (privView) "+  New private tab" else "+  New tab"
+            rebuild()
+        }
+        applyMode()
         d.setContentView(shell)
         d.window?.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
         d.window?.setBackgroundDrawableResource(android.R.color.transparent)
@@ -1433,6 +1538,52 @@ class MainActivity : Activity(), ScreenHost {
         d.window?.navigationBarColor = p.strip
         d.window?.decorView?.systemUiVisibility = if (p.dark) View.SYSTEM_UI_FLAG_VISIBLE else View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
         d.show()
+    }
+
+    /** Asks which workspace a tab should go to, and moves it. `done` runs afterwards. */
+    private fun moveToWorkspace(a: Activity, t: Tab, done: () -> Unit) {
+        fun go(ws: String) {
+            val old = t.ws
+            if (old == ws) return
+            t.ws = ws
+            if (t === curTab()) {
+                // The tab being looked at leaves: carry on in the workspace it left.
+                val n = Workspaces.pick(tabs, old, tabs.indexOf(t))
+                if (n >= 0) select(n) else { curWs = old; newTab(home) }
+            }
+            saveSession()
+            done()
+        }
+        val rows = ArrayList<Row>()
+        if (t.ws.isNotEmpty()) rows.add(Row("Main") { go(Workspaces.MAIN) })
+        for (n in Workspaces.names(store, tabs)) if (n != t.ws) rows.add(Row(n) { go(n) })
+        rows.add(Row("New workspace\u2026", icon = "plus") {
+            Dlg.prompt(a, "New workspace", "Name it, for example Work or School.", "") { name ->
+                if (name != null) { if (Workspaces.add(store, tabs, name)) go(Workspaces.clean(name)) else toast("Pick a different name") }
+            }
+        })
+        Dlg.sheet(a, "Move to workspace", rows)
+    }
+
+    /**
+     * Lets go of pages nobody has looked at for ten minutes once more than four are open, to save
+     * memory and battery. The tab stays in the list and its page loads again when it is opened.
+     * Private tabs, Orbit's own pages and the tab being looked at are left alone. A page that was
+     * playing sound in the background stops when it goes to sleep.
+     */
+    private fun sleepTabs() {
+        if (!store.settingBool("tabsleep")) return
+        val live = tabs.filter { it.hasWeb && !it.internal && !it.priv }
+        if (live.size <= 4) return
+        val keep = live.sortedByDescending { it.lastUsed }.take(4)
+        val now = System.currentTimeMillis()
+        for (t in live) {
+            if (t in keep || t === curTab() || t === split || now - t.lastUsed < 600000L) continue
+            val u = realUrl(t.url)
+            if (!u.startsWith("http")) continue
+            t.pending = u
+            destroyWeb(t)
+        }
     }
 
     private fun togglePin(t: Tab) {
@@ -1457,7 +1608,7 @@ class MainActivity : Activity(), ScreenHost {
         quick.setPadding(dp(this, 8), dp(this, 2), dp(this, 8), dp(this, 8))
         fun q(kind: String, on: Boolean, long: (() -> Unit)? = null, fn: () -> Unit) {
             val v = IconView(this, kind, if (on) p.ink else p.faint)
-            v.background = rounded(if (on) p.field else 0, dp(this, 22).toFloat())
+            v.background = rounded(p.field, dp(this, 16).toFloat())
             if (on) v.setOnClickListener { dlg?.dismiss(); fn() }
             if (on && long != null) v.setOnLongClickListener { dlg?.dismiss(); long(); true }
             quick.addView(v, LinearLayout.LayoutParams(0, dp(this, 48), 1f).also { it.setMargins(dp(this, 4), 0, dp(this, 4), 0) })
@@ -1471,45 +1622,59 @@ class MainActivity : Activity(), ScreenHost {
         }
         q("reload", web) { t.web.reload() }
         q("share", live) { shareUrl(t.url) }
+        // Like Chrome's menu: the things you reach for first, then "More tools" for the rest.
         val rows = ArrayList<Row>()
         rows.add(Row("New tab", icon = "tab") { newTab(home) })
         rows.add(Row("New private tab", sub = "Nothing is saved in Orbit", icon = "incog") { newTab(home, true) })
         rows.add(Row("Bookmarks", icon = "book") { openInternalTab("orbit://bookmarks") })
         rows.add(Row("History", icon = "clock") { openInternalTab("orbit://history") })
+        if (closedTabs.isNotEmpty()) rows.add(Row("Recently closed", sub = closedTabs.size.toString() + (if (closedTabs.size == 1) " tab" else " tabs"), icon = "tabs") { showClosedTabs() })
         rows.add(Row("Downloads", icon = "dl") { openInternalTab("orbit://downloads") })
-        rows.add(Row("Reading list", icon = "book") { openInternalTab("orbit://reading") })
-        rows.add(Row("Notes", icon = "note") { openInternalTab("orbit://notes") })
+        rows.add(Row("Delete browsing data", sub = "History, cookies and cached files", icon = "close") {
+            Dlg.confirm(this, "Delete browsing data?", "This clears history, the downloads list, cookies and cached files on this phone.", "Delete", danger = true) { ok -> if (ok) clearData("hdc", t) }
+        })
+        val tools = ArrayList<Row>()
         if (live) {
-            rows.add(Row("Save to reading list", icon = "book") { saveToReading(false) })
-            rows.add(Row("Save for offline reading", icon = "dl") { saveToReading(true) })
-            rows.add(Row("QR code for this page", sub = "Scan it with another phone", icon = "share") { showQr(t.url) })
             rows.add(Row(if (translated.contains(t)) "Translate again" else "Translate page", sub = "With 360's AI Translator", icon = "reader") { pickLanguage { translatePage(it) } })
             if (translated.contains(t)) rows.add(Row("Show original", icon = "reader") { t.web.reload(); translated.remove(t) })
-            rows.add(Row("Send to your devices", sub = "Opens on your other Orbit apps", icon = "share") { sendToDevices() })
             rows.add(Row("Find in page", icon = "find") { openFind() })
-            rows.add(Row("Copy link to highlight", sub = "Select text on the page first", icon = "share") { copyHighlightLink() })
-            rows.add(Row("Reader mode", icon = "reader") { readerMode() })
-            rows.add(Row(if (speaking) "Stop listening" else "Listen to page", icon = "reader") { listenToggle() })
             rows.add(Row("Desktop site", sub = "Remembered for this site", value = if (t.desktop) "On" else "Off", icon = "desk") { t.desktop = !t.desktop; store.desktopSiteSet(hostOf(t.url), t.desktop); applyWebSettings(t); t.web.reload() })
             rows.add(Row("Add to home screen", icon = "pin") { addToHome(t) })
-            rows.add(Row("Print or save as PDF", icon = "print") { printPage() })
-            rows.add(Row("Screenshot", icon = "print") { screenshot() })
-            rows.add(Row("View page source", icon = "code") { viewSource(t.url) })
-            rows.add(Row("Developer tools", icon = "code") { devTools() })
+            tools.add(Row("Reader mode", icon = "reader") { readerMode() })
+            tools.add(Row(if (speaking) "Stop listening" else "Listen to page", icon = "reader") { listenToggle() })
+            tools.add(Row("Save to reading list", icon = "book") { saveToReading(false) })
+            tools.add(Row("Save for offline reading", icon = "dl") { saveToReading(true) })
+            tools.add(Row("QR code for this page", sub = "Scan it with another phone", icon = "share") { showQr(t.url) })
+            tools.add(Row("Send to your devices", sub = "Opens on your other Orbit apps", icon = "share") { sendToDevices() })
+            tools.add(Row("Copy link to highlight", sub = "Select text on the page first", icon = "share") { copyHighlightLink() })
+            tools.add(Row("Print or save as PDF", icon = "print") { printPage() })
+            tools.add(Row("Screenshot and markup", sub = "Draw, write or hide parts, then save", icon = "print") { screenshot() })
+            tools.add(Row("View page source", icon = "code") { viewSource(t.url) })
+            tools.add(Row("Developer tools", icon = "code") { devTools() })
         }
-        rows.add(Row(if (split == null) "Split view" else "Close split view", icon = "tab") { if (split == null) openSplit(home) else closeSplit() })
-        rows.add(Row("Music", icon = "note") { openInternalTab("orbit://music") })
-        rows.add(Row("TraceGlyph", sub = "Experimental", icon = "find") { openInternalTab("orbit://traceglyph") })
-        rows.add(Row("Passwords", icon = "key") { openInternalTab("orbit://passwords") })
-        rows.add(Row("Autofill", icon = "pin") { openInternalTab("orbit://autofill") })
-        rows.add(Row("Site permissions", icon = "shield") { openInternalTab("orbit://permissions") })
+        tools.add(Row(if (split == null) "Split view" else "Close split view", icon = "tab") { if (split == null) openSplit(home) else closeSplit() })
+        tools.add(Row("Reading list", icon = "book") { openInternalTab("orbit://reading") })
+        tools.add(Row("Notes", icon = "note") { openInternalTab("orbit://notes") })
+        tools.add(Row("Music", icon = "note") { openInternalTab("orbit://music") })
+        tools.add(Row("TraceGlyph", sub = "Experimental", icon = "find") { openInternalTab("orbit://traceglyph") })
+        tools.add(Row("Passwords", icon = "key") { openInternalTab("orbit://passwords") })
+        tools.add(Row("Autofill", icon = "pin") { openInternalTab("orbit://autofill") })
+        tools.add(Row("Site permissions", icon = "shield") { openInternalTab("orbit://permissions") })
+        rows.add(Row("More tools", sub = "Reader mode, QR code, print, screenshot, split view and more", icon = "dots") { Dlg.sheet(this, "More tools", tools) })
         rows.add(Row("Settings", icon = "gear") { openInternalTab("orbit://settings") })
         rows.add(Row("Welcome tour", icon = "info") { openInternalTab("orbit://welcome") })
         rows.add(Row("About Orbit", icon = "info") { openInternalTab("orbit://version") })
         dlg = Dlg.sheet(this, null, rows, quick)
     }
 
-    /** Opens an Orbit page, reusing the tab if it is already open. */
+    /** The tabs closed this session, to bring one back. */
+    private fun showClosedTabs() {
+        val rows = ArrayList<Row>()
+        for (c in closedTabs.toList()) rows.add(Row(c.first.ifEmpty { c.second }, sub = hostOf(c.second), icon = "tab") { closedTabs.remove(c); newTab(c.second) })
+        if (rows.isEmpty()) { toast("No recently closed tabs"); return }
+        Dlg.sheet(this, "Recently closed", rows)
+    }
+
     /** Draws a QR code for the address on top of the page (the encoder is assets/qr.js). */
     private fun showQr(url: String) {
         val t = curTab() ?: return
@@ -2026,18 +2191,24 @@ class MainActivity : Activity(), ScreenHost {
         val area = android.graphics.Rect(at[0], at[1], at[0] + w.width, at[1] + w.height)
         android.view.PixelCopy.request(window, area, shot, { code ->
             if (code != android.view.PixelCopy.SUCCESS) { toast("Could not take the screenshot"); return@request }
-            val stamp = java.text.SimpleDateFormat("yyyy-MM-dd HH.mm.ss", java.util.Locale.US).format(java.util.Date())
-            val meta = android.content.ContentValues()
-            meta.put(android.provider.MediaStore.Images.Media.DISPLAY_NAME, "Orbit $stamp.png")
-            meta.put(android.provider.MediaStore.Images.Media.MIME_TYPE, "image/png")
-            meta.put(android.provider.MediaStore.Images.Media.RELATIVE_PATH, "Pictures/Orbit")
-            val uri = contentResolver.insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, meta)
-            val ok = uri != null && try {
-                contentResolver.openOutputStream(uri)?.use { shot.compress(Bitmap.CompressFormat.PNG, 100, it) } == true
-            } catch (e: Exception) { false }
-            toast(if (ok) "Saved to Pictures/Orbit" else "Could not save the screenshot")
+            val title = curTab()?.title ?: ""
+            val addr = curTab()?.url ?: ""
+            // Encoding a full-screen picture takes a moment, so it is done off the main thread.
+            Thread {
+                val png = try { Shot.dataUrl(shot) } catch (e: Throwable) { "" }
+                main.post {
+                    if (png.isEmpty()) { toast("Could not take the screenshot"); return@post }
+                    shotN++
+                    shotData = JSONObject().put("png", png).put("w", shot.width).put("h", shot.height).put("n", shotN).put("title", title).put("url", addr)
+                    openInternalTab("orbit://screenshot")
+                    refreshInternalPages("screenshot")
+                }
+            }.start()
         }, main)
     }
+
+    private var shotData: JSONObject? = null
+    private var shotN = 0
 
     private fun printPage() {
         val t = curTab() ?: return
@@ -2072,6 +2243,7 @@ class MainActivity : Activity(), ScreenHost {
             }
             main.post {
                 val nt = Tab()
+                nt.ws = curWs
                 nt.srcText = text
                 nt.srcUrl = url
                 tabs.add(nt)
@@ -2101,38 +2273,16 @@ class MainActivity : Activity(), ScreenHost {
         }
     }
 
-    private val pdfLock = Any()
-
     private fun openPdf(t: Tab, url: String) {
         showInternal(t, "orbit://pdf", url)
-        closePdf(t)
+        Pdfs.close(t)
         t.pdfError = ""
         t.pdfName = try { Uri.decode(Uri.parse(url).lastPathSegment ?: "document.pdf") } catch (e: Exception) { "document.pdf" }
+        val cache = cacheDir
         Thread {
-            var err = ""
-            var file: File? = null
-            try {
-                val c = URL(url).openConnection() as HttpURLConnection
-                c.connectTimeout = 10000
-                c.readTimeout = 25000
-                val f = File.createTempFile("orbit-", ".pdf", cacheDir)
-                var total = 0L
-                c.inputStream.use { s ->
-                    f.outputStream().use { o ->
-                        val buf = ByteArray(16384)
-                        var n = s.read(buf)
-                        while (n >= 0) {
-                            total += n
-                            if (total > 60L * 1024 * 1024) throw Exception("The file is larger than 60 MB.")
-                            o.write(buf, 0, n)
-                            n = s.read(buf)
-                        }
-                    }
-                }
-                file = f
-            } catch (e: Exception) {
-                err = e.message ?: "Could not download the file."
-            }
+            val got = Pdfs.fetch(cache, url)
+            val err = got.second
+            val file = got.first
             main.post {
                 if (!tabs.contains(t)) { file?.delete(); return@post }
                 val f = file
@@ -2149,38 +2299,17 @@ class MainActivity : Activity(), ScreenHost {
         }.start()
     }
 
-    fun pdfPage(t: Tab, n: Int, w: Int): String {
-        synchronized(pdfLock) {
-            val d = t.pdf ?: return ""
-            if (n < 0 || n >= d.r.pageCount) return ""
-            val page = d.r.openPage(n)
-            try {
-                val ww = w.coerceIn(200, 1600)
-                val hh = (ww * page.height.toFloat() / page.width.toFloat()).toInt().coerceAtLeast(1)
-                val bm = Bitmap.createBitmap(ww, hh, Bitmap.Config.ARGB_8888)
-                bm.eraseColor(Color.WHITE)
-                page.render(bm, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-                val out = ByteArrayOutputStream()
-                bm.compress(Bitmap.CompressFormat.JPEG, 85, out)
-                bm.recycle()
-                return "data:image/jpeg;base64," + Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
-            } finally {
-                page.close()
-            }
-        }
-    }
-
     // ------------------------------------------------------------------ session
 
     private fun saveSession() {
         val a = JSONArray()
         var idx = 0
         for ((i, t) in tabs.withIndex()) {
-            if (t.kind == "viewsource" || t.kind == "pdf" || t.priv) continue
+            if (t.kind == "viewsource" || t.kind == "pdf" || t.kind == "screenshot" || t.priv) continue
             val u = t.pending ?: if (t.internal && t.kind != "error") "orbit://${t.kind}" else t.url
             if (u.isEmpty()) continue
             if (i == cur) idx = a.length()
-            a.put(JSONObject().put("url", u).put("title", t.title).put("pinned", t.pinned).put("desktop", t.desktop).put("group", t.group))
+            a.put(JSONObject().put("url", u).put("title", t.title).put("pinned", t.pinned).put("desktop", t.desktop).put("group", t.group).put("ws", t.ws))
         }
         store.sessionSave(a, idx)
     }
@@ -2190,6 +2319,7 @@ class MainActivity : Activity(), ScreenHost {
         for (i in 0 until a.length()) {
             val o = a.getJSONObject(i)
             val t = Tab()
+            t.ws = o.optString("ws")
             t.pending = o.optString("url")
             t.url = o.optString("url")
             t.title = o.optString("title")
@@ -2217,6 +2347,7 @@ class MainActivity : Activity(), ScreenHost {
                 for (i in 0 until minOf(h.length(), 6)) recent.put(h.get(i))
                 o.put("recent", recent)
                 o.put("games", gamesBundled)
+                o.put("shortcuts", Shortcuts.load(store))
             }
             "notes" -> o.put("notes", store.notes())
             "music" -> {}
@@ -2244,6 +2375,7 @@ class MainActivity : Activity(), ScreenHost {
             }
             "permissions" -> o.put("sites", store.permAll())
             "viewsource" -> { o.put("url", t.srcUrl); o.put("text", t.srcText) }
+            "screenshot" -> o.put("shot", shotData ?: JSONObject.NULL)
             "pdf" -> {
                 o.put("name", t.pdfName)
                 o.put("error", t.pdfError)
@@ -2251,7 +2383,7 @@ class MainActivity : Activity(), ScreenHost {
                 val d = t.pdf
                 if (d != null) {
                     val sizes = JSONArray()
-                    synchronized(pdfLock) {
+                    synchronized(Pdfs.lock) {
                         for (i in 0 until minOf(d.r.pageCount, 1500)) {
                             val pg = d.r.openPage(i)
                             sizes.put(JSONArray().put(pg.width).put(pg.height))
@@ -2331,6 +2463,17 @@ class MainActivity : Activity(), ScreenHost {
                     } else startActivity(Intent(android.provider.Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS))
                 } catch (e: Exception) { toast("Open Android Settings, then Default apps, to choose a browser") }
             }
+            "shortcuts" -> if (kind == "newtab") {
+                store.setSetting("shortcuts", Shortcuts.clean(o.optJSONArray("list")))
+                refreshInternalPages("newtab")
+            }
+            "voice" -> if (kind == "newtab") startVoice()
+            "shot_save" -> if (kind == "screenshot") {
+                val bytes = Shot.decode(o.optString("text"))
+                if (bytes == null) toast("Could not save the screenshot")
+                else if (Build.VERSION.SDK_INT < 29) toast("Saving screenshots needs Android 10 or newer")
+                else toast(if (Shot.save(this, bytes)) "Saved to Pictures/Orbit" else "Could not save the screenshot")
+            }
             "note_save" -> { store.noteSave(o.optLong("id"), o.optString("text")); pushData(t) }
             "note_del" -> { store.noteRemove(o.optLong("id")); pushData(t) }
             "acct_signin" -> {
@@ -2408,7 +2551,7 @@ class MainActivity : Activity(), ScreenHost {
                 if ((s.startsWith("https://") || s.startsWith("http://")) && s.contains("%s") && s.length < 500) store.setSetting("search", s)
                 else if (s.isEmpty()) store.setSetting("search", store.defaultSearch)
             }
-            "block", "restore", "desktop", "cosmetic", "darkpages", "writing", "traceglyph", "autoupdate", "hidebar", "strip", "httpsonly", "savehist", "clearexit", "suggest", "bottombar", "translateprompt", "lockprivate" -> if (v is Boolean) store.setSetting(key, v)
+            "block", "restore", "desktop", "cosmetic", "darkpages", "writing", "traceglyph", "autoupdate", "hidebar", "strip", "httpsonly", "savehist", "clearexit", "suggest", "bottombar", "translateprompt", "lockprivate", "fingerprint", "tabsleep" -> if (v is Boolean) store.setSetting(key, v)
             "translateTo" -> if (v is String && v in languages) store.setSetting("translateTo", v)
             "region" -> if (v is String && (v.isEmpty() || Regex("[A-Z]{2}").matches(v))) store.setSetting("region", v)
             "onboarded" -> if (v is Boolean) store.setSetting("onboarded", v)
@@ -2606,11 +2749,4 @@ class MainActivity : Activity(), ScreenHost {
         if (host.isEmpty()) { cb.invoke(origin, false, false); return }
         decide(host, listOf("location")) { ok -> cb.invoke(origin, ok, false) }
     }
-}
-
-object BuildInfo {
-    fun version(): String = try {
-        val c = Class.forName("app.orbit.browser.BuildConfig")
-        c.getField("VERSION_NAME").get(null) as String
-    } catch (e: Throwable) { "" }
 }

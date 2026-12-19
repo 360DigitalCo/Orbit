@@ -54,6 +54,10 @@ Orbit is licensed under the GNU Affero General Public License v3.0 only (see `LI
 
 `src/ext/traceglyph/tech-detect.js` is from [TraceGlyph](https://github.com/mthcht/traceglyph) by mthcht, copied unmodified (`tools/vendor_traceglyph.py`). Its README states the MIT licence; the repository has no LICENSE file, so `src/ext/traceglyph/NOTICE.txt` carries the credit. Only the technology detection runs, behind an off-by-default switch.
 
+## Screenshots
+
+`src/vendor/html-to-image.js` is [html-to-image](https://github.com/bubkoo/html-to-image) 1.11.13 by W.Y. (bubkoo), MIT licence, unmodified. Its licence text is `src/vendor/html-to-image.LICENSE`. It draws a page into a picture for the screenshot tool.
+
 ## Music
 
 - **Audius** (https://audius.co/) public API: track search, trending and streams on `orbit://music`. Artists own their music.

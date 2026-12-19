@@ -52,6 +52,10 @@ Hold the pointer over a tab to see its title, address, the site icon, the page's
 
 Drag a tab to move it, or out of the group it is in.
 
+### Workspaces
+
+A workspace is a named set of tabs. Only the tabs of the current workspace show in the tab strip, so work, school and play do not mix. The workspace button appears at the left of the strip once you have made a second workspace; before that, use the command palette ("Workspaces: new workspace"). The button's menu switches workspaces, makes a new one, renames the current one or deletes it (its tabs move to Main; Main cannot be deleted). Right-click a tab, then "Move to workspace", to move it. Ctrl+Tab, Ctrl+1 to 8 and Ctrl+9 only walk through the current workspace. Workspaces and which tab belongs to which are kept with the session. At most 12 workspaces.
+
 ### Vertical tabs
 
 Moves the tab strip to a side rail. Turn it on in Settings, or from the command palette.
@@ -189,6 +193,10 @@ Saves the page to a file you choose.
 
 Shortcut: `Ctrl+S`
 
+### Screenshot and markup
+
+Menu, then Screenshot (`Ctrl+Shift+X`), or "Screenshot of the whole page" (also in the command palette). Orbit opens `orbit://screenshot` with the picture. Tools: crop, pen, highlighter, arrow, line, rectangle, ellipse, text, and blur/hide (blocky, not reversible). Colours, size, undo and redo. Copy puts the picture on the clipboard; Save PNG writes it to the Downloads folder. The picture is drawn again from the page's own text and styles (html-to-image, MIT), so it is an approximation: images from other sites that forbid copying, some web fonts, video and fixed headers on a scrolled page can differ from what you saw. Only web pages (not `orbit://` pages) can be captured. The picture is not kept after you close the tab.
+
 ### Print
 
 Prints through Orbit's own preview. Choose Save as PDF as the printer for a PDF.
@@ -252,6 +260,10 @@ Hides cookie-consent pop-ups on sites the filter lists know.
 ### Tracking parameters
 
 Removes `utm_*`, `fbclid`, `gclid` and many others from addresses you open, copy or share, using the ClearURLs rules.
+
+### Secure DNS (DNS over HTTPS)
+
+Settings, then Privacy, then Secure DNS. Cloudflare (`cloudflare-dns.com`) is the default; Quad9, Mullvad, AdGuard, your own `https://` server, or the system's DNS can be chosen instead. **Windows only**: the setting is passed to the Edge web engine at start-up (`DnsOverHttps` feature with fallback on, so a network that blocks DoH still loads pages through the normal DNS rather than failing). It takes effect the next time Orbit starts. macOS and Linux web engines have no such switch and use the system's DNS; the setting says so there. Not verified on a real Windows machine: if the engine ignores the setting, pages still load normally.
 
 ### Always use HTTPS
 
@@ -491,6 +503,7 @@ Make Orbit the program that opens web links.
 | Task manager | `Shift+Esc` |
 | Clear browsing data | `Ctrl+Shift+Del` |
 | Split view | `Ctrl+Shift+S` |
+| Screenshot | `Ctrl+Shift+X` |
 | Reader mode | `Ctrl+Alt+R` |
 | Dark pages on or off | `Ctrl+Alt+D` |
 | Command palette | `Ctrl+Shift+A`, `Ctrl+Alt+K` |
@@ -585,15 +598,43 @@ Put the address bar at the top or the bottom. It can hide while you scroll.
 
 ### Tab switcher
 
-A card grid of tabs with groups, private tabs and a close-all action.
+A card grid of tabs with groups and a close-all action. A Tabs / Private switch at the top (like Chrome's Tabs / Incognito toggle) shows either normal or private tabs, and the button turns into New private tab in the private view. Swipe down on the address bar to open it, or swipe sideways on the bar to change tab.
 
-### Screenshot
+### Menu
 
-Saves what the page shows to Pictures/Orbit (Android 10 or newer).
+Laid out like Chrome's: New tab, New private tab, Bookmarks, History, Recently closed (last 10 tabs), Downloads, Delete browsing data, then page actions (Translate, Find in page, Desktop site, Add to home screen). Everything else (reader, listen, QR, send to devices, print, screenshot, view source, dev tools, split view, notes, music, passwords and so on) is under More tools.
+
+### New tab page
+
+A thick search box with a mic button, and up to eight shortcuts in a rounded card. Press and hold a shortcut to edit or remove it; the dashed tile adds one. Until you change them, shortcuts are your bookmarks plus a few defaults.
+
+### Loading bar
+
+A thin rounded bar under the address bar, in the accent colour.
+
+### Screenshot and markup
+
+Menu, then Screenshot and markup. Opens the part of the page on screen in an editor: pen, highlighter, arrow, line, rectangle, ellipse, text, blur/hide and crop, with colours, size, undo and redo. Save to Pictures/Orbit (Android 10 or newer). Unlike desktop it cannot capture the whole page, only what is on screen, and there is no copy button.
 
 ### Translate, Lens and share
 
 Translate a page or selection, search an image with Lens, share a link or image.
+
+### Workspaces
+
+The tab switcher has a row of workspace chips (Main and your own). Each workspace is a separate set of tabs: the tab count, swiping the address bar between tabs, Close all and Close other tabs only touch the current one. Long-press a tab, then Move to workspace. Long-press a workspace chip to rename or delete it (its tabs move to Main). Up to 12. Saved with the session.
+
+### Secure DNS
+
+Settings, then Privacy and security, then Secure DNS shows what Android's Private DNS is set to and helps you set it to Cloudflare (`one.one.one.one`). Android web views cannot choose their own DNS, so this is the phone's setting, not something Orbit can switch on for you.
+
+### Fingerprint protection
+
+The same script as desktop (canvas, audio and device readings vary a little per site), on by default. Without an extra library Android offers no run-before-the-page hook, so it runs as the page starts: a script that reads these values first, and frames inside the page, are not covered.
+
+### Tabs sleep
+
+Settings, then Speed and memory. Pages unused for ten minutes are let go once more than four are open, and load again when you open them. Private tabs and Orbit's own pages are never put to sleep. A page playing sound in the background stops.
 
 ### Same privacy features
 

@@ -207,6 +207,83 @@
     }, 200);
   }
 
+  // ---- month and week ---------------------------------------------------------------------
+  function openMonth(inp) {
+    var m0 = /^(\d{4})-(\d{2})$/.exec(inp.value || ''), now = new Date();
+    var year = m0 ? +m0[1] : now.getFullYear(), cur = m0 ? +m0[2] : 0;
+    var names = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    popup(inp, function (box) {
+      var hd = el('div', 'hd'), prev = el('button', '', '\u2039'), next = el('button', '', '\u203a'), yr = el('span', '', String(year));
+      hd.appendChild(prev); hd.appendChild(yr); hd.appendChild(next); box.appendChild(hd);
+      var g = el('div', 'grid'); g.style.gridTemplateColumns = 'repeat(4,1fr)'; box.appendChild(g);
+      function paint() {
+        yr.textContent = String(year); g.textContent = '';
+        names.forEach(function (n, i) {
+          var c = el('div', 'c' + (cur === i + 1 && m0 && +m0[1] === year ? ' s' : ''), n);
+          c.addEventListener('click', function () { inp.value = String(year).padStart(4, '0') + '-' + p2(i + 1); fire(inp); close(); });
+          g.appendChild(c);
+        });
+      }
+      prev.addEventListener('click', function () { year--; paint(); });
+      next.addEventListener('click', function () { year++; paint(); });
+      paint();
+    }, 240);
+  }
+  function openWeek(inp) {
+    var m0 = /^(\d{4})-W(\d{2})$/.exec(inp.value || '');
+    popup(inp, function (box) {
+      var row = el('div', 'row');
+      var y = el('input'); y.type = 'number'; y.min = 1; y.max = 9999; y.value = m0 ? +m0[1] : new Date().getFullYear();
+      var w = el('input'); w.type = 'number'; w.min = 1; w.max = 53; w.value = m0 ? +m0[2] : 1;
+      row.appendChild(y); row.appendChild(el('span', '', 'week')); row.appendChild(w); box.appendChild(row);
+      var r2 = el('div', 'row');
+      var ok = el('button', 'bt', 'Set'); ok.addEventListener('click', function () { inp.value = String(Math.max(1, +y.value || 1)).padStart(4, '0') + '-W' + p2(Math.max(1, Math.min(53, +w.value || 1))); fire(inp); close(); });
+      var cl = el('button', 'bt', 'Clear'); cl.addEventListener('click', function () { inp.value = ''; fire(inp); close(); });
+      r2.appendChild(ok); r2.appendChild(cl); box.appendChild(r2);
+    }, 240);
+  }
+
+  // ---- <datalist> suggestions -------------------------------------------------------------
+  // The engine draws its own suggestion list for these. The list attribute is taken off while
+  // the field has focus so only Orbit's list shows.
+  var DL = /^(text|search|url|tel|email|number)$/;
+  function dlOptions(inp, id) {
+    var dl = id && document.getElementById(id), out = [];
+    if (!dl) return out;
+    Array.prototype.forEach.call(dl.options || [], function (o) { if (!o.disabled) out.push({ v: o.value, l: o.label || (o.textContent || '').trim() }); });
+    return out;
+  }
+  function showDatalist(inp) {
+    var id = inp.__orbitList;
+    var q = (inp.value || '').toLowerCase();
+    var items = dlOptions(inp, id).filter(function (o) { return !q || o.v.toLowerCase().indexOf(q) >= 0 || (o.l && o.l.toLowerCase().indexOf(q) >= 0); }).slice(0, 12);
+    if (!items.length) { if (open && open.dl === inp) close(); return; }
+    popup(inp, function (box) {
+      var l = el('div', 'l');
+      items.forEach(function (o) {
+        var r = el('div', 'o', o.v + (o.l && o.l !== o.v ? ' \u2014 ' + o.l : ''));
+        r.addEventListener('mousedown', function (e) { e.preventDefault(); inp.value = o.v; fire(inp); close(); });
+        l.appendChild(r);
+      });
+      box.appendChild(l);
+    });
+    if (open) open.dl = inp;
+  }
+  document.addEventListener('focusin', function (e) {
+    var t = e.target;
+    if (t && t.tagName === 'INPUT' && DL.test(t.type) && t.hasAttribute && t.hasAttribute('list')) {
+      t.__orbitList = t.getAttribute('list'); t.removeAttribute('list');
+    }
+  }, true);
+  document.addEventListener('focusout', function (e) {
+    var t = e.target;
+    if (t && t.__orbitList) { t.setAttribute('list', t.__orbitList); t.__orbitList = null; if (open && open.dl === t) close(); }
+  }, true);
+  document.addEventListener('input', function (e) {
+    var t = e.target;
+    if (t && t.__orbitList && e.isTrusted) showDatalist(t);
+  }, true);
+
   function handle(t) {
     if (!t || t.disabled || t.readOnly) return false;
     if (t.tagName === 'SELECT' && !t.multiple && (!t.size || t.size <= 1)) { openSelect(t); return true; }
@@ -215,13 +292,15 @@
       if (t.type === 'date') { openDate(t, false); return true; }
       if (t.type === 'datetime-local') { openDate(t, true); return true; }
       if (t.type === 'time') { openTime(t); return true; }
+      if (t.type === 'month') { openMonth(t); return true; }
+      if (t.type === 'week') { openWeek(t); return true; }
     }
     return false;
   }
   window.addEventListener('mousedown', function (e) {
     var t = (e.composedPath && e.composedPath()[0]) || e.target;
     if (e.button !== 0 || !t) return;
-    if (t.tagName === 'SELECT' || (t.tagName === 'INPUT' && /^(color|date|datetime-local|time)$/.test(t.type))) {
+    if (t.tagName === 'SELECT' || (t.tagName === 'INPUT' && /^(color|date|datetime-local|time|month|week)$/.test(t.type))) {
       if (handle(t)) { e.preventDefault(); e.stopPropagation(); }
     }
   }, true);
@@ -234,7 +313,7 @@
   try {
     var sp = HTMLInputElement.prototype.showPicker;
     HTMLInputElement.prototype.showPicker = function () {
-      if (/^(color|date|datetime-local|time)$/.test(this.type)) { handle(this); return; }
+      if (/^(color|date|datetime-local|time|month|week)$/.test(this.type)) { handle(this); return; }
       return sp ? sp.apply(this, arguments) : undefined;
     };
   } catch (e) {}
