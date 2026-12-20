@@ -26,6 +26,10 @@ p256 = { version = "0.13", default-features = false, features = ["ecdsa", "pkcs8
 # The system's own file chooser (GTK on Linux, the native one on Windows and macOS).
 # Fetches PDFs for Orbit's own PDF viewer (see gamesrv.rs).
 ureq = { version = "2", default-features = false, features = ["tls"] }
+# Certificate viewer and certificate error pages (certs.rs): reads the chain a site presents, never sends data over it.
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+webpki-roots = "0.26"
+x509-parser = "0.16"
 rfd = { version = "0.15", default-features = false, features = ["gtk3"] }
 
 [target.'cfg(windows)'.dependencies]

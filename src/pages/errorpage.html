@@ -23,6 +23,12 @@
 .tile small{color:var(--ink-faint);font-weight:400;font-size:12px}
 .tile:hover{border-color:var(--accent);background:var(--accent-soft)}
 .tile.all{color:var(--accent)}
+.err .adv{display:none;margin-top:6px;padding:14px 16px;border:1px solid var(--tab-line);border-radius:12px;background:var(--hover);font-size:13px;color:var(--ink-soft);line-height:1.55}
+.err .adv.open{display:block}
+.err .adv b{color:var(--ink)}
+.err .adv p{margin:0 0 8px}
+.err .lnk{background:none;border:0;padding:0;color:var(--accent);font:inherit;cursor:pointer;text-decoration:underline}
+.err.sec svg{color:var(--danger,#d63b3b)}
 </style>
 </head>
 <body>
@@ -33,7 +39,8 @@
   <p class="try">Try:</p>
   <ul id="tips"></ul>
   <div class="code" id="code"></div>
-  <div class="row2"><button class="btn" id="home">Go to new tab</button><button class="btn primary" id="retry">Reload</button></div>
+  <div class="adv" id="adv"></div>
+  <div class="row2"><button class="btn" id="more" style="display:none">Advanced</button><button class="btn" id="home">Go to new tab</button><button class="btn primary" id="retry">Reload</button></div>
 </div>
 <div class="off">
   <h2>Play while you wait</h2>
@@ -49,14 +56,55 @@ var TEXT = {
   dns: ['This site can’t be found', 'Orbit could not find the server for this address. Check it for typing mistakes.',
     ['Check the address for typing mistakes', 'Try again in a moment', 'If a VPN or custom DNS is on, try turning it off'], 'ORBIT_NAME_NOT_RESOLVED'],
   conn: ['This site can’t be reached', 'The server did not answer. It may be down, or something between you and it is blocking the connection.',
-    ['Try again in a moment', 'Check your network, firewall or proxy settings'], 'ORBIT_CONNECTION_FAILED']
+    ['Try again in a moment', 'Check your network, firewall or proxy settings'], 'ORBIT_CONNECTION_FAILED'],
+  timeout: ['This site took too long to respond', 'The server did not answer in time. It may be busy or down.',
+    ['Try again in a moment', 'Check your connection, firewall or proxy settings'], 'ORBIT_CONNECTION_TIMED_OUT'],
+  refused: ['This site refused to connect', 'The server is there but turned the connection away.',
+    ['Check the address, including the port number', 'Try again later: the site may be restarting', 'Check your firewall or proxy settings'], 'ORBIT_CONNECTION_REFUSED'],
+  reset: ['The connection was reset', 'The connection was cut while the page was loading.',
+    ['Try again in a moment', 'If a VPN, proxy or security program is on, try turning it off'], 'ORBIT_CONNECTION_RESET'],
+  tls: ['Secure connection failed', 'Orbit could not set up a secure connection with this site. The site may use an outdated setup or not support secure connections on this address.',
+    ['Try again in a moment', 'Try the address with http:// only if the site is one you trust and you enter nothing private', 'Check that your computer\u2019s date and time are right'], 'ORBIT_SSL_PROTOCOL_ERROR']
 };
-var t = TEXT[ERR.kind] || TEXT.conn;
+var CERT = {
+  cert_expired: ['ORBIT_CERT_DATE_INVALID', 'The site\u2019s security certificate has expired.'],
+  cert_notyet: ['ORBIT_CERT_DATE_INVALID', 'The site\u2019s security certificate is not valid yet. If your computer\u2019s date or time is wrong, fix it and reload.'],
+  cert_name: ['ORBIT_CERT_COMMON_NAME_INVALID', 'The site\u2019s security certificate was issued for a different site name than the one you asked for.'],
+  cert_selfsigned: ['ORBIT_CERT_AUTHORITY_INVALID', 'The site\u2019s security certificate is self-signed: no authority you trust vouches for it.'],
+  cert_untrusted: ['ORBIT_CERT_AUTHORITY_INVALID', 'The site\u2019s security certificate was issued by an authority this computer does not trust.'],
+  cert_revoked: ['ORBIT_CERT_REVOKED', 'The site\u2019s security certificate was revoked by the authority that issued it.'],
+  cert_invalid: ['ORBIT_CERT_INVALID', 'The site\u2019s security certificate is not valid.']
+};
+var isCert = !!CERT[ERR.kind];
+var t = isCert ? ['Your connection isn\u2019t private', 'Attackers might be trying to steal your information from', ['Go back to safety', 'Check that your computer\u2019s date and time are right', 'If you were told to ignore this warning, don\u2019t'], CERT[ERR.kind][0]] : (TEXT[ERR.kind] || TEXT.conn);
+if (isCert || ERR.kind === 'tls') {
+  document.querySelector('.err').classList.add('sec');
+  document.querySelector('.err svg').innerHTML = '<path d="M48 14l28 12v20c0 18-12 32-28 38-16-6-28-20-28-38V26z"/><path d="M48 36v20M48 66v.5"/>';
+}
+if (isCert) { var offBox = document.querySelector('.off'); if (offBox) offBox.style.display = 'none'; $('home').textContent = 'Back to safety'; }
 $('h').textContent = t[0];
 var p = $('p'); p.appendChild(document.createTextNode(t[1] + ' '));
 var h = el('span', 'host', ERR.host); p.appendChild(h);
 t[2].forEach(function (x) { $('tips').appendChild(el('li', '', x)); });
 $('code').textContent = t[3];
+if (isCert) {
+  p.appendChild(document.createTextNode(' (for example passwords, messages or credit cards).'));
+  $('more').style.display = '';
+  var adv = $('adv'), c = ERR.cert && ERR.cert.chain && ERR.cert.chain[0];
+  function para(h) { var q = el('p'); q.innerHTML = h; adv.appendChild(q); }
+  adv.appendChild(el('p', '', ''));
+  adv.firstChild.innerHTML = '<b>' + ERR.host.replace(/[<>&]/g, '') + '</b> uses a security certificate that Orbit can\u2019t trust. ' + CERT[ERR.kind][1];
+  if (c) {
+    var line = function (k, v) { if (v) { var q = el('p'); var b = el('b', '', k + ': '); q.appendChild(b); q.appendChild(document.createTextNode(v)); adv.appendChild(q); } };
+    line('Issued to', c.subject_cn || (c.sans || []).join(', '));
+    line('Issued by', c.issuer_cn || c.issuer_org);
+    if (c.not_before) line('Valid from', new Date(c.not_before * 1000).toLocaleDateString() + ' to ' + new Date(c.not_after * 1000).toLocaleDateString());
+  }
+  var q2 = el('p'); var vb = el('button', 'lnk', 'View certificate details'); vb.type = 'button';
+  vb.addEventListener('click', function () { send({ cmd: 'cert_open', text: ERR.host }); }); q2.appendChild(vb); adv.appendChild(q2);
+  adv.appendChild(el('p', '', 'Orbit does not offer to continue to a site with an invalid certificate. If you run this site, fix its certificate; if not, try again later.'));
+  $('more').addEventListener('click', function () { adv.classList.toggle('open'); });
+}
 function retry() { send({ cmd: 'retry' }); }
 $('retry').addEventListener('click', retry);
 $('home').addEventListener('click', function () { send({ cmd: 'go', text: 'orbit://newtab' }); });

@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Certificates</title>
+<style>/*__COMMON_CSS__*/
+/*__SKIN_PAGE_CSS__*/
+h2{font-size:15px;margin:24px 0 8px}
+.st{font-size:12.5px;color:var(--ink-soft);line-height:1.5}
+.bar{display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap}
+input.txt{flex:1;min-width:180px}
+.mono{font-family:ui-monospace,Consolas,monospace;font-size:12px;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:600;background:var(--hover);color:var(--ink-soft)}
+.pill.ok{background:rgba(26,138,84,.16);color:var(--ok,#1a8a54)}
+.pill.bad{background:rgba(214,59,59,.16);color:var(--danger,#d63b3b)}
+.pill.warn{background:rgba(214,150,30,.18);color:#b9770e}
+.chain{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px}
+.chain button{display:flex;align-items:center;gap:6px;padding:7px 12px;border:1px solid var(--tab-line);border-radius:10px;background:var(--paper);color:var(--ink);font:inherit;font-size:13px;cursor:pointer}
+.chain button.on{border-color:var(--accent);background:var(--accent-soft)}
+.chain i{font-style:normal;color:var(--ink-faint)}
+table.kv{width:100%;border-collapse:collapse;font-size:13px}
+table.kv th{width:170px;text-align:left;vertical-align:top;padding:7px 12px 7px 0;color:var(--ink-soft);font-weight:500}
+table.kv td{padding:7px 0;border-top:1px solid var(--tab-line);overflow-wrap:anywhere}
+table.kv tr:first-child td{border-top:0}
+.sans span{display:inline-block;margin:0 6px 4px 0;padding:1px 8px;border-radius:6px;background:var(--hover);font-size:12px}
+.list .row{cursor:pointer}
+.list .row .rt span{white-space:normal}
+.note2{margin-top:10px;font-size:12.5px;color:var(--ink-soft)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.500-3 8-7 10-4-2-7-5.500-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg><h1>Certificates</h1></div>
+  <div id="root"></div>
+</div>
+<script>/*__COMMON_JS__*/</script>
+<script>
+var D = null, SEL = 0;
+function fmtDate(t) { if (!t) return ''; var d = new Date(t * 1000); return d.toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' }) + ', ' + d.toLocaleTimeString(); }
+function days(t) { return Math.floor((t * 1000 - Date.now()) / 86400000); }
+function status(c) {
+  if (c.status && c.status !== 'ok') return ['bad', { expired: 'Expired', notyet: 'Not valid yet', name: 'Wrong site name', selfsigned: 'Self-signed', untrusted: 'Not trusted', revoked: 'Revoked', invalid: 'Not valid' }[c.status] || 'Problem'];
+  var d = days(c.not_after);
+  if (d < 0) return ['bad', 'Expired'];
+  if (d <= 30) return ['warn', 'Expires in ' + d + ' day' + (d === 1 ? '' : 's')];
+  return ['ok', 'Valid'];
+}
+function pill(c) { var s = status(c); return el('span', 'pill ' + s[0], s[1]); }
+function kv(rows) {
+  var t = el('table', 'kv');
+  rows.forEach(function (r) {
+    if (r[1] === '' || r[1] == null || (Array.isArray(r[1]) && !r[1].length)) return;
+    var tr = el('tr'); tr.appendChild(el('th', '', r[0]));
+    var td = el('td', r[2] || '');
+    if (Array.isArray(r[1])) { td.className = 'sans'; r[1].forEach(function (x) { td.appendChild(el('span', '', x)); }); } else td.textContent = r[1];
+    tr.appendChild(td); t.appendChild(tr);
+  });
+  return t;
+}
+function lookup(host) { host = String(host || '').trim().replace(/^https?:\/\//, '').replace(/\/.*$/, ''); if (host) send({ cmd: 'cert_open', text: host }); }
+function viewer(d) {
+  var c = el('div', 'card'); c.style.padding = '18px 22px';
+  var det = d.detail;
+  if (!det) {
+    c.appendChild(el('p', '', d.focus ? 'Reading the certificate for ' + d.focus + '\u2026' : 'Pick a site below, or look one up.'));
+    if (d.focus) c.appendChild(el('p', 'st', 'If this stays empty, the site did not answer on a secure connection.'));
+    return c;
+  }
+  var top = el('div'); top.style.cssText = 'display:flex;align-items:center;gap:10px;flex-wrap:wrap';
+  var h = el('b', '', det.host); h.style.fontSize = '17px'; top.appendChild(h); top.appendChild(pill(det)); c.appendChild(top);
+  if (det.message) c.appendChild(el('p', 'st', det.message));
+  c.appendChild(el('p', 'st', 'Read on ' + fmtDate(det.seen) + (det.protocol ? ' \u00b7 ' + det.protocol : '') + (det.cipher ? ' \u00b7 ' + det.cipher : '')));
+  var chain = det.chain || [];
+  if (SEL >= chain.length) SEL = 0;
+  var ch = el('div', 'chain'); ch.style.marginTop = '14px';
+  chain.forEach(function (x, i) {
+    var b = el('button', i === SEL ? 'on' : '', x.subject_cn || x.subject_org || x.subject || 'Certificate ' + (i + 1)); b.type = 'button';
+    b.addEventListener('click', function () { SEL = i; render(D); });
+    ch.appendChild(b); if (i < chain.length - 1) ch.appendChild(el('i', '', '\u203a'));
+  });
+  c.appendChild(ch);
+  var x = chain[SEL] || {};
+  c.appendChild(el('h2', '', 'Issued to')); c.appendChild(kv([['Common name', x.subject_cn], ['Organisation', x.subject_org], ['Full name', x.subject, 'mono'], ['Alternative names', x.sans]]));
+  c.appendChild(el('h2', '', 'Issued by')); c.appendChild(kv([['Common name', x.issuer_cn], ['Organisation', x.issuer_org], ['Full name', x.issuer, 'mono']]));
+  c.appendChild(el('h2', '', 'Validity'));
+  var left = days(x.not_after);
+  c.appendChild(kv([['Issued on', fmtDate(x.not_before)], ['Expires on', fmtDate(x.not_after) + (left >= 0 ? ' (in ' + left + ' days)' : ' (expired ' + (-left) + ' days ago)')]]));
+  c.appendChild(el('h2', '', 'Details'));
+  c.appendChild(kv([['Serial number', x.serial, 'mono'], ['Version', x.version ? 'v' + x.version : ''], ['Signature', x.sig], ['Public key', x.key], ['Certificate authority', x.ca ? 'Yes' : 'No'], ['SHA-256 fingerprint', x.sha256, 'mono']]));
+  var bar = el('div', 'bar');
+  var ex = el('button', 'btn', 'Save this certificate (PEM)'); ex.addEventListener('click', function () { send({ cmd: 'cert_export', n: SEL }); });
+  var rf = el('button', 'btn', 'Read again'); rf.addEventListener('click', function () { lookup(det.host); });
+  bar.appendChild(ex); bar.appendChild(rf); c.appendChild(bar);
+  if (d.note) c.appendChild(el('p', 'note2', d.note));
+  return c;
+}
+function render(d) {
+  D = d; var r = $('root'); r.textContent = '';
+  r.appendChild(viewer(d));
+  r.appendChild(el('h2', '', 'Look up a site'));
+  var look = el('div', 'card'); look.style.padding = '14px 22px';
+  look.appendChild(el('p', 'st', 'Reads the certificate a site presents on a secure connection. Nothing is sent to the site except the usual start of a secure connection.'));
+  var bar = el('div', 'bar'), inp = el('input', 'txt'); inp.placeholder = 'Site, for example example.com'; inp.style.marginTop = '0';
+  var go = el('button', 'btn primary', 'Look up'); go.addEventListener('click', function () { lookup(inp.value); });
+  inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') lookup(inp.value); });
+  bar.appendChild(inp); bar.appendChild(go); look.appendChild(bar); r.appendChild(look);
+
+  r.appendChild(el('h2', '', 'Certificates seen this session'));
+  var list = el('div', 'card list');
+  if (!d.certs.length) { var e = el('div', 'row'); e.style.cursor = 'default'; var t = el('div', 'rt'); t.appendChild(el('span', '', 'None yet. Click the lock next to a site\u2019s address and choose Certificate, or look one up above.')); e.appendChild(t); list.appendChild(e); }
+  d.certs.forEach(function (c) {
+    var row = el('div', 'row'), t = el('div', 'rt'); t.appendChild(el('b', '', c.host));
+    t.appendChild(el('span', '', 'Issued by ' + (c.issuer_cn || c.issuer_org || 'unknown') + ' \u00b7 expires ' + new Date(c.not_after * 1000).toLocaleDateString()));
+    row.appendChild(t); row.appendChild(pill(c));
+    row.addEventListener('click', function () { SEL = 0; send({ cmd: 'cert_open', text: c.host + (c.port && c.port !== 443 ? ':' + c.port : '') }); });
+    list.appendChild(row);
+  });
+  r.appendChild(list);
+  if (d.certs.length) {
+    var clr = el('div', 'bar'), cb = el('button', 'btn', 'Clear this list'); cb.addEventListener('click', function () { send({ cmd: 'cert_clear' }); }); clr.appendChild(cb); r.appendChild(clr);
+  }
+  r.appendChild(el('p', 'st', 'This list lives in memory only. Orbit does not write it to disk, so it disappears when Orbit closes.'));
+
+  r.appendChild(el('h2', '', 'Trusted authorities'));
+  var tr = el('div', 'card'); tr.style.padding = '14px 22px';
+  tr.appendChild(el('p', '', 'Orbit trusts the certificate authorities your operating system trusts. Add or remove one there, and Orbit follows.'));
+  var tb = el('div', 'bar');
+  if (d.os === 'windows' || d.os === 'macos') {
+    var sb = el('button', 'btn', d.os === 'windows' ? 'Open Windows certificate manager' : 'Open Keychain Access'); sb.addEventListener('click', function () { send({ cmd: 'cert_system' }); }); tb.appendChild(sb);
+  } else tr.appendChild(el('p', 'st', 'On Linux, authorities are managed by your distribution (for example with update-ca-certificates).'));
+  tr.appendChild(tb);
+  tr.appendChild(el('p', 'st', 'Orbit does not offer to continue to a site whose certificate is invalid, and it has no list of exceptions. A site that needs a private authority works once that authority is installed in the system.'));
+  r.appendChild(tr);
+}
+window.render = render;
+</script>
+</body>
+</html>

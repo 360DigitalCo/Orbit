@@ -137,6 +137,18 @@ Shortcut: `Ctrl+Shift+A`
 
 The icon at the left of the address bar shows whether the page uses HTTPS: a lock, a warning or a globe.
 
+Clicking it opens a panel like Chrome's: whether the connection is secure, a **Certificate** row (opens the viewer below), **Cookies and site data** with the number of cookies the site has set, a button that deletes that site's cookies, local storage and session storage, one drop-down per permission (camera, microphone, location, notifications, clipboard, pop-ups) set to Ask, Allow or Block for just this site, and a link to all site settings.
+
+### Certificates
+
+`orbit://certificates` is both the certificate viewer and the certificate manager. It shows the whole chain a site presents (issued to, issued by, validity, serial number, signature, key, SHA-256 fingerprint, alternative names), can save any certificate in the chain as a PEM file to the Downloads folder, and can look up any site by name. The list of certificates you have looked at lives in memory only and is gone when Orbit closes. For trusted authorities it opens the operating system's own manager (Windows certificate manager or Keychain Access): Orbit uses the system's trust store, so adding or removing an authority there is the way to change what Orbit trusts.
+
+Certificates are read by a separate handshake that sends nothing, so this is a second opinion that uses the Mozilla root list built into Orbit. It only runs for a page that has already failed to load, and when you ask for a site's certificate.
+
+### Error pages
+
+When a page cannot load, Orbit shows its own page and works out why: offline, name not found, connection refused, timed out, reset, secure connection failed, or one of six certificate problems (expired, not yet valid, wrong site name, self-signed, untrusted authority, revoked). A certificate error shows "Your connection isn't private" with an Advanced panel (who the certificate was issued to and by, the dates, a link to the viewer). Orbit does not offer to continue to a site whose certificate is invalid, and keeps no exceptions list.
+
 ### View source
 
 Opens the page's source in a new tab with a black background and white text. Orbit asks for the source itself; a page cannot open a source tab on its own.

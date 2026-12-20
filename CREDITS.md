@@ -42,6 +42,7 @@ Commit hashes are the versions used for the data currently in `src/filters/`. Th
 - [gtk-rs](https://gtk-rs.org/), GTK bindings on Linux. The gtk-rs contributors. MIT.
 - [pdf.js](https://github.com/mozilla/pdf.js) 3.11.174, draws pages in Orbit's PDF viewer (`src/games/_pdf/viewer.html`). Mozilla and the pdf.js contributors. Apache-2.0. The build workflow fetches it into `src/games/_pdfjs/`.
 - serde, serde_json, url, directories, base64, rfd, ureq (fetches PDFs for the viewer), getrandom, and the RustCrypto crates argon2 and chacha20poly1305 (used by the password vault), and sha2, rsa and p256 (check the signature of Chrome Web Store packages and the checksum of Firefox add-ons), by their authors. MIT or Apache-2.0.
+- rustls and x509-parser (read and check the certificates in the certificate viewer and on error pages), by their authors. MIT, Apache-2.0 or ISC. webpki-roots (the Mozilla list of certificate authorities, as data) by the rustls project and Mozilla, MPL-2.0 / CDLA-Permissive-2.0.
 
 Pages are drawn by the web engine that ships with the operating system: WebView2 on Windows, WebKit on macOS and Linux.
 

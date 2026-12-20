@@ -22,6 +22,7 @@ use std::{
 mod addr;
 mod amo;
 mod cards;
+mod certs;
 mod extensions;
 mod gamesrv;
 mod hooks;
@@ -118,6 +119,7 @@ const SHOT_LIB: &str = include_str!("vendor/html-to-image.js");
 const SHOT_JS: &str = include_str!("shot.js");
 const READING_HTML: &str = include_str!("pages/reading.html");
 const VERSION_HTML: &str = include_str!("pages/version.html");
+const CERTS_HTML: &str = include_str!("pages/certificates.html");
 const PERF_HTML: &str = include_str!("pages/performance.html");
 const APPS_HTML: &str = include_str!("pages/apps.html");
 const WELCOME_HTML: &str = include_str!("pages/welcome.html");
@@ -167,6 +169,7 @@ const MUSIC_URL: &str = "orbit://music";
 const UBLOCK_URL: &str = "orbit://ublock";
 const PASSWORDS_URL: &str = "orbit://passwords";
 const PERMS_URL: &str = "orbit://permissions";
+const CERTS_URL: &str = "orbit://certificates";
 const AUTOFILL_URL: &str = "orbit://autofill";
 const PRIVACY_URL: &str = "orbit://privacy";
 const PROFILE_URL: &str = "orbit://profile";
@@ -794,6 +797,7 @@ fn internal_title(url: &str) -> &'static str {
         UBLOCK_URL => "Ad blocker",
         PASSWORDS_URL => "Passwords",
         PERMS_URL => "Site permissions",
+        CERTS_URL => "Certificates",
         AUTOFILL_URL => "Autofill",
         PRIVACY_URL => "Privacy",
         u if u.starts_with("view-source:") => "Page source",
@@ -843,6 +847,7 @@ fn normalize_internal(t: &str) -> Option<&'static str> {
         "orbit://ublock" | "orbit://adblock" => Some(UBLOCK_URL),
         "orbit://passwords" | "orbit://vault" => Some(PASSWORDS_URL),
         "orbit://permissions" | "orbit://sites" => Some(PERMS_URL),
+        "orbit://certificates" | "orbit://certificate" | "orbit://certs" => Some(CERTS_URL),
         "orbit://autofill" | "orbit://addresses" => Some(AUTOFILL_URL),
         "orbit://privacy" | "orbit://clear" => Some(PRIVACY_URL),
         "orbit://profile" | "orbit://user" | "orbit://people" => Some(PROFILE_URL),
@@ -874,6 +879,7 @@ fn page_html(url: &str) -> String {
         UBLOCK_URL => UBLOCK_HTML,
         PASSWORDS_URL => PASSWORDS_HTML,
         PERMS_URL => PERMS_HTML,
+        CERTS_URL => CERTS_HTML,
         AUTOFILL_URL => AUTOFILL_HTML,
         PRIVACY_URL => PRIVACY_HTML,
         u if u.starts_with("view-source:") => VIEWSOURCE_HTML,
@@ -963,7 +969,8 @@ fn error_html(url: &str, kind: &str) -> String {
         .ok()
         .and_then(|u| u.host_str().map(str::to_string))
         .unwrap_or_else(|| url.to_string());
-    let err = serde_json::json!({ "kind": kind, "host": host })
+    let cert = if kind.starts_with("cert_") { certs::detail_json(&host) } else { serde_json::Value::Null };
+    let err = serde_json::json!({ "kind": kind, "host": host, "cert": cert })
         .to_string()
         .replace('<', "\\u003c");
     with_boot(
@@ -1007,24 +1014,86 @@ fn probe_dns(url: &str) -> Option<&'static str> {
     }
 }
 
+/// Splits "host" or "host:port" (port 443 when missing).
+fn split_host_port(s: &str) -> (String, u16) {
+    match s.rsplit_once(':') {
+        Some((h, p)) if !h.is_empty() && !h.contains(':') => (h.to_string(), p.parse().unwrap_or(443)),
+        _ => (s.to_string(), 443),
+    }
+}
+
+/// Opens the operating system's own certificate manager, where trusted authorities are managed.
+fn open_system_certificates() {
+    use std::process::Command;
+    #[cfg(windows)]
+    {
+        let _ = Command::new("cmd").args(["/C", "start", "", "certmgr.msc"]).spawn();
+    }
+    #[cfg(target_os = "macos")]
+    {
+        let _ = Command::new("open").args(["-a", "Keychain Access"]).spawn();
+    }
+    #[cfg(not(any(windows, target_os = "macos")))]
+    {
+        let _ = Command::new("xdg-open").arg("settings://").spawn();
+    }
+}
+
+/// The error-page kind for a certificate problem found by `certs`.
+fn cert_kind(code: &str) -> &'static str {
+    match code {
+        "expired" => "cert_expired",
+        "notyet" => "cert_notyet",
+        "name" => "cert_name",
+        "selfsigned" => "cert_selfsigned",
+        "untrusted" => "cert_untrusted",
+        "revoked" => "cert_revoked",
+        _ => "cert_invalid",
+    }
+}
+
 /// Why a page that ran no script failed to load. None if the server answers (download, PDF).
 fn probe_failure(url: &str) -> Option<&'static str> {
+    use std::io::ErrorKind;
     use std::net::{TcpStream, ToSocketAddrs};
     let u = url::Url::parse(url).ok()?;
     let host = u.host_str()?.to_string();
     let port = u.port_or_known_default()?;
     let timeout = Duration::from_secs(4);
-    let reach = |addr: std::net::SocketAddr| TcpStream::connect_timeout(&addr, timeout).is_ok();
     match (host.as_str(), port).to_socket_addrs() {
         Ok(addrs) => {
-            let addrs: Vec<_> = addrs.collect();
-            if addrs.iter().any(|a| reach(*a)) {
-                None
-            } else {
-                Some("conn")
+            let mut kind = "conn";
+            let mut up = false;
+            for a in addrs {
+                match TcpStream::connect_timeout(&a, timeout) {
+                    Ok(_) => {
+                        up = true;
+                        break;
+                    }
+                    Err(e) => {
+                        kind = match e.kind() {
+                            ErrorKind::ConnectionRefused => "refused",
+                            ErrorKind::TimedOut | ErrorKind::WouldBlock => "timeout",
+                            ErrorKind::ConnectionReset | ErrorKind::ConnectionAborted => "reset",
+                            _ => kind,
+                        }
+                    }
+                }
             }
+            if !up {
+                return Some(kind);
+            }
+            if u.scheme() == "https" {
+                return match certs::check(&host, port) {
+                    certs::Check::Fine => None,
+                    certs::Check::Bad(code, _) => Some(cert_kind(code)),
+                    certs::Check::Broken(_) => Some("tls"),
+                };
+            }
+            None
         }
         Err(_) => {
+            let reach = |addr: std::net::SocketAddr| TcpStream::connect_timeout(&addr, timeout).is_ok();
             let canary: [std::net::SocketAddr; 2] =
                 ["1.1.1.1:443".parse().ok()?, "9.9.9.9:443".parse().ok()?];
             if canary.iter().any(|a| reach(*a)) {
@@ -1689,6 +1758,8 @@ enum UserEvent {
     Remote(String),
     /// A tab went to a PDF address: tab id, the viewer address to show instead.
     Pdf(u32, String),
+    /// A certificate lookup finished: refresh the Certificates page.
+    CertDone,
     /// A message from one of Orbit's own pages, tagged with its tab id.
     Page(u32, String),
     DownloadStarted(String, String),
@@ -1832,6 +1903,8 @@ struct App {
     /// A sealed password copy waiting to be uploaded to the 360 account, and what happened.
     vault_out: Option<String>,
     card_msg: String,
+    /// The site whose certificate the Certificates page shows first.
+    cert_focus: String,
     vault_msg: String,
     /// Set once the first tabs are open, so the saved tab list is not overwritten before it is read.
     session_on: bool,
@@ -1910,6 +1983,7 @@ impl App {
             note: String::new(),
             vault_out: None,
             card_msg: String::new(),
+            cert_focus: String::new(),
             vault_msg: String::new(),
             session_on: false,
             update_url: None,
@@ -3043,6 +3117,13 @@ impl App {
             PRIVACY_URL => {
                 v["note"] = serde_json::json!(self.note);
                 v["history_count"] = serde_json::json!(d.history.len());
+            }
+            CERTS_URL => {
+                v["certs"] = certs::list_json();
+                v["focus"] = serde_json::json!(self.cert_focus);
+                v["detail"] = certs::detail_json(&self.cert_focus);
+                v["os"] = serde_json::json!(std::env::consts::OS);
+                v["note"] = serde_json::json!(self.note);
             }
             PERMS_URL => {
                 v["perms"] = sites::all();
@@ -4349,6 +4430,69 @@ impl App {
                     let _ = v.evaluate_script("window.__orbitSavePage&&window.__orbitSavePage();");
                 }
             }
+            "cert_open" => {
+                let host: String = m
+                    .text
+                    .trim()
+                    .to_ascii_lowercase()
+                    .chars()
+                    .filter(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | ':' | '_'))
+                    .take(253)
+                    .collect();
+                if !host.is_empty() {
+                    let (h, port) = split_host_port(&host);
+                    self.cert_focus = h.clone();
+                    self.open_internal(CERTS_URL);
+                    let p = self.proxy.clone();
+                    std::thread::spawn(move || {
+                        let _ = certs::check(&h, port);
+                        let _ = p.send_event(UserEvent::CertDone);
+                    });
+                    self.push_pages();
+                }
+            }
+            "cert_export" => {
+                match certs::pem_of(&self.cert_focus, m.n as usize) {
+                    Some(pem) => {
+                        let name: String = self.cert_focus.chars().map(|c| if c.is_ascii_alphanumeric() || c == '.' || c == '-' { c } else { '_' }).collect();
+                        let path = download_dir().join(format!("{name}-{}.pem", m.n));
+                        self.note = match fs::write(&path, pem) {
+                            Ok(()) => format!("Saved {}", path.to_string_lossy()),
+                            Err(e) => format!("Could not save the certificate: {e}"),
+                        };
+                    }
+                    None => self.note = "That certificate is no longer in the list. Look the site up again.".into(),
+                }
+                self.push_pages();
+            }
+            "site_info" | "site_clear" => {
+                let Some(t) = self.tabs.get(self.active) else { return };
+                let url = t.url.clone();
+                let host = url::Url::parse(&url).ok().and_then(|u| u.host_str().map(str::to_string)).unwrap_or_default();
+                if host.is_empty() || is_internal(&url) {
+                    return;
+                }
+                if m.cmd == "site_clear" {
+                    if let Some(v) = t.view.as_ref() {
+                        if let Ok(list) = v.cookies_for_url(&url) {
+                            for c in list {
+                                let _ = v.delete_cookie(&c);
+                            }
+                        }
+                        let _ = v.evaluate_script("try{localStorage.clear();sessionStorage.clear();}catch(e){}");
+                    }
+                }
+                let n = t.view.as_ref().and_then(|v| v.cookies_for_url(&url).ok()).map(|c| c.len()).unwrap_or(0);
+                let perms = sites::all().get(&host).cloned().unwrap_or_else(|| serde_json::json!({}));
+                let info = serde_json::json!({ "host": host, "cookies": n, "perms": perms, "keys": sites::KEYS, "cleared": m.cmd == "site_clear" });
+                self.ui_script(&format!("window.orbit&&window.orbit.siteInfo({info});"));
+            }
+            "cert_clear" => {
+                certs::forget_all();
+                self.cert_focus.clear();
+                self.push_pages();
+            }
+            "cert_system" => open_system_certificates(),
             "send_tab" => {
                 let _ = self.proxy.send_event(UserEvent::SendTab(0, "{}".to_string()));
             }
@@ -5344,6 +5488,7 @@ impl ApplicationHandler<UserEvent> for App {
                     self.push_state();
                 }
             }
+            UserEvent::CertDone => self.push_pages(),
             UserEvent::Pdf(id, viewer) => {
                 if let Some(idx) = self.tab_index(id) {
                     if idx == self.active {
