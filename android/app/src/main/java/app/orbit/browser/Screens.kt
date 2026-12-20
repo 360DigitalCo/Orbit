@@ -302,7 +302,7 @@ object Screens {
         "history" -> history(a, h)
         "bookmarks" -> bookmarks(a, h)
         "downloads" -> downloads(a, h)
-        else -> Screens2.make(a, h, kind)
+        else -> null
     }
 
     // ------------------------------------------------------------------ settings

@@ -1279,6 +1279,8 @@ class MainActivity : Activity(), ScreenHost {
         title.textSize = 26f
         title.setTextColor(p.ink)
         head.addView(title, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        var privView = curTab()?.priv == true
+        fun shownIn(t: Tab): Boolean = if (privView) t.priv else (!t.priv && t.ws == curWs)
         fun chip(label: String, color: Int, fn: () -> Unit): TextView {
             val c = TextView(a)
             c.text = label
@@ -1307,7 +1309,6 @@ class MainActivity : Activity(), ScreenHost {
             }
         }, chipLp())
         page.addView(head)
-        var privView = curTab()?.priv == true
         var applyMode: () -> Unit = {}
         // Tabs / Private, as in Chrome: private tabs live in their own view.
         val seg = LinearLayout(a)
@@ -1349,7 +1350,6 @@ class MainActivity : Activity(), ScreenHost {
         sv.setPadding(0, 0, 0, dp(a, 84))
         page.addView(sv, LinearLayout.LayoutParams(-1, 0, 1f))
 
-        fun shownIn(t: Tab): Boolean = if (privView) t.priv else (!t.priv && t.ws == curWs)
         var refreshChips: () -> Unit = {}
         fun rebuild() {
             val shown = tabs.count { shownIn(it) }
@@ -1889,7 +1889,7 @@ class MainActivity : Activity(), ScreenHost {
 
     // ------------------------------------------------------------------ native screens
 
-    private val nativeKinds = setOf("settings", "history", "bookmarks", "downloads", "passwords", "autofill", "permissions", "reading", "notes", "version", "traceglyph")
+    private val nativeKinds = setOf("settings", "history", "bookmarks", "downloads")
     private val screens = ArrayList<Screen>()
 
     private fun showScreen(kind: String) {
