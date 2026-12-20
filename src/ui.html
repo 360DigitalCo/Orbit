@@ -379,6 +379,48 @@
   #dropdown .mn-zoom .zb { flex: none; width: 32px; min-height: 32px; padding: 0; justify-content: center; border-radius: 6px; font-size: 16px; }
   .mn-zoom .zv { flex: none; min-width: 44px; text-align: center; color: var(--ink-soft); font-size: 12px; }
 
+  /* New menu layout, after Chrome's 2026 redesign: three tiles on top, titled groups in rounded cards,
+     a footer with Exit, Settings and Help. */
+  #menuwrap { width: 360px; }
+  #dropdown .c-dropdown__menu { padding: 10px; border-radius: 16px; max-height: calc(100vh - 96px); }
+  #dropdown .mn-top { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  #dropdown .mn-tile { flex-direction: column; justify-content: center; gap: 6px; min-height: 64px; padding: 8px 4px; border: 1px solid var(--accent); border-radius: 14px; font-size: 12.5px; }
+  #dropdown .mn-tile .mn-tx { flex: none; max-width: 100%; }
+  #dropdown .mn-tile .mn-ic { color: var(--ink); }
+  #dropdown .mn-tile:hover, #dropdown .mn-tile:focus-visible { background: var(--accent-soft); }
+  #dropdown .mn-h { padding: 16px 4px 8px; color: var(--ink); font-size: 15px; font-weight: 600; }
+  #dropdown .mn-card { margin: 0; padding: 4px 0; border-radius: 14px; background: var(--hover); overflow: hidden; }
+  #dropdown .mn-card + .mn-card { margin-top: 8px; }
+  #dropdown .mn-card .c-dropdown__item.mn-row { min-height: 36px; }
+  #dropdown .mn-card .c-dropdown__item:hover, #dropdown .mn-card .c-dropdown__item:focus-visible { background: var(--hover-hi, var(--hover)); }
+  #dropdown .mn-zoom { min-height: 48px; padding: 0 10px 0 16px; gap: 6px; }
+  #dropdown .mn-zoom .mn-ic { margin-right: 8px; }
+  #dropdown .mn-zoom .mn-tx { flex: 1; }
+  #dropdown .mn-zoom .zb { width: 32px; height: 32px; min-height: 32px; padding: 0; justify-content: center; border-radius: 50%; background: var(--hover); font-size: 17px; }
+  #dropdown .mn-zoom .zb:hover { background: var(--hover-hi, var(--hover)); }
+  #dropdown .mn-zoom .zv { min-width: 48px; font-size: 13px; color: var(--ink); }
+  #dropdown .mn-zoom .zsep { flex: none; width: 1px; height: 24px; margin: 0 4px; background: var(--tab-line); }
+  #dropdown .mn-zoom .zb[data-key="fullscreen"] { border-radius: 10px; }
+  #dropdown .mn-chev { flex: none; display: inline-flex; width: 16px; height: 16px; color: var(--ink-soft); transition: transform 0.16s var(--ease); }
+  #dropdown .mn-chev svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  #dropdown #mnMore[aria-expanded="true"] .mn-chev { transform: rotate(90deg); }
+  #dropdown .mn-more { display: none; }
+  #dropdown .mn-more.open { display: block; }
+  #dropdown .mn-foot { position: sticky; bottom: -10px; z-index: 1; display: flex; align-items: center; gap: 4px; margin: 10px -10px -10px; padding: 6px 10px 8px; border-top: 1px solid var(--tab-line); background: var(--paper); }
+  #dropdown .mn-fb { flex: none; width: auto; min-height: 36px; padding: 0 12px; gap: 8px; border-radius: 18px; }
+  #dropdown .mn-fb .mn-tx { flex: none; }
+  #dropdown .mn-help { margin-left: auto; }
+  #dropdown .mn-help .mn-chev { margin-left: 2px; }
+  /* The three dots turn into the Orbit mark while the menu is open. */
+  button#menu { position: relative; }
+  #menu .mdots, #menu .mmark { position: absolute; left: 50%; top: 50%; width: 18px; height: 18px; margin: -9px 0 0 -9px; transform-origin: 50% 50%; }
+  #menu .mdots { transition: transform 0.42s cubic-bezier(0.5, 0, 0.2, 1), opacity 0.22s ease 0.04s; }
+  #menu .mmark { opacity: 0; transform: rotate(-300deg) scale(0.2); transition: transform 0.5s cubic-bezier(0.2, 0.9, 0.25, 1.1), opacity 0.2s ease 0.14s; }
+  #menu.open .mdots { opacity: 0; transform: rotate(300deg) scale(0.2); transition: transform 0.42s cubic-bezier(0.5, 0, 0.2, 1), opacity 0.2s ease 0.1s; }
+  #menu.open .mmark { opacity: 1; transform: none; }
+  html[data-motion="off"] #menu .mdots, html[data-motion="off"] #menu .mmark { transition: none; }
+  @media (prefers-reduced-motion: reduce) { #menu .mdots, #menu .mmark { transition: none; } }
+
   .dlg-box { text-align: left; }
   .dlg-box .confirm-message { white-space: pre-wrap; word-break: break-word; max-height: 40vh; overflow: auto; }
   /* Page dialogs (alert, confirm, prompt) the way Chrome draws them: a card that drops from the top
@@ -458,7 +500,7 @@
     <button class="nb" id="dl" title="Downloads" hidden><svg class="i" viewBox="0 0 16 16"><path d="M8 2.5v8M4.5 7.5 8 11l3.5-3.5M3 13.5h10"/></svg><span class="ring"></span><span class="dot"></span></button>
     <span id="exts"></span>
     <button class="nb" id="prof" title="You"></button>
-    <button class="nb" id="menu" title="Menu" aria-haspopup="menu"><svg class="i" viewBox="0 0 16 16"><circle cx="8" cy="3.5" r="1.25" fill="currentColor" stroke="none"/><circle cx="8" cy="8" r="1.25" fill="currentColor" stroke="none"/><circle cx="8" cy="12.5" r="1.25" fill="currentColor" stroke="none"/></svg></button>
+    <button class="nb" id="menu" title="Menu" aria-haspopup="menu"><svg class="i mdots" viewBox="0 0 16 16"><circle cx="8" cy="3.5" r="1.25" fill="currentColor" stroke="none"/><circle cx="8" cy="8" r="1.25" fill="currentColor" stroke="none"/><circle cx="8" cy="12.5" r="1.25" fill="currentColor" stroke="none"/></svg><svg class="i mmark" viewBox="0 0 512 512" aria-hidden="true"><g transform="rotate(-24 256 256)"><ellipse cx="256" cy="256" rx="186" ry="62" fill="none" stroke="currentColor" stroke-opacity="0.55" stroke-width="22"/><circle cx="256" cy="256" r="112" fill="#2f6bff"/><path d="M 70 256 A 186 62 0 0 0 442 256" fill="none" stroke="currentColor" stroke-width="24"/><circle cx="380.5" cy="302.1" r="40" fill="currentColor"/></g></svg></button>
   </div>
   <div id="sug" role="listbox" aria-label="Suggestions"></div>
   <div id="bmbar"></div>
@@ -474,44 +516,54 @@
 <div id="menuwrap">
   <div class="c-dropdown" id="dropdown" data-open="false">
     <div class="c-dropdown__menu" role="menu" aria-label="Orbit menu">
-      <button class="c-dropdown__item mn-row" role="menuitem" data-cmd="newtab" data-i="plus"><span class="mn-ic"></span><span class="mn-tx">New tab</span><span class="mn-sc">Ctrl+T</span></button>
-      <button class="c-dropdown__item mn-row" role="menuitem" data-key="newwindow" data-i="window"><span class="mn-ic"></span><span class="mn-tx">New window</span><span class="mn-sc">Ctrl+N</span></button>
-      <button class="c-dropdown__item mn-row" role="menuitem" data-cmd="private" data-i="mask"><span class="mn-ic"></span><span class="mn-tx">New private window</span><span class="mn-sc">Ctrl+Shift+N</span></button>
-      <div class="menu-sep"></div>
-      <button class="c-dropdown__item mn-row" role="menuitem" data-open="orbit://passwords" data-i="key"><span class="mn-ic"></span><span class="mn-tx">Passwords</span></button>
-      <button class="c-dropdown__item mn-row" role="menuitem" data-open="orbit://history" data-i="clock"><span class="mn-ic"></span><span class="mn-tx">History</span><span class="mn-sc">Ctrl+H</span></button>
-      <button class="c-dropdown__item mn-row" role="menuitem" data-open="orbit://downloads" data-i="down"><span class="mn-ic"></span><span class="mn-tx">Downloads</span><span class="mn-sc">Ctrl+J</span></button>
-      <button class="c-dropdown__item mn-row" role="menuitem" data-open="orbit://bookmarks" data-i="star"><span class="mn-ic"></span><span class="mn-tx">Bookmarks</span><span class="mn-sc">Ctrl+Shift+O</span></button>
-      <button class="c-dropdown__item mn-row" role="menuitem" data-open="orbit://reading" data-i="book"><span class="mn-ic"></span><span class="mn-tx">Reading list</span></button>
-      <button class="c-dropdown__item mn-row" role="menuitem" data-open="orbit://notes" data-i="note"><span class="mn-ic"></span><span class="mn-tx">Notes</span></button>
-      <button class="c-dropdown__item mn-row" role="menuitem" data-open="orbit://apps" data-i="grid"><span class="mn-ic"></span><span class="mn-tx">Apps</span></button>
-      <button class="c-dropdown__item mn-row" role="menuitem" data-open="orbit://extensions" data-i="puzzle"><span class="mn-ic"></span><span class="mn-tx">Extensions</span></button>
-      <button class="c-dropdown__item mn-row" role="menuitem" data-cmd="clear" data-i="trash"><span class="mn-ic"></span><span class="mn-tx">Delete browsing data…</span><span class="mn-sc">Ctrl+Shift+Del</span></button>
-      <div class="menu-sep"></div>
-      <div class="mn-zoom"><span class="mn-tx">Zoom</span>
-        <button class="c-dropdown__item zb" role="menuitem" data-key="zoom_out" data-keep="1" aria-label="Zoom out">−</button>
+      <div class="mn-top">
+        <button class="c-dropdown__item mn-tile" role="menuitem" data-cmd="newtab" data-i="plus"><span class="mn-ic"></span><span class="mn-tx">New tab</span></button>
+        <button class="c-dropdown__item mn-tile" role="menuitem" data-key="newwindow" data-i="window"><span class="mn-ic"></span><span class="mn-tx">New window</span></button>
+        <button class="c-dropdown__item mn-tile" role="menuitem" data-cmd="private" data-i="mask"><span class="mn-ic"></span><span class="mn-tx">Private</span></button>
+      </div>
+      <div class="mn-h">Your Orbit</div>
+      <div class="mn-card">
+        <button class="c-dropdown__item mn-row" role="menuitem" data-open="orbit://passwords" data-i="key"><span class="mn-ic"></span><span class="mn-tx">Passwords</span></button>
+        <button class="c-dropdown__item mn-row" role="menuitem" data-open="orbit://history" data-i="clock"><span class="mn-ic"></span><span class="mn-tx">History</span><span class="mn-sc">Ctrl+H</span></button>
+        <button class="c-dropdown__item mn-row" role="menuitem" data-open="orbit://downloads" data-i="down"><span class="mn-ic"></span><span class="mn-tx">Downloads</span><span class="mn-sc">Ctrl+J</span></button>
+        <button class="c-dropdown__item mn-row" role="menuitem" data-open="orbit://bookmarks" data-i="star"><span class="mn-ic"></span><span class="mn-tx">Bookmarks</span><span class="mn-sc">Ctrl+Shift+O</span></button>
+        <button class="c-dropdown__item mn-row" role="menuitem" data-open="orbit://reading" data-i="book"><span class="mn-ic"></span><span class="mn-tx">Reading list</span></button>
+        <button class="c-dropdown__item mn-row" role="menuitem" data-open="orbit://notes" data-i="note"><span class="mn-ic"></span><span class="mn-tx">Notes</span></button>
+        <button class="c-dropdown__item mn-row" role="menuitem" data-open="orbit://apps" data-i="grid"><span class="mn-ic"></span><span class="mn-tx">Apps</span></button>
+        <button class="c-dropdown__item mn-row" role="menuitem" data-open="orbit://extensions" data-i="puzzle"><span class="mn-ic"></span><span class="mn-tx">Extensions</span></button>
+        <button class="c-dropdown__item mn-row" role="menuitem" data-cmd="clear" data-i="trash"><span class="mn-ic"></span><span class="mn-tx">Delete browsing data</span><span class="mn-sc">Ctrl+Shift+Del</span></button>
+      </div>
+      <div class="mn-h">Tools and actions</div>
+      <div class="mn-card mn-zcard"><div class="mn-zoom"><span class="mn-ic" data-zi="1"></span><span class="mn-tx">Zoom</span>
+        <button class="c-dropdown__item zb" role="menuitem" data-key="zoom_out" data-keep="1" aria-label="Zoom out">&minus;</button>
         <span class="zv" id="mnzoom">100%</span>
         <button class="c-dropdown__item zb" role="menuitem" data-key="zoom_in" data-keep="1" aria-label="Zoom in">+</button>
+        <span class="zsep"></span>
         <button class="c-dropdown__item zb" role="menuitem" data-key="fullscreen" aria-label="Full screen" data-i="full"><span class="mn-ic"></span></button>
+      </div></div>
+      <div class="mn-card">
+        <button class="c-dropdown__item mn-row" role="menuitem" data-key="print" data-i="print"><span class="mn-ic"></span><span class="mn-tx">Print</span><span class="mn-sc">Ctrl+P</span></button>
+        <button class="c-dropdown__item mn-row" role="menuitem" data-key="find" data-i="find"><span class="mn-ic"></span><span class="mn-tx">Find in page</span><span class="mn-sc">Ctrl+F</span></button>
+        <button class="c-dropdown__item mn-row" role="menuitem" data-cmd="reader" data-i="read"><span class="mn-ic"></span><span class="mn-tx">Reader mode</span><span class="mn-sc">Ctrl+Alt+R</span></button>
+        <button class="c-dropdown__item mn-row" role="menuitem" data-cmd="dark" data-i="moon"><span class="mn-ic"></span><span class="mn-tx">Dark pages</span><span class="mn-sc">Ctrl+Alt+D</span></button>
+        <button class="c-dropdown__item mn-row" role="menuitem" data-key="screenshot" data-i="shot"><span class="mn-ic"></span><span class="mn-tx">Screenshot and markup</span><span class="mn-sc">Ctrl+Shift+X</span></button>
+        <button class="c-dropdown__item mn-row" id="mnMore" role="menuitem" data-keep="1" data-i="more" aria-expanded="false"><span class="mn-ic"></span><span class="mn-tx">More tools</span><span class="mn-chev"><svg viewBox="0 0 16 16"><path d="M6 3.5 10.5 8 6 12.5"/></svg></span></button>
+        <div class="mn-more" id="mnMoreList">
+        <button class="c-dropdown__item mn-row" role="menuitem" data-key="screenshot_full" data-i="shot"><span class="mn-ic"></span><span class="mn-tx">Screenshot of the whole page</span></button>
+        <button class="c-dropdown__item mn-row" role="menuitem" data-cmd="split" data-i="split"><span class="mn-ic"></span><span class="mn-tx">Split view</span><span class="mn-sc">Ctrl+Shift+S</span></button>
+        <button class="c-dropdown__item mn-row" role="menuitem" data-cmd="install_app" data-i="down"><span class="mn-ic"></span><span class="mn-tx">Install this site as an app</span></button>
+        <button class="c-dropdown__item mn-row" role="menuitem" data-cmd="devtools" data-i="code"><span class="mn-ic"></span><span class="mn-tx">Developer tools</span><span class="mn-sc">F12</span></button>
+        <button class="c-dropdown__item mn-row" role="menuitem" data-open="orbit://performance" data-i="gauge"><span class="mn-ic"></span><span class="mn-tx">Task manager</span></button>
+        <button class="c-dropdown__item mn-row" role="menuitem" data-open="orbit://ublock" data-i="shield"><span class="mn-ic"></span><span class="mn-tx">Ad blocker</span></button>
+        <button class="c-dropdown__item mn-row" role="menuitem" data-cmd="palette" data-i="cmd"><span class="mn-ic"></span><span class="mn-tx">Command palette</span><span class="mn-sc">Ctrl+Shift+A</span></button>
+        <button class="c-dropdown__item mn-row" role="menuitem" data-open="orbit://credits" data-i="doc"><span class="mn-ic"></span><span class="mn-tx">Credits</span></button>
+        </div>
       </div>
-      <div class="menu-sep"></div>
-      <button class="c-dropdown__item mn-row" role="menuitem" data-key="print" data-i="print"><span class="mn-ic"></span><span class="mn-tx">Print…</span><span class="mn-sc">Ctrl+P</span></button>
-      <button class="c-dropdown__item mn-row" role="menuitem" data-key="find" data-i="find"><span class="mn-ic"></span><span class="mn-tx">Find in page…</span><span class="mn-sc">Ctrl+F</span></button>
-      <button class="c-dropdown__item mn-row" role="menuitem" data-cmd="reader" data-i="read"><span class="mn-ic"></span><span class="mn-tx">Reader mode</span><span class="mn-sc">Ctrl+Alt+R</span></button>
-      <button class="c-dropdown__item mn-row" role="menuitem" data-cmd="dark" data-i="moon"><span class="mn-ic"></span><span class="mn-tx">Dark pages</span><span class="mn-sc">Ctrl+Alt+D</span></button>
-      <button class="c-dropdown__item mn-row" role="menuitem" data-key="screenshot" data-i="shot"><span class="mn-ic"></span><span class="mn-tx">Screenshot</span><span class="mn-sc">Ctrl+Shift+X</span></button>
-      <button class="c-dropdown__item mn-row" role="menuitem" data-key="screenshot_full" data-i="shot"><span class="mn-ic"></span><span class="mn-tx">Screenshot of the whole page</span></button>
-      <button class="c-dropdown__item mn-row" role="menuitem" data-cmd="split" data-i="split"><span class="mn-ic"></span><span class="mn-tx">Split view</span><span class="mn-sc">Ctrl+Shift+S</span></button>
-      <button class="c-dropdown__item mn-row" role="menuitem" data-cmd="install_app" data-i="down"><span class="mn-ic"></span><span class="mn-tx">Install this site as an app</span></button>
-      <button class="c-dropdown__item mn-row" role="menuitem" data-cmd="devtools" data-i="code"><span class="mn-ic"></span><span class="mn-tx">Developer tools</span><span class="mn-sc">F12</span></button>
-      <button class="c-dropdown__item mn-row" role="menuitem" data-open="orbit://performance" data-i="gauge"><span class="mn-ic"></span><span class="mn-tx">Task manager</span></button>
-      <button class="c-dropdown__item mn-row" role="menuitem" data-open="orbit://ublock" data-i="shield"><span class="mn-ic"></span><span class="mn-tx">Ad blocker</span></button>
-      <button class="c-dropdown__item mn-row" role="menuitem" data-cmd="palette" data-i="cmd"><span class="mn-ic"></span><span class="mn-tx">Command palette</span><span class="mn-sc">Ctrl+Shift+A</span></button>
-      <div class="menu-sep"></div>
-      <button class="c-dropdown__item mn-row" role="menuitem" data-open="orbit://settings" data-i="gear"><span class="mn-ic"></span><span class="mn-tx">Settings</span><span class="mn-sc">Ctrl+,</span></button>
-      <button class="c-dropdown__item mn-row" role="menuitem" data-open="orbit://version" data-i="info"><span class="mn-ic"></span><span class="mn-tx">About Orbit</span></button>
-      <button class="c-dropdown__item mn-row" role="menuitem" data-open="orbit://credits" data-i="doc"><span class="mn-ic"></span><span class="mn-tx">Credits</span></button>
-      <button class="c-dropdown__item mn-row" role="menuitem" data-cmd="quit" data-i="power"><span class="mn-ic"></span><span class="mn-tx">Exit</span></button>
+      <div class="mn-foot">
+        <button class="c-dropdown__item mn-fb" role="menuitem" data-cmd="quit" data-i="power"><span class="mn-ic"></span><span class="mn-tx">Exit</span></button>
+        <button class="c-dropdown__item mn-fb" role="menuitem" data-open="orbit://settings" data-i="gear"><span class="mn-ic"></span><span class="mn-tx">Settings</span></button>
+        <button class="c-dropdown__item mn-fb mn-help" role="menuitem" data-open="orbit://version" data-i="info"><span class="mn-ic"></span><span class="mn-tx">Help</span><span class="mn-chev"><svg viewBox="0 0 16 16"><path d="M6 3.5 10.5 8 6 12.5"/></svg></span></button>
+      </div>
     </div>
   </div>
 </div>
@@ -1681,7 +1733,7 @@
     read: 'M2.500 3.500h11v9h-11zM5 6.500h6M5 9.500h4', moon: 'M12.500 9.500A5 5 0 0 1 6.500 3.500a5 5 0 1 0 6 6z', code: 'M5.500 4.500 2 8l3.500 3.500M10.500 4.500 14 8l-3.500 3.500M9 3 7 13',
     shot: 'M2.500 5.500V3.500h2M11.500 3.500h2v2M13.500 10.500v2h-2M4.500 12.500h-2v-2M8 6.500a1.500 1.500 0 1 0 0 3 1.500 1.500 0 0 0 0-3z',
     split: 'M2.500 3.500h11v9h-11zM8 3.500v9', vert: 'M2.500 3.500h11v9h-11zM6 3.500v9', bar: 'M2.500 3.500h11v3h-11zM4 9.500h8M4 12h5', cmd: 'M3 12.500l4-4.500-4-4.500M8.500 12.500H13',
-    puzzle: 'M6 3h2.500a1.200 1.200 0 0 1 2.400 0H13v3a1.200 1.200 0 0 0 0 2.400V13H9.800a1.200 1.200 0 0 0-2.400 0H3V9.500a1.200 1.200 0 0 1 0-2.400V3z', gauge: 'M2.500 11.500a5.500 5.500 0 1 1 11 0M8 11.500l2.500-3.500',
+    more: 'M3 8h.01M8 8h.01M13 8h.01M2.500 4.500h11M2.500 11.500h11', puzzle: 'M6 3h2.500a1.200 1.200 0 0 1 2.400 0H13v3a1.200 1.200 0 0 0 0 2.400V13H9.800a1.200 1.200 0 0 0-2.400 0H3V9.500a1.200 1.200 0 0 1 0-2.400V3z', gauge: 'M2.500 11.500a5.500 5.500 0 1 1 11 0M8 11.500l2.500-3.500',
     doc: 'M4 2.500h5.500L12.500 5.500v8H4zM9.500 2.500v3h3M6 8.500h4M6 11h4', info: 'M8 2.500a5.500 5.500 0 1 0 0 11 5.500 5.500 0 0 0 0-11zM8 7.500v3.500M8 5.200h.01', window: 'M2.500 3.500h11v9h-11zM2.500 6h11', print: 'M4.500 6V2.500h7V6M4.500 11.500h-2v-5h11v5h-2M4.500 9.500h7v4h-7z', find: 'M7 2.500a4.500 4.500 0 1 0 0 9 4.500 4.500 0 0 0 0-9zM10.500 10.500l3 3', full: 'M2.500 6V2.500H6M10 2.500h3.500V6M13.500 10v3.500H10M6 13.500H2.500V10', power: 'M8 2.500v5M4.700 4.700a5 5 0 1 0 6.600 0'
   };
   Array.prototype.forEach.call(document.querySelectorAll('#dropdown [data-i]'), function (b) {
@@ -1690,6 +1742,18 @@
     var sv = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), pa = document.createElementNS('http://www.w3.org/2000/svg', 'path');
     sv.setAttribute('viewBox', '0 0 16 16'); pa.setAttribute('d', d); sv.appendChild(pa); h.appendChild(sv);
   });
+
+  (function () {
+    var mb = document.getElementById('menu'), more = document.getElementById('mnMore'), list = document.getElementById('mnMoreList');
+    function sync() { var o = dropdown.dataset.open === 'true'; mb.classList.toggle('open', o); if (!o && list) { list.classList.remove('open'); if (more) more.setAttribute('aria-expanded', 'false'); } }
+    new MutationObserver(sync).observe(dropdown, { attributes: true, attributeFilter: ['data-open'] });
+    sync();
+    if (more && list) more.addEventListener('click', function () {
+      var o = !list.classList.contains('open'); list.classList.toggle('open', o); more.setAttribute('aria-expanded', o ? 'true' : 'false');
+    });
+    var zi = document.querySelector('#dropdown [data-zi]');
+    if (zi) { var sv = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), pa = document.createElementNS('http://www.w3.org/2000/svg', 'path'); sv.setAttribute('viewBox', '0 0 16 16'); pa.setAttribute('d', 'M7 2.500a4.500 4.500 0 1 0 0 9 4.500 4.500 0 0 0 0-9zM10.200 10.200 14 14M5 7h4M7 5v4'); sv.appendChild(pa); zi.appendChild(sv); }
+  })();
   var extsKey = '';
   function paintExts(list) {
     var key = JSON.stringify(list.map(function (e) { return [e.id, e.name, e.icon.length]; }));

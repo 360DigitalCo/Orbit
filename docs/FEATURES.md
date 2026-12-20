@@ -586,6 +586,10 @@ Permissions-Policy: focus-without-user-activation=(self)
 
 Chrome 158 entered beta on 28 October 2026. Of its new web-platform features (the Web Install API, `::highlight(*)`, media-playback pseudo-classes, `flow-start`/`flow-end`, SVG `object-fit`, WebTransport and others), only the Web Install API needed code in Orbit. The rest arrive with the engine. Source: developer.chrome.com, Chrome 158 beta notes.
 
+### Menu (three dots)
+
+Laid out like Chrome's 2026 menu: New tab, New window and Private as three tiles on top, a "Your Orbit" card (Passwords, History, Downloads, Bookmarks, Reading list, Notes, Apps, Extensions, Delete browsing data), a "Tools and actions" group (Zoom with full screen, Print, Find, Reader, Dark pages, Screenshot, and a More tools list that opens in place), and Exit, Settings and Help pinned along the bottom. While the menu is open the three dots turn, shrink away and become the Orbit mark; closing reverses it. The animation is Orbit's own design (no public description of Chrome's exists to copy) and is off when Orbit's motion setting is off or the system asks for reduced motion.
+
 ## Orbit for Android
 
 ### Native screens
