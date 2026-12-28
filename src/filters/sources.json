@@ -1,5 +1,5 @@
 {
-  "generated": "2026-11-09",
+  "generated": "2026-12-28",
   "lists": [
     {
       "name": "EasyList and EasyPrivacy",
@@ -7,7 +7,7 @@
       "url": "https://easylist.to/",
       "repo": "https://github.com/easylist/easylist",
       "license": "Dual-licensed, your choice of GNU GPL v3 or later or Creative Commons Attribution-ShareAlike 3.0 or later (https://easylist.to/pages/licence.html)",
-      "commit": "5329a5dc8aa135365cbc7c6143da86e767da4970",
+      "commit": "d03841ce2a942a3a1c1206f6a57240ac85fc23a7",
       "used_for": "Ad and tracker host rules, element hiding rules"
     },
     {
@@ -16,7 +16,7 @@
       "url": "https://easylist.to/",
       "repo": "https://github.com/easylist/easylist",
       "license": "Dual-licensed, your choice of GNU GPL v3 or later or Creative Commons Attribution-ShareAlike 3.0 or later (https://easylist.to/pages/licence.html)",
-      "commit": "5329a5dc8aa135365cbc7c6143da86e767da4970",
+      "commit": "d03841ce2a942a3a1c1206f6a57240ac85fc23a7",
       "used_for": "Cookie and consent banner hiding"
     },
     {
@@ -25,7 +25,7 @@
       "url": "https://github.com/gorhill/uBlock",
       "repo": "https://github.com/uBlockOrigin/uAssets",
       "license": "GNU General Public License v3.0",
-      "commit": "6375a4e395537e2a5baf9ef487d2c462eeca393e",
+      "commit": "2f85d030a6b13315491b2662bb316f7465d669f8",
       "used_for": "Ad, tracker, badware and cookie-notice rules, plus unbreak exceptions"
     },
     {
@@ -34,17 +34,17 @@
       "url": "https://docs.clearurls.xyz/",
       "repo": "https://github.com/ClearURLs/Rules",
       "license": "GNU Lesser General Public License v3.0",
-      "commit": "c080ff46cb381b092c09d46977e4f2e76b38ae5f",
+      "commit": "0024e1640fb7fe28be7309963685946e37e575dc",
       "used_for": "Removing tracking parameters from links and addresses"
     }
   ],
   "counts": {
-    "block_all_hosts": 48133,
-    "block_3p_hosts": 5046,
-    "allow_hosts": 456,
-    "generic_hide_rules": 13670,
-    "site_hide_rules": 15226,
-    "cookie_generic_rules": 15266,
-    "cookie_site_rules": 18093
+    "block_all_hosts": 55721,
+    "block_3p_hosts": 5064,
+    "allow_hosts": 448,
+    "generic_hide_rules": 13667,
+    "site_hide_rules": 15163,
+    "cookie_generic_rules": 15269,
+    "cookie_site_rules": 18285
   }
 }

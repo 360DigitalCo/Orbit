@@ -1073,7 +1073,6 @@
 #adb_bottom{display:none!important}
 #adbackground{display:none!important}
 #adbanner-container{display:none!important}
-#adbanner1{display:none!important}
 #adbannerbox{display:none!important}
 #adbannerdiv{display:none!important}
 #adbannerleft{display:none!important}
@@ -1086,9 +1085,6 @@
 #adblock-big{display:none!important}
 #adblock-leaderboard{display:none!important}
 #adblock-small{display:none!important}
-#adblock1{display:none!important}
-#adblock2{display:none!important}
-#adblock4{display:none!important}
 #adblockbottom{display:none!important}
 #adbn{display:none!important}
 #adbnr{display:none!important}
@@ -1318,6 +1314,7 @@
 #adsLREC{display:none!important}
 #adsLeft{display:none!important}
 #adsLinkFooter{display:none!important}
+#adsMiddle{display:none!important}
 #adsMobileFixed{display:none!important}
 #adsMpu{display:none!important}
 #adsPanel{display:none!important}
@@ -4833,7 +4830,7 @@
 .ad-aps-wide{display:none!important}
 .ad-area--pd{display:none!important}
 .ad-area-small{display:none!important}
-.ad-area:not(.text-ad){display:none!important}
+.ad-area:not(.ad-box, .text-ad){display:none!important}
 .ad-article-breaker{display:none!important}
 .ad-article-inline{display:none!important}
 .ad-article-teaser{display:none!important}
@@ -4848,7 +4845,6 @@
 .ad-banner-2{display:none!important}
 .ad-banner-250x600{display:none!important}
 .ad-banner-300{display:none!important}
-.ad-banner-300x250{display:none!important}
 .ad-banner-5{display:none!important}
 .ad-banner-6{display:none!important}
 .ad-banner-728x90{display:none!important}
@@ -4936,7 +4932,6 @@
 .ad-box1{display:none!important}
 .ad-box2{display:none!important}
 .ad-box3{display:none!important}
-.ad-box:not(#ad-banner):not(:empty){display:none!important}
 .ad-box_h{display:none!important}
 .ad-boxamp-wrapper{display:none!important}
 .ad-boxbottom{display:none!important}
@@ -5351,7 +5346,6 @@
 .ad-notice-small{display:none!important}
 .ad-observer{display:none!important}
 .ad-oms{display:none!important}
-.ad-on{display:none!important}
 .ad-on-top{display:none!important}
 .ad-one{display:none!important}
 .ad-other{display:none!important}
@@ -5390,7 +5384,7 @@
 .ad-placeholder-leaderboard{display:none!important}
 .ad-placeholder-wrapper{display:none!important}
 .ad-placeholder-wrapper-dynamic{display:none!important}
-.ad-placeholder:not(#filter_ads_by_classname):not(#detect_ad_empire):not(#detect):not(.adsbox){display:none!important}
+.ad-placeholder:not(#detect, #detect_ad_empire, #filter_ads_by_classname, .adsbox){display:none!important}
 .ad-placeholder__inner{display:none!important}
 .ad-placement-left{display:none!important}
 .ad-placement-right{display:none!important}
@@ -8407,7 +8401,6 @@
 .advertisement-300{display:none!important}
 .advertisement-300x250{display:none!important}
 .advertisement-background{display:none!important}
-.advertisement-banner{display:none!important}
 .advertisement-block{display:none!important}
 .advertisement-bottom{display:none!important}
 .advertisement-box{display:none!important}
@@ -9641,6 +9634,8 @@
 .da-custom-ad-box{display:none!important}
 .dac__banner__wrapper{display:none!important}
 .daily-adlabel{display:none!important}
+.dappier-ad-chain{display:none!important}
+.dappier-ads-top{display:none!important}
 .dart-ad{display:none!important}
 .dart-ad-content{display:none!important}
 .dart-ad-grid{display:none!important}
@@ -9659,6 +9654,7 @@
 .dcmads{display:none!important}
 .dd-ad{display:none!important}
 .dd-ad-container{display:none!important}
+.dd-dialog-wrapper .response__promoted{display:none!important}
 .deckAd{display:none!important}
 .deckads{display:none!important}
 .default_rc_theme{display:none!important}
@@ -10604,6 +10600,7 @@
 .iframe-ads{display:none!important}
 .iframeAd{display:none!important}
 .iframeAds{display:none!important}
+.ii-snigel-billboard{display:none!important}
 .image-advertisement{display:none!important}
 .imageAd{display:none!important}
 .imageAds{display:none!important}
@@ -13239,14 +13236,12 @@ DFP-AD{display:none!important}
 [data-ad-module]{display:none!important}
 [data-ad-name]{display:none!important}
 [data-ad-width]{display:none!important}
-[data-asg-ins]{display:none!important}
 [data-block-type="ad"]{display:none!important}
 [data-cl-spot-id]{display:none!important}
 [data-css-class="dfp-inarticle"]{display:none!important}
 [data-d-ad-id]{display:none!important}
 [data-desktop-ad-id]{display:none!important}
 [data-dynamic-ads]{display:none!important}
-[data-ez-name]{display:none!important}
 [data-freestar-ad][id]{display:none!important}
 [data-id^="div-gpt-ad"]{display:none!important}
 [data-identity="adhesive-ad"]{display:none!important}
@@ -13255,6 +13250,7 @@ DFP-AD{display:none!important}
 [data-mobile-ad-id]{display:none!important}
 [data-rc-widget]{display:none!important}
 [data-revive-zoneid]{display:none!important}
+[data-shutterstock-state]{display:none!important}
 [data-taboola-options]{display:none!important}
 [data-template-type="nativead"]{display:none!important}
 [data-testid="adBanner-wrapper"]{display:none!important}
@@ -13282,6 +13278,7 @@ DFP-AD{display:none!important}
 [href^="https://ad.admitad.com/"]{display:none!important}
 [href^="https://ad1.adfarm1.adition.com/"]{display:none!important}
 [href^="https://adult.xyz/"]{display:none!important}
+[href^="https://affil.trezor.io"]{display:none!important}
 [href^="https://affiliate.fastcomet.com/"] > img{display:none!important}
 [href^="https://antiagingbed.com/discount/"] > img{display:none!important}
 [href^="https://ap.octopuspop.com/click/"] > img{display:none!important}
@@ -13648,7 +13645,6 @@ div[id^="google_dfp_"]{display:none!important}
 div[id^="gpt_ad_"]{display:none!important}
 div[id^="lazyad-"]{display:none!important}
 div[id^="mrec-leaderboard-"]{display:none!important}
-div[id^="optidigital-adslot"]{display:none!important}
 div[id^="rc-widget-"]{display:none!important}
 div[id^="sticky_ad_"]{display:none!important}
 div[id^="taboola-stream-"]{display:none!important}
@@ -13664,6 +13660,7 @@ in-page-message[doskip]{display:none!important}
 ins.adsbygoogle[data-ad-client]{display:none!important}
 ins.adsbygoogle[data-ad-slot]{display:none!important}
 ps-connatix-module{display:none!important}
+sellwild-widget{display:none!important}
 span[data-ez-ph-id]{display:none!important}
 span[id^="ezoic-pub-ad-placeholder-"]{display:none!important}
 topadblock{display:none!important}

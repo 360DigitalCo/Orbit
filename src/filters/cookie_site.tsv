@@ -65,6 +65,7 @@
 23andme.com	.banner-wrap
 23degrees.io	consent-toast
 24baby.nl	.cookie-container
+24ores.gr	#ck
 24smi.org	.cookie-modal
 24ur.com	.cookies
 2captcha.com	.app-level-notifications
@@ -123,6 +124,7 @@
 50plusmatch.nl	.fc-container
 511mt.net	#cookieBannerHolder
 5230.com.tw	#cmc8007
+56orb.ru	.styles_container__uVZ0U
 5corners.ru	.cookie
 5thavenue.co.za	.pd-consent-backdrop
 66.ru	.t-i-agree
@@ -138,6 +140,7 @@
 7art.cz	#cookiesModal
 7d.ru	.fTqTJk
 7datarecovery.com	.float-message__wrap
+7info.ru	.ccp-banner
 7mind.de	.cookie
 7news.com.au	div[class^="cookie-consent"]
 80.lv	._3YAeN
@@ -270,7 +273,6 @@ accupass.com	.style-746d86c4-cookie-container
 ace-hotel-poitiers.com	.modal
 ace-hotel.com	.modal-cookies
 acega.es	#system-message
-acelen.com.br	#cc--main
 aceprensa.com	.dialog-lightbox-message
 acerta.be	#modal-cookie
 acffiorentina.com	div[class^="CookieBanner_"]
@@ -336,6 +338,7 @@ adler-apotheke-kirchheim.de	#cookie-wrapper
 adler-lingenau.com	div[class^="cookie-"]
 adler-wolfspark.de	.modal-cacsp-position
 adlerparkett.com	.mod_cms_accept_tags
+administracionelectronica.gob.es	.cookies
 adminvps.ru	.cookies-policy
 admiralparkhotel.com	#cookie-law-info-bar
 admvital.com	#cookie-law-info-bar
@@ -383,7 +386,6 @@ advister.it	#cookie-law-info-bar
 advmusic.com	#privacy-popup
 advocate.com	.gdpr-cookie-wrapper
 advstreet.ru	.cookies
-advtraining.it	#cc--main
 adyen.com	.page-cookie-bar
 aecom.com	#aecomCookieNotificationBar
 aeets.com	.consent-banner-root-container
@@ -422,6 +424,7 @@ afkgaming.com	._4hwc1
 aflite.co.uk	#cookie
 afootballreport.com	#botnot
 afpintegra.pe	[class^="Cookie_"]
+afr.com	[aria-label="Privacy policy update"]
 afribaba.com	.alert
 afribobo.com	.alert
 afriforum.co.za	#accept-cookies
@@ -490,6 +493,7 @@ aio.media	.modal-cookie
 aion2.plaync.com	#gCookieConfirmDimmed
 aion2.plaync.com	#gCookieConfirmToast
 aip-pflege.de	.mod_cms_accept_tags
+aiplusstore.com	.Avada-CookiesBar__OuterWrapper
 air-austral.com	#legalconcerns
 airandspaceforces.com	.ccpa-msg-added
 airandspaceforces.com	.sticky-slot-element
@@ -537,6 +541,7 @@ akeshofsslott.se	.cookie
 akiflow.com	#consentBanner-container
 akit.ru	.cookie-consent-banner
 akkuline.de	.cookie-permission-container
+akkupojat.fi	#cookiesModal
 akkushop-turkiye.com.tr	.cerezPopupUyari
 akkuteile.de	.widget-cookie-bar
 aklimapro.co.il	.ilpc-banner
@@ -573,7 +578,6 @@ albaparty.org	#disclaimer
 albar.co.il	#cookie-consent-banner
 albatrueffel.de	.overlay-container
 albeco.com.pl	.m-cookies
-albengacorsara.it	#cc--main
 albertonrecord.co.za	.cookie-banner
 albombom.co.il	#bottomCookiesContentWrapper
 albumartexchange.com	.ui-dialog
@@ -582,7 +586,6 @@ alcalia.pl	.alcalia-cookies
 alcatelmobile.com	.elementor-popup-modal
 alcatraz.ai	[class^="CookiesModal"]
 alcoholics-anonymous.org.uk	#cook
-alde.se	#cc--main
 aldeparty.eu	#disclaimer
 aldi-sued.de	.modal
 aldi-sued.de	.modal-backdrop
@@ -670,6 +673,7 @@ allseasonsuniforms.com	#klaro
 allsmo.com	.alert
 allsoft.by	#footer-cookie-banner
 allsoft.ru	#footer-cookie-banner
+allswaps.com	.asw-cookie
 allthingslive.be	[class*="CookieBannerPro_"]
 allthingslive.com	[class*="CookieBannerPro_"]
 allthingslive.dk	[class*="CookieBannerPro_"]
@@ -703,9 +707,9 @@ alpari.com	.-footer__notice
 alpariforex.org	.-footer__notice
 alpedhuez.com	.elementor-popup-modal
 alpenglowindustries.com	#shopify-pc__banner
-alper.cz	#cc--main
 alpha-heidelberg.de	.c--anim
 alpha-tex.de	.js--overlay
+alpian.com	.animate-slide-up-cookies-banner
 alpian.com	div[class*="-cookiesSection-"]
 alpiana.com	#cookieconsent\:window
 alpinasports.com	.cookies-popup
@@ -739,6 +743,7 @@ altoadige-tirolo.com	.cookie
 altreconomia.it	.c-cookie-banner
 altromercato.it	#messaggio-cookie
 alty.co	.cookies
+aluf-delivery.com	div[aria-label="הסכמה לקוקיז"]
 alumgadstore.co.il	#scb-banner
 aluminiosbrinas.com	.modal-backdrop
 alunopresente.org.br	#lgpd-container
@@ -929,8 +934,7 @@ anthemis.fr	#cootra-overlay
 anthemis.fr	#cootra-popup
 anthonypoperealestategroup.com	.wpcb-container
 anthonytravel.com	#nb
-anthropic.com	.ConsentBanner-module-scss-module__0uauWW__container
-anthropic.com	[class^="ConsentBanner_"]
+anthropic.com	[class^="ConsentBanner"]
 anticariat-ursu.ro	#gdpr-modal
 antik-vehrs.de	.cm-cookie-container
 antikvarium.hu	.overlay
@@ -951,6 +955,7 @@ antwerpen.be	.m-overlay
 antwerpseruimdienst.be	#cookies
 antwoordop.nl	#udtDark
 antyczek.pl	.header-banner
+anv.to	[aria-label="Cookie notice"]
 anvelope.md	#cookie-consent
 anwaelte-stade.de	#CybotCookiebotDialog
 anwb.nl	#TRCO-application
@@ -1040,9 +1045,13 @@ appaddict.org	.cookies
 appartementamsterdam.nl	.cookie-message
 applefirmwares.com	.cookie
 applehousetravel.co.uk	.wrapperbtm
+appliednutrition.uk	.cky-consent-bar
+appliednutrition.uk	.cky-consent-container
+appliednutrition.uk	.cky-overlay
 appmetmij.be	.overlay
 appmetmij.nl	.overlay
 appmetrica.yandex.com	[class^="Cookie_"]
+appnetica.com	.bottom-4
 appretiate.com	.sv-cookies-popup
 apps.db.ripe.net	app-cookie-consent
 apps.nhslothian.scot	#cookie-notice
@@ -1091,7 +1100,6 @@ arasport.cz	.blocker-cookies
 araviscapital.com	.privacy-holder
 arb.ro	#gdpr-modal
 arbesko.com	.ltcn
-arbetsgivarverket.se	#cc--main
 arbiton.com	.cookies
 arbrikadrex.de	.mnd-cookie-modal
 arbys.com	[class^="cookieBanner"]
@@ -1183,12 +1191,12 @@ as.com	#acceptationCMPWall
 asae.gov.pt	.cookiesModal
 asatransforma.org.br	.wrapper
 asauto.ro	#cookies
-asbis.com	#cc--main
 asc-pro.pl	#flexiblecookies_container
 ascensionpress.com	csm-cookie-consent
 ascentstrategy.com	.cookies__container
 aschendorff-buchverlag.de	#cookie-notice
 ascio.com	.tt_popover_container
+ascopost.com	#pm-consent-host
 asda.com	.cookies
 asendiausa.com	.ui-alert
 asevalar.ru	.cookies-modal
@@ -1210,6 +1218,7 @@ askfilo.com	div[class*="CookieConsent"]
 askimsrostfria.se	#js-cm-claw
 asklion.co.uk	.alert
 asko-home.ru	.cookie
+askona.ru	div[class^="CookieWarning_warning_"]
 askubuntu.com	#onetrust-consent-sdk
 askubuntu.com	.js-consent-banner
 askubuntu.com	.onetrust-pc-dark-filter
@@ -1252,6 +1261,7 @@ async.com	.async-footer-cookie-banner
 at5.nl	[class^="consent-manager"]
 atalmedial.nl	.avada-footer-scripts
 atarim.gov.il	.gdpr
+atas.info	.styles_container__uVZ0U
 atass.org	.modal-cacsp-position
 atasteofkelownafoodtours.com	.consent-banner-root
 ataudesgallego.com	#cookies
@@ -1272,7 +1282,9 @@ atlant-minsk.ru	.confirm-panel
 atlant.by	.confirm-panel
 atlantic.money	#opt-in
 atlanticahotels.com	.cookieagreement
+atlanticsuperstore.ca	#onetrust-consent-sdk
 atlanticsuperstore.ca	#privacy-policy
+atlanticsuperstore.ca	.onetrust-pc-dark-filter
 atlas.flexport.com	#cc-main
 atlas.nomic.ai	.react-cookienotice-root
 atlasblockintel.com	.support-consent
@@ -1423,8 +1435,8 @@ autovandaag.nl	.bo-cb-bar
 autovilardell.com	.cookiesplus-modal
 autozine.de	#cookie
 autozine.nl	#cookie
-auxologico.it	#cc--main
 av.ru	.av-cookie-banner
+avada.com	.awb-privacy-bar
 avadas.de	#cookieManger
 avaloniaui.net	.--framer-cookie-banner-container
 avaloniaui.net	.cookie-banner-position
@@ -1585,7 +1597,6 @@ balthasarspeyr.org	.css-1lhf63g
 baltic.art	#cookie-law
 baltimoresun.com	#osanoCustomDialogDiv
 baltspaper.lv	#msg-wrap
-bambulab.com	#cc--main
 bamper.by	#shadow-cookie
 banamex.com	.citi-navbar-message
 bananacar.lt	.notification-wrapper
@@ -1705,6 +1716,7 @@ bbfc.co.uk	div[class*="CookieBanner"]
 bbr.ru	.is-message-ppd
 bbtv.com	div[class^="index-module--cookiebanner-"]
 bbva.mx	.cookies
+bbva.mx	.cookies__base
 bbycompanystore.com	#important-notice
 bc-nark.ru	.cookie
 bcb-online.nl	.jqibox
@@ -1757,6 +1769,7 @@ beingbetter-bose.co.il	.otCookiesNotification
 beinsports.com.tr	div[class*="cookie_cookieConsentWrapper"]
 beitberl.ac.il	#MavilixCookiesBox
 beko.fr	.sliding-popup-bottom
+bel.ru	.styles_container__uVZ0U
 belapb.by	.cookies-modal
 belarus24.by	.cookies
 belenus.com.br	.cookies
@@ -1775,11 +1788,11 @@ beltelecom.by	.jqmWindow
 belteriajtok.hu	#CLayer
 belushis.com	#cookie
 bemob.com	.cookies
+bemobile.co.il	#website-cookie-notice
 bemyeyes.com	.cookie-banner
 benchmark.unigine.com	.bottom-notice
 benelli-motor.cz	.ui-dialog
 benelli-motor.cz	.ui-widget-overlay
-benjerry.co.il	#cc--main
 beno-zilina.sk	.modal-cacsp-position
 benq.com	.cookie-component
 benteler.com	.sp-dsgvo
@@ -1788,6 +1801,7 @@ benugo.pl	.realCookies
 beotel.net	#policyDiv
 berdsen.pl	#kqs-box-tlo
 berdsen.pl	#kqs-tlo
+bereal.com	.--framer-cookie-banner-container
 berger-tools.co.uk	#cookiesOptions202212
 berger-tools.co.uk	#cookiesOverlay202212
 berghotel-habbel.de	.mod_cms_accept_tags
@@ -1860,6 +1874,7 @@ bevachip.hu	.cookie
 bewellbykelly.com	#shopify-section-cookies-banner
 bewildcard.com	.cookie-policy_cookiePolicy__iVL65
 bewustnieuwbouw.nl	#c-bar
+beyondcanon.com	.fixed
 beyondthebox.it	.elementor-popup-modal
 bezpiecznedane.gov.pl	.cookie-popup-modal
 bezpiecznedane.gov.pl	.modal-backdrop
@@ -1870,6 +1885,7 @@ bgextras.co.uk	.CB393_opts
 bghotelite.com	#clb_wr
 bgline.bg	#bar-message
 bhansa.gov.ba	.main-modal
+bhl.co.il	#privacyPop
 bhp-inka.pl	.js-modal-cookies
 bhphotovideo.com	#ensNotifyBanner
 bia-bg.com	.cookie_terms
@@ -1895,6 +1911,7 @@ bicidastrada.it	.c--anim
 bicycling.com	div[aria-label^="Privacy Disclosure"]
 bidli.cz	.cookies-canvas
 bidvestbank.co.za	.toast
+bidvol.com	.layout-cookie
 biegamy.pl	.cookies__wrapper
 bielefeld.de	#dsgvo-dialog-overlay
 bielypotok.com	.modal-cacsp-position
@@ -1912,7 +1929,6 @@ bigfishgames.com	.ReactModalPortal
 bigfishgames.com	.cookieConsentBanner-root-1Ic
 biggerthanallofus.com	.bottom-0.fixed
 bighorn.no	.pp-announcement-bar-bottom
-bigmotoringworld.co.uk	#cc--main
 bigolive.tv	.privacy-popup
 bigsummergolf.com	.MuiSnackbar-anchorOriginBottomCenter
 bijourama.com	.modal
@@ -2039,7 +2055,6 @@ blablacar.ru	.cCPiMF
 blablacar.ru	.kYSrqZ
 black-forest.tenereteam.com	.privacy-policy-pop
 blackbaud.com	.privacy_prompt
-blackcomb-shop.eu	#cc--main
 blacklibrary.com	#overlayMask
 blacklimba.com	#cookiesModal
 blacklimba.com	.recommendation-modal__backdrop
@@ -2081,7 +2096,6 @@ blog.aujourdhui.com	.notification
 blog.bmw-motorrad.co.il	.privacy-info-banner
 blog.discord.com	div:has(div[role='alert'] > a[href^="https://policy.medium.com/medium-privacy-policy-"])
 blog.dynasage.com	.ckWrap
-blog.fanfiktion.de	#cc--main
 blog.livedoor.jp	#gdpr-banner
 blog.n8n.io	#n8n-consent-modal
 blog.netcraze.ru	.cookie-banner
@@ -2090,6 +2104,7 @@ blog.oup.com	#cookie-notice
 blog.runrun.it	.sc-AxiKw
 blog.smithsecurity.biz	.bottom-4
 blog.univie.ac.at	.uv-cookie-banner
+blog.vvauban.com	.eu-cookie-notification-dialog
 blog4u.pl	#rodo_all
 blogcindario.com	body > div[id][class]
 blogfree.net	.note
@@ -2120,6 +2135,7 @@ bluemonty.de	.pixelmate-big-wrapper
 bluenile.com	.legal-notice
 blueridgemountains.com	.msg--popover
 blueskybuilding.com	.ccd_cookie_bar
+bluesleep.ru	.c-ep-ca
 bluesnews.de	.ce_rsce_oneo_fixed_note
 blumen-hannweg.de	.mod_cms_accept_tags
 blumenecke-online.de	.infobar-wrapper
@@ -2143,7 +2159,7 @@ bnext.es	#cookies
 bniyah.co.il	#scn-banner-root
 bnn.in.th	.the-pdpa-consent-bar
 bo.skokka.com	.alert-info
-boardgamegeek.com	#cc--main
+boardgamegeek.com	#cc-main
 boards.ie	#notify-container
 boardstar.cz	#cookies
 bocchibagno.com	.cokies
@@ -2173,7 +2189,6 @@ boggi.com	.ui-widget-overlay
 bohemiagoldcrystal.com	#dm-cookie-popup-container
 bojoko.com	.evt-notification-bottom
 bokadirekt.se	.cookies
-bokomo.co.za	#cc--main
 bokono.pl	#cookie
 bolagsverket.se	.cookies
 boldem.cz	#cc-main
@@ -2267,6 +2282,7 @@ bourgogne-wines.com	#tarteaucitronRoot
 bouter.nl	.cc_root
 boutique-box-internet.fr	ppn-cookie
 boutiquecentral.co.il	.fotpopup
+bowandarrow5.com	#sb_privacy_policy_notice
 box.co.uk	.cookie-policy
 box.gr	box-cookies
 boxenterprise.net	#page--area__bottom
@@ -2293,6 +2309,7 @@ brainly.com.br	.section--3Yobl
 brake-eng.com	.gl-cm
 branah.com	#gdpr
 brand-fresh.it	#cookieManager
+brandale.co.il	#bda-consent-host
 brandalley.co.uk	.notification
 brandfolder.com	#lanyard_root
 brandirectory.com	.app-cookie-banner--banner
@@ -2349,6 +2366,7 @@ brightree.com	.notice
 brightwork.com	.bottom-4
 brilliant.org	div[data-testid="cookie-banner"]
 brim.is	.p-6.max-w-sm
+brisbanetimes.com.au	[aria-label="Privacy policy update notice"]
 bristonhorseshoes.co.uk	#cookiedialogmini
 britishrenewables.com	.bottom-0.fixed
 brk-muenchen.de	.caBanner
@@ -2371,6 +2389,7 @@ brouwland.com	.notification-alert
 browar-tenczynek.pl	#privacy-policy-info
 browardpalmbeach.com	.compliance
 brownmac.com	.cookie
+browser-use.com	.bottom-4
 browser-use.com	.translate-y-0.md\:bottom-0
 brside.com	.--framer-cookie-banner-container
 bruckhaus.at	#onetrust-consent-sdk
@@ -2450,6 +2469,7 @@ bulova.com	.consent-drawer
 bulpittcrocker.com	#cookie
 bulthaup.com	.bulthaup-cookie-notice
 bulupoint.de	.cookie-bar
+bund.de	.cookie-banner-container
 bundesanzeiger-verlag.de	#cc
 bundesheer.at	._sm_container
 bundeswehrkarriere.de	.autoprivacy
@@ -2525,6 +2545,7 @@ byggmesteren.as	.adn-message
 bygningskultur2015.dk	#lbmodal
 bymarie.co.uk	.consent-banner-root
 bymycar.fr	#sd-cmp
+bynogame.com	#bngCookie
 byoplanet.com	.wrapper
 bypass.city	.mantine-Dialog-root
 bytesauna.com	#cc-main
@@ -2532,6 +2553,7 @@ byu.edu	.c--anim
 byutv.org	.toast
 bzheartbeat.it	.cookie-permission-container
 c-magazine.com	.css__oiassf
+c-o-k.ru	.cok-cookie
 c-o-k.ru	.msg-text
 c-patex.com	.notification-cookies
 c.po.co	.hy-musk-wrapper
@@ -2687,6 +2709,7 @@ careersatvopak.com	.cookie-modal
 careerswales.gov.wales	.cw-cookies-policy-banner
 careline.co.uk	.cky-consent-container
 careline.co.uk	.cky-overlay
+carhartt.com	#__tealiumGDPRecModal
 carhartt.com	.reveal-modal
 carhartt.com	.reveal-modal-bg
 caribbeanjobs.com	#cookies
@@ -2704,6 +2727,7 @@ carmelph.co.il	#il-privacy-banner
 carmen.bg	.c-website-notification
 carmenvazquez.es	.cookiesplus-modal
 carmignac.com	#gatekeeper-modal
+caro.co.il	div[aria-label="הודעת עוגיות"]
 carobnaknjiga.rs	.consent
 caroftheyear.se	#sliding-popup
 carolynspring.com	.modal-backdrop
@@ -2717,7 +2741,6 @@ cars.co.za	div[class*="CookieBanner"]
 carsharingi.ru	.bottom-0.position-fixed
 carsoon.it	.bottom-0
 carta.ua	.carta-policy-bottom
-carteantennesuisse.ch	#cc--main
 carujeme.cz	#cookie-law-info-bar
 carulla.com	.styles_fsCookiesModal__0jD9C
 carvago.com	.ees0v8i1
@@ -2798,8 +2821,6 @@ cdnnow.pro	.cookies
 cdnnow.ru	.cookies
 cdooperesociali.org	#cookie-message
 cdp.net	.cookie_dismiss_container
-cdw.com	#cc--main
-cdwg.com	#cc--main
 cebit.de	.user-notes-notification
 cebupacificair.com	.cookies
 ceciapo.de	#cookie-wrapper
@@ -2927,6 +2948,7 @@ checkyourmath.com	.consent
 cheddar.com	.banner
 cheddar.com	.notificationBanner__banner___38gx8
 chedraui.com.mx	.chedrauimx-frontend-applications-5-x-cookiesContainer
+chefdepot.co.il	#cookie-consent-banner
 chefoo.co.uk	#alert
 chefseasons.com	.cookie-info
 chefsforchefs.co.uk	.cookie
@@ -2975,6 +2997,7 @@ chochko.com	aside[data-role="gdpr-cookie-container"]
 chocolateminecraft.com	#popup1
 chocolateplatform.com	.tve-leads-triggered
 chodb.ru	.foobar-wrapper
+chongluadao.vn	._banner_1mcvy_1
 chophytol.ru	.cookies
 chortle.co.uk	#cookie-notice
 chowtaifook.com	#cookie-tracking-notify
@@ -3047,7 +3070,6 @@ citroen.co.il	#ZA_CAMP_BANNER_CONTAINER
 citroen.com.br	.hub-info-bar-component
 city-garden.co.il	#cookie-consent-banner
 city-of-portsmouth-college.ac.uk	.copc-cookie-banner
-city-of-telosa.mn.co	#cc--main
 city-story.ru	.cookies
 citybuzz.co.za	.cookie-banner
 citydeal.co.il	#cookie-consent-popup
@@ -3083,6 +3105,7 @@ claro.com.sv	#themaCookieModal
 claro.cr	#themaCookieModal
 clarochile.cl	.cookieModal
 claseazul.com	.cas-cookie
+clashreport.com	.bottom-3
 classen.pl	.cookies
 classic-and-vintage-cars.com	#CQ
 classic-videogames.de	.pea_cook_wrapper
@@ -3112,6 +3135,7 @@ cleobadtra.de	.mod_cms_accept_tags
 clevergirlfinance.com	#cookie-law-info-bar
 cleveroad.com	.bK_mV
 cleveroad.com	.ch_jZ
+cley-or.co.il	#kull-air-cookies
 clg.cz	.modal-cacsp-position
 cliccasa.it	#cookiemodal6547
 click2pharmacy.co.uk	.cky-consent-container
@@ -3154,6 +3178,7 @@ cloud.vmware.com	.cookie-usage-banner
 clouders.co.uk	#cookie
 cloudmile.ai	.cookie-check
 cloudmounter.net	.float-message__wrap
+cloudprice.net	.WDmvpW_container
 cloudtest.com.tw	.policy
 cloudtips.ru	.t657
 cloudup.com	.a8c-cookie-banner
@@ -3177,7 +3202,6 @@ cmm.fr	#rgpd
 cmo.de	.toast
 cmocro.com	.toastify-bottom
 cmotors.co.il	#cm-consent-banner
-cnb.cz	#cc--main
 cnbc.com	#cnbcgdpr
 cnet.com	.c-siteTermsBanner
 cnmc.es	#cookiesjsr
@@ -3242,6 +3266,8 @@ coffeemania.ru	.styles__NotificationContainer-sc-1ivwl44-0
 cogna.com.br	#lp-pom-box-528
 cogna.com.br	.sc-176b3dae-0
 cognizantee.tekstac.com	.eupopup-container
+cohere.com	.cky-consent-container
+cohere.com	.cky-overlay
 coi.co.il	#privacyPop
 coig.com.pl	#BoxLine
 coin360.com	div[class^="styles_cookiesBanner_"]
@@ -3260,6 +3286,7 @@ coldwellbanker.fr	#tarteaucitronRoot
 colegiopedroarrupe.pt	#CybotCookiebotDialog
 colemanfurniture.com	.user-consent-dialog
 colisexpat.com	#cookie-law-info-bar
+collaboraonline.com	[consent-skip-blocker]
 collapse.news	.bottompopup
 collaw.ac.nz	.notification-alert
 collaw.edu.au	.notification-alert
@@ -3278,6 +3305,7 @@ columbia.pe	.overlay
 columbiasports.co.jp	#cookieBox
 colyaer.com	#sjb-ue-cookies
 combokit.net	.bottom-0.fixed
+comdirect.de	[aria-label="Einwilligung zu Cookies und Webtechnologien"]
 comedyclub.co.il	.ppb-banner
 comet-cine-center.de	#klaro
 comexlive.org	#terms-bar
@@ -3287,6 +3315,7 @@ comfrt.com	.cookie-banner
 comicbook.com	#onetrust-consent-sdk
 comicbook.com	.onetrust-pc-dark-filter
 comlab.ch	#cookie
+commbank.com.au	.cookie-banner-module
 commentcoder.com	[class^="gdpr_"]
 commercservice.sk	.cc_disclaimer
 commonplacefacts.com	#wpconsent-root
@@ -3298,7 +3327,6 @@ community.dyson.com	.cookiebar
 community.hero-wars.com	.disclaimer-overlay
 community.jamf.com	.cookiebar
 community.nexthink.com	c-community-cookie-consent-banner
-community.podmatch.com	#cc--main
 communitycouncils.scot	.cookie-policy
 communitymarkethub.com	.et-cookies-popup-wrapper
 comnews.ru	#cookie-policy
@@ -3314,6 +3342,7 @@ compartamos.com.mx	#polCook
 compass.jeep.com.br	.gfUNpP
 compendium.com.ua	.cookies
 competence.lu	#tarteaucitronRoot
+compguy.co.il	.cookie-banner
 compilatio.net	.ui-widget-overlay
 compitoinclasse.org	#privacy
 complia.es	#cookies
@@ -3377,6 +3406,7 @@ consultant.net.ua	.cookies
 consultaremedios.com.br	.cr-wrapper-accept-cookies
 consumentenbond.nl	.bottom-0
 consumer.huawei.com	.huawei-convergent-cookie
+consumer.org.nz	.bottom-0.fixed
 contabilizei.com.br	.modal-cookie
 contact-telephone.com	#cookie-law-info-bar
 contarcaracteres.com	.top-header
@@ -3385,6 +3415,7 @@ content.de	#content-de-hinweis-cookie-richtlinie
 content.de	#content-de-hinweis-cookie-richtlinie-blocking
 content.techgig.com	[class^="gdpr-info"]
 conteudoscatolicos.com	.consent-banner-root
+context.dev	div[data-testid="consent-banner-root"]
 controller.com	.cookies-consent
 controllerstech.com	.jl-gdpr
 controlup.com	.cky-consent-container
@@ -3397,7 +3428,6 @@ cookiebanner.co.uk	.cbcmp-root
 cookiebot.com	.granify-widget-container
 cookieshark.eu	#cookie--Modal
 cookpad.com	div[data-controller*="cookies-consent"]
-cookshop.co.il	#cc--main
 cool-pizza.cz	.blockUI
 coolblue.nl	.css-m6nhx1
 coolblue.nl	.modal-box
@@ -3420,7 +3450,6 @@ corktyrewholesale.ie	.k-overlay
 cornelsen-experimenta.de	.cc-overlay
 cornucopias.io	.styles_cookie_consent__vjoiX
 cornwalllive.com	.qc-cmp2-container
-coros.com	#cc--main
 corporate.comcast.com	.c-top-banner
 corporate.dow.com	.screenBlockOverlay
 corporate.freedompay.com	#cc-main
@@ -3592,6 +3621,7 @@ culture.ru	._2GcIz
 culture.ru	.afWIX
 culture.ru	.notify-bar
 culture.ru	.styles_CookieNotify__p_Rn1
+culturealberta.com	.top-0.fixed
 culturecalling.com	.consent
 cultureetracines.com	.acb-gdpr
 cumlaudeimmobilia.com	.cookie-banner
@@ -3659,7 +3689,6 @@ czds.icann.org	czds-cookie-notification
 czechicehockey.tv	.show-modal
 czechtoll.cz	#cookies
 czechtourism.cz	.czt-cookie-bar
-czechuniversities.com	#cc--main
 czepeku.com	.bottom-0.fixed
 czerwonatwierdza.pl	.consents
 czytio.pl	#cookies
@@ -3712,7 +3741,6 @@ danbolig.dk	#CybotCookiebotDialog
 dancingcrab.com.sg	#covid19
 daniel-baby.co.il	#cookie-consent-popup
 daniel-fitness.co.il	#cookie-consent-popup
-danielroth.com	#cc--main
 danielsen.eu	.cookie
 danihi.com	#cookie-consent-popup
 danskespil.dk	#ensModalWrapper
@@ -3742,7 +3770,6 @@ dask.gov.tr	.polite__alert
 data-driven-forms.org	.backdrop
 data-inside.de	#container-banner
 data.education.gouv.fr	ods-manage-cookies-preferences-modal
-data.europa.eu	#cc--main
 data.europa.eu	#deu-cookie-banner
 data.gov.hr	.cookies
 data.nasdaq.com	[data-testid="privacy-banner"]
@@ -3767,6 +3794,7 @@ davidgoggins.com	.smpr-consent-container
 davidsonsskomakeri.com	.tws-accept-cookies--wrapper
 davines.com	.syrenis-cookie-widget
 davistate.com	.cookie-banner
+dax.co.il	#mfn-consent-mode
 day-tours-from-avignon.com	.disclaimer-container
 daytona-park.com	#cookieBox
 daytona.io	.--framer-cookie-banner-container
@@ -3799,7 +3827,9 @@ decider.com	.zephr-component
 decisiondeskhq.com	#disclaimer
 declikdeco.com	.modal
 deco.jotun.cn	.hXZzBP
+decogarden.co.il	#shopify-pc__banner
 decolove.com	#cookie
+decorado.co.il	#wpconsent-root
 decostop.co.il	.gdprmodal
 decovarrubias.es	#sliding-popup-cookies
 decrypt.co	.py-3.max-w-full
@@ -3809,6 +3839,7 @@ dedeman.ro	.cookie
 dedriefonteinen.be	#cookieModal
 dedriefonteinen.be	.modal-backdrop
 deejay.it	[id^="iubenda"]
+deepai.org	.ai-disclaimer
 deepdiscount.com	#CybotCookiebotDialog
 deepdivedubai.com	div[fs-consent-element]
 deepl.com	div[data-testid="dl-cookieBanner"]
@@ -3816,7 +3847,6 @@ deeppersonality.app	div[data-testid="analytics-consent-banner"]
 deepseek.com	.cookie_banner-wrap
 deezer.com	.cookie-banner
 defacto.com.tr	#kvkk_notification
-defector.com	#cc--main
 defenderpolska.pl	#cookieNotice
 defensoria.mt.def.br	.cookies-container
 degoo.com	.cookie-notification
@@ -3837,7 +3867,6 @@ delfi.rs	.cookie-consent-section
 delfinakia.gr	#using-cookies
 delfortgroup.com	.cookie-consent-banner
 delfortgroup.com	.notification
-delhivery.com	#cc--main
 delimobil.ru	footer
 delio.com.pl	.bottom-0.fixed
 delish.com	div[aria-label^="Privacy Disclosure"]
@@ -3907,6 +3936,7 @@ desarrolloweb.com	dile-cookies-consent
 descifrandolaguerra.es	#adam-cookie-banner
 desenio.se	.bottom-4
 desgphoto.com	#cookies
+deshanit.co.il	#ccb-root
 designboom.com	.cmpbox
 designbycreative.co.uk	#cookie-overlay
 designengineerconstruct.com	.avada-footer-scripts
@@ -4025,6 +4055,7 @@ difesa.it	#cookieButton
 differentpharm.com	.cookie-wrapper
 digas.gr	#tc-pnl.opened
 digea.gr	#ck_cookies
+digg.com	.cookie-notice
 digg.se	.key-182uxz
 digiakademie.cz	.cookie
 digiexpert.rs	.MuiAppBar-positionFixed
@@ -4037,7 +4068,9 @@ digiseller.com	.gdpr
 digiseller.me	.gdpr
 digit-photo.com	#TwGi0pOnXb-page
 digita.ai	.alert-popup
+digita.co.il	.digita-privacy-popup
 digital-eliteboard.com	.u-bottomFixer
+digital-israel.co.il	.lk-cookie
 digital-media.fao.org	.iziToast-wrapper
 digital.estadao.com.br	.mdc-snackbar
 digital.uni-passau.de	.dfm_cookie
@@ -4065,6 +4098,7 @@ dihslovenia.si	.md-overlay
 dijaspora.online	.cookie-uslovi
 dilendorf.com	.privacy-popover
 dille-kamille.de	.cookies
+dimax.ru	.xw-popup--cookies
 dimed.com.br	.antd-pro-components-cookie-pop-up-index-show_popup
 dimlux.nl	#cookiepopupbox
 dimo.cat	.rgpd
@@ -4177,7 +4211,6 @@ docs.portainer.io	div[data-rnwr700-1moh23t-e1k2in-tceitz="true"]
 docs.safe.global	.r-l13dpy
 doctoralia.com.mx	[aria-labelledby="cookie-banner-title"]
 doctoralilianamarrero.com	.cookies
-doctoranytime.be	#cc--main
 doctoranytime.gr	#cc_div
 doctorberlin.de	#cookie
 doctordle.org	#cookie-notification
@@ -4256,6 +4289,7 @@ dosamigos-ibb.de	.dd-cl-window
 dosilmaronas.com	#cookies
 dossier.at	.cookie-banner
 dossin.be	#gdprcontent
+dot-symbol.com	[aria-label="Analytics consent"]
 dotacedestovka.cz	.fnx__cc
 doteasy.com	.gdprTheme
 dotesports.com	#ccm-banner
@@ -4433,6 +4467,7 @@ dxomark.com	.orejime-Notice
 dyade.nl	#cookiewall
 dyclassroom.com	#dy-cookieInfo-container
 dymosklep.pl	#BoxCookie
+dynacareplus.com	#cookie-notification
 dynamica.co.il	div[class^="cookiesPopup"]
 dynamicasrl.com	.cookie
 dynamicauctioneers.co.za	#cookie-law-info-bar
@@ -4535,6 +4570,7 @@ eccles.utah.edu	#policy-message
 ecclesiae.com.br	.box-aceite-privacidade
 ecco-shoes.by	.cookie
 echr.coe.int	.cookie-banner
+echut.co.il	[class^="ai-cookie-banner-"]
 ecigarettedirect.co.uk	#cookie-message-slide-in
 ecipele.hr	.modal-consents
 eclat.hpplus.jp	.popup_banner
@@ -4571,6 +4607,7 @@ ecuador-discover.de	#ic-banner-container
 ecuavisa.com	#cookieNotice
 ecufiles.com	#EcufilesCookie
 ecwid.com	.gdpr-window
+ed.ac.uk	uoe-consent
 edampfer24.de	.js--overlay
 edb.cz	#cc-main
 edb.eu	#cc-main
@@ -4743,10 +4780,12 @@ elfshare.com	.uk-notify-message
 elginusa.com	#shopify-section-fixed-message
 elia.eus	.modal-backdrop
 eliasi.co.il	.cookies13wrap
+elicohen-museum.co.il	.GDPR_popup
 eline.co.il	[class^="cookiesPopup"]
 eline.co.il	div[class^="cookiesPopup"]
 elisabethenquelle.de	.hc-notice
 elisental.de	.mod_cms_accept_tags
+elitagallery.com	#weactive_cookie_banner
 elitaieb.co.il	div[class^="cookiesPopup"]
 elitedaily.com	.bp
 eliteracingclub.co.uk	#cookies
@@ -4781,6 +4820,7 @@ elvah.de	.bottom-0.fixed
 em.guimaraes.pt	#wm-cookie-bar
 emaar.com	.cookie-disclaimer
 emailnator.com	#cookie-notice
+emailnator.com	.cookie-notice
 emall.by	.accept-cookies_all__3tDno
 emall.by	.cookies
 emanuelaursino.it	#cke_plc
@@ -4800,6 +4840,7 @@ emiliz.com	#cookie-consent-popup
 emiratespost.ae	.bottom-0.fixed
 emiter.net.pl	#cookie
 emmellearredamenti.com	.c--anim
+emochi.com	[aria-labelledby="cookie-notice-title"]
 emperadorbrandy.com	.alertprivacy
 empikbilety.pl	.CookieBar_cookieBar__3zsIk
 emporium.si	#grayOut
@@ -4857,6 +4898,7 @@ enginebystarling.com	.CookieModal_modal__khXEy
 enginemailer.com	.SecCookieBar
 english.hi.is	.klaro
 enhanced.com	.--framer-cookie-banner-container
+enigma-av.co.il	#cookie-consent-popup
 enjoei.com.br	.c-cookies-banner
 enmark2.com	#cookies
 ennismore.com	.z-100
@@ -4940,6 +4982,7 @@ erotik.com	.swinger-consent
 erregame.com	.cookieshow
 erroca.co.il	.custom-cookie-bar
 ersatzteil-shop24.de	#ws_eu-cookie-container
+ertflix.gr	#didomi-host
 ertflix.gr	.CookiePolicyInfo__container___2ddi-
 ertflix.gr	div[data-test="cookie-policy"]
 ertzcamping.co.il	#cookie-consent-popup
@@ -5043,6 +5086,7 @@ etudiant.gouv.fr	#tarteaucitronAlertBig
 etvos.com	#cookieBox
 etymon-solutions.com	.cookies
 etz.at	.loader
+etzhaoren.co.il	#cookie-banner-custom
 etzmaleh.co.il	#cookie-consent-banner
 eu.4game.com	.fcw-wrap
 eu.reservewheels.com	pandectes-cmp
@@ -5055,9 +5099,7 @@ eudoxus.gr	#consentPlaceholder
 euemdia.com.br	.sc-eLqIir
 eufy.com	#cc-main
 eufy.com	.jsFixedMessage
-eufymake.com	#cc--main
 eufymake.com	#cc-main
-eujicha.cz	#cc--main
 eujuicers.cz	.flash
 eukanuba.eu	#klaro
 eulisa.europa.eu	.wt-cck--banner
@@ -5067,6 +5109,8 @@ eur-lex.europa.eu	.wt-cck--banner
 eur.nl	.consent-studio
 euraxess.org.cy	.wt-cck--banner
 eureciclo.com.br	.dialog-lightbox-widget
+eurekaforbes.com	div[data-testid="cookie-banner"]
+euroauto.ru	[aria-label="Уведомление об использовании cookie"]
 eurocash.pl	#info
 eurocirc.org	#msgBox_error
 euroclear.com	.simple-modal
@@ -5156,14 +5200,13 @@ ewswa.org	.usn-notification
 ewtc.de	#cp
 excaliburshop.com	#excalibur-modal
 excellent-hemd.de	.fixed-bottom
-excellentmagazine.it	#cc--main
-excellentmarketing.it	#cc--main
 execed.business.columbia.edu	#privacy-notice
 exescan.net	#cw
 exeterchiefs.co.uk	.cookie-notifier-container
 exfopino.com	#cookies
 exidegroup.com	.exide-gtm-scripts-modal-wrapper
 eximbank.com.tw	.notifybar
+exite.co.il	.cookie
 exitlag.com	.exl-cookie-banner
 exito.com	.styles_fsCookiesModal__0jD9C
 exklusivcamsex.com	#cookiepop
@@ -5185,6 +5228,7 @@ exquisitetimepieces.com	#cc-main
 extendoffice.com	#eo-consent
 extension.uned.es	.qCookieAnimacionEntrada
 exteriores.gob.es	.alert__msg-Wrapper
+extra.co.il	#ex-cookie-notice
 extra.ie	.cky-consent-container
 extra.ie	.cky-overlay
 extract.pics	.inset-0.fixed
@@ -5281,7 +5325,6 @@ fandm.edu	.alert-wrapper
 fanex.pl	.Cookies_container__Q_rPy
 fanfiktion.de	.c--anim
 fanflix.co	#stcm-wrapper
-fangear.cz	#cc--main
 fannatic.be	.cookies
 fanpage.it	.gdpr-modal
 fansly.com	.cookie-banner
@@ -5311,7 +5354,6 @@ farmina.com	#cookieslayer
 farmrio.com.br	#lgpd
 farrerpark.com	.cookie-message
 fashionmodeldirectory.com	.PrivacyNotice
-fashionnetwork.com	#cc--main
 fashionunited.ca	.MuiSnackbar-anchorOriginBottomCenter
 fashionunited.com	.MuiSnackbar-anchorOriginBottomCenter
 fashionunited.de	.MuiSnackbar-anchorOriginBottomCenter
@@ -5347,7 +5389,6 @@ federalpremium.com	.veil
 federgolf.it	.c--anim
 fedex.com	.fxg-alert__fdx_cookie_notice
 fedex.com	fedex-gdpr
-feedoptimise.com	#cc--main
 feetransport.cz	#cookieOptOutForm
 feiertagskalender-deutschland.de	.consent-banner
 feiler.jp	#cookieBox
@@ -5439,6 +5480,7 @@ filebrowser.org	div.r-1xcajam.css-175oi2r
 fileink.com	.cookies
 filerox.com	._wqnvxhk
 files-tech.com	.privacy-info-banner
+files.fm	#filesfm-consent
 files.fm	.cookies_msg_active
 files2zip.com	.consent-overlay
 filescan.io	.cookie
@@ -5480,6 +5522,7 @@ fingerprint.com	div[class*="CookieBanner"]
 finis-feinstes.at	.cookie-shadow
 finistore.com.br	.js-show-reminder
 fino.hr	#cookie
+finposter.com.ua	.cookie-banner
 finquesdelmar.com	#bluemask
 finquesdelmar.com	.tbox
 finstat.cz	#cookieConsent
@@ -5594,6 +5637,7 @@ flooring.regupol.de	#klaro
 flooringfirst.co.uk	#gdpr_cookie-mainWrapp
 flooringsuppliescentre.co.uk	#gdpr_cookie-mainWrapp
 floorpark.cz	.c--anim
+floralis.co.il	#rf_cmp_container
 flordeesgueva.es	.modal-cacsp-position
 florianwmueller.com	#cookie-law-info-bar
 floridashistoriccoast.com	.msg--cookie-consent
@@ -5610,6 +5654,7 @@ fly-desk.com	.consents
 fly-go.it	.modal
 fly-go.it	.modal-backdrop
 fly-guy.club	#cookiez-banner
+fly.io	#ph-consent-banner
 flyer.be	.region-announcements
 flyfi.com	.HASH_COOKIE_ALERT_GRID_ITEM_FIXED
 flygbussarna.se	.cookie
@@ -5655,6 +5700,7 @@ fonehouse.co.uk	#popupDiv
 fonelab.com	.usernotice_pop
 fonepaw.com	.prompt-box
 fontawesome.com	#cookie-consent
+fontcheckerpro.com	[aria-label="Cookie Consent"]
 fontspring.com	.user_notice
 food-affairs.at	.mhp8-body-blackout
 food-affairs.at	.mhp8-popup-modal
@@ -5717,6 +5763,8 @@ forsettlement.com	.cookies
 forskning.no	.adn-message
 forsvaretsforum.no	.adn-message
 fortinet.com	.cookiebar
+fortinos.ca	#onetrust-consent-sdk
+fortinos.ca	.onetrust-pc-dark-filter
 fortisclothing.co.uk	.elementor-popup-modal
 fortressbp.com	.cookies
 fortunebusinessinsights.com	#cookieConsent
@@ -5815,6 +5863,7 @@ freemeteo.rs	#cookies
 freemius.com	#cookies_opt_in
 freenowfoundation.org	.mhcookie-banner
 freeprivacypolicy.com	#termsfeed-pc1-notice-banner
+freeprivacypolicy.com	.termsfeed-pc1-notice-banner
 freesmsgateway.com	.cookies-warning
 freesound.org	.toast
 freetv.tv	.bottom-4
@@ -5905,6 +5954,7 @@ fullraces.com	#cookiePolicy
 fullscript.com	.consent__popup
 fullstack.com	.cookies-banner_wrapper
 fullxh.com	div[class^="cookiesAnnounce-"]
+fullyst.com	.cookie_consent
 fum.info.pl	.cookie
 funclub.pl	.jss359
 fundacaodorina.org.br	.dialog-lightbox-widget
@@ -5955,6 +6005,7 @@ ga-service.at	#BorlabsCookieBox
 gab-umweltservice.de	#rcpm
 gabals.lv	app-modal-cookie.ng-tns-c1486710262-0
 gabelbachbergrennen.de	#portunac_banner-wrapper
+gadgetsandmore.co.il	#scb-banner
 gadgety.co.il	#upnext-cookie-notice
 gadventures.com	.privacy-control
 gadzetomania.pl	#cop
@@ -6005,6 +6056,7 @@ gamesjobsdirect.com	.alert
 gamesnacks.com	.oZmw2e
 gamesontvtoday.com	#cookiePolicy
 gamestoday.org	.bottom-0
+gamestorm.co.il	#privacy_alert
 gametwist.com	.message__container
 gamingbible.com	[title="SP Consent Message"]
 gaminternational.it	.c--anim
@@ -6012,6 +6064,7 @@ gamivo.com	#GTM-cookie-consent
 gamma.by	.privacy_block
 gampenrieder.com	#cookieconsent\:window
 gamsgo.com	.cookie-box
+gan-li.co.il	#cookie-consent-popup
 ganassa.com	.wt-cli-cookie-bar-container
 gandalf.com.pl	.cookies
 gantim.com	#sb_privacy_policy_notice
@@ -6023,7 +6076,6 @@ garberhof.com	#cookie-consent
 garciasabate.com	#cookies
 gardensbythebay.com.sg	.cookie-notification
 gardenvillagebled.com	#_iCD
-garfidi.it	#cc--main
 garlyn.ru	.cookie-warning
 garten-bienen.at	#privacyCtrl
 garten.ac	#hinweise
@@ -6041,7 +6093,6 @@ gastrokuchyn.cz	.electro-overlay
 gastronom.ru	._root_24byp_2
 gastronom.ru	.accept-cookies-popup
 gate.com	#ComplianceLimitMessageCOOKIES_POLICY
-gatehousebank.com	#cc--main
 gateshead.gov.uk	#cookie-overlay
 gatestoneinstitute.org	.float-bar
 gateway.one	.fixed-bottom
@@ -6194,6 +6245,7 @@ gfoe-conference.de	#sb-container
 ggg-film.de	#ca-layer
 ggkm.ru	.cookie
 ggmax.com.br	.component--page-cookies-consent
+ggsel.net	div[class^="CookieBanner-module"]
 ghaun.online	#elementor-popup-modal-181122
 ghbass.com	.popup-container
 ghetaldus.hr	#cookies
@@ -6305,7 +6357,6 @@ gloss.ua	#disclaimer
 glossika.com	div[class^="CookiePolicy"]
 gloucestershire.gov.uk	.ui-dialog
 glow25.de	#BorlabsCookieBox
-gls-group.com	#cc--main
 gls-group.eu	.cmpwrapper
 gls-info.nl	#CybotCookiebotDialogWrapper
 glutarama.com	#cookie-law-info-bar
@@ -6350,6 +6401,9 @@ gold.razer.com	.component-sticky-dialog
 goldaglida.co.il	.cookie-consent-banner
 goldankauf123.de	#cookie
 goldcoastbulletin.com.au	.tgc-footer_disclaimer
+goldenglobes.com	.c-disclaimer
+goldenglobes.com	[aria-label="Terms of Use/Your Privacy Rights"]
+goldline.co.il	#scb-banner
 goldpet.pt	#goldpopup
 goldplay.it	#cc-main
 goldshop-ulm.de	.lightbox-backdrop
@@ -6406,12 +6460,14 @@ goossentepas.nl	.cookie
 goout.net	.goout-cookie-overlay
 gophonebox.com	.cookie
 gopractice.ru	#cookie
+gordoniahotels.com	.cookies_wrapper
 gordonsystem.co.il	#sb_privacy_policy_notice
 gorealtravel.com	.cookies
 gorenje.com	.blurry-background
 gorillas.io	#cookie-settings
 gorillasports.de	#pandectes-banner
 gorod48.ru	.cookiemodal
+gorod55.ru	.styles_container__uVZ0U
 gorodkirov.ru	.notifycation
 gorodn.ru	.cookies
 gorodperm.ru	#cookb
@@ -6451,6 +6507,8 @@ gpcodziennie.pl	#swsmodal
 gpcodziennie.pl	#swsoverlay
 gpic.com	.MyConsent_Outer
 gpstraining.co.uk	#cookies
+gpswox.com	.cookies
+gpupartner.com	.bottom-4
 gpz-opskrba.hr	#gdc-shade
 gq.co.za	.cookie-policy
 gq.com	div[class^="MessageBannerWrapper-"]
@@ -6462,6 +6520,7 @@ grafana.com	.sticky-footer
 graff.com	.b-consent-tracking
 graffiti-online.co.il	cookie-disclaimer
 graffitistore.gr	#cookieNote
+grafftique.com	section[aria-label="Optional shopping features"]
 gramota.ru	.cookies
 gramscicafe.com	#normativa
 grand-hotel-dieu.com	.jinLyg
@@ -6509,6 +6568,7 @@ greubelforsey.com	#rgpd-ask-popin
 greve.nl	.cookie
 greybeam.ai	#cc-main
 greybox.com	#disclaimer
+greynoise.io	.ck-cookie-w
 griesfeld.eu	#slcm
 grilguru.cz	#wr-c
 grilguru.sk	#wr-c
@@ -6625,7 +6685,6 @@ guyane-amazonie.fr	.block-fs-cookie
 guymy.com.br	.modal
 guymy.com.br	.modal-backdrop
 gv.com.sg	#dataProtectionDiv
-gvalim.co.il	#cc--main
 gvtc.com	.cookie-notice
 gw2mists.com	.gm-cookie-consent
 gw2treasures.com	.notification
@@ -6661,6 +6720,7 @@ hackerrank.com	.cookie-banner-wrapper
 hackmd.io	#cc-main
 hackney.gov.uk	div[class*="CookieBanner"]
 hacksawgaming.com	.CookieConsentModal
+hacontainer.co.il	div[class^="cookiesPopup"]
 hadron.tether.to	#cookies-consent
 hafnarfjordur.is	.disclaimer
 hafner-konrad.it	.consent-banner-root
@@ -6675,6 +6735,7 @@ haiermedical.com	.popup-window
 haikuanimator.com	.rmq-d60b84d6
 hairbro.com	#shopify-section-cookie-popup
 hairprice.fr	#mi-container
+hakerdesign.co.il	#cookiez-banner
 hakkousa.com	#notice-cookie-block
 hakmar.com.tr	.mfn-cookies
 hakole-market.co.il	.cookieadmin_box
@@ -6693,6 +6754,8 @@ haloursynow.pl	.modal
 haloursynow.pl	.modal-backdrop
 haltonpolice.ca	.usn-notification
 halvacard.ru	.cookie
+hamal.co.il	div[aria-label="הודעה על שימוש בעוגיות"]
+hamama-shop.co.il	#cookie-consent-popup
 hamamsahara.de	#cookieNote
 hamat-group.co.il	.cookies-consent
 hamat.co.il	.cookies-consent
@@ -6786,14 +6849,8 @@ hb2.bankleumi.co.il	div[data-tid="cookies-banner"]
 hbomax.com	#onetrust-consent-sdk
 hbomax.com	.onetrust-pc-dark-filter
 hbor.hr	#JPO
-hc-slavia.cz	#cc--main
-hc-vsetin.cz	#cc--main
 hcdltd.com	.PopupOverall
-hcdukla.cz	#cc--main
-hcdynamo.cz	#cc--main
-hcf-m.cz	#cc--main
 hck.hr	.cookie-banner
-hcporuba.cz	#cc--main
 hd.se	#didomi-popup
 hdmecze.com	#cookie
 hdsex.org	.cookies-modal
@@ -6802,6 +6859,7 @@ headfirstbristol.co.uk	#injected_cookie_notice
 headforpoints.com	.ancr-pos-bottom
 healio.com	#healio-consent-overlay
 health-comfort.co.il	#sp-consent
+health-diet.ru	.mzr-cookie-notice
 health-platform.online	.css-8gx3yz
 health-platform.online	.css-um19vb
 health.news	.bottompopup
@@ -6912,6 +6970,7 @@ hfm-stb.de	#Consent
 hfwu.de	.in2-modal__blackbox
 hgspot.hr	#cookies
 hh.ru	#bottom-cookies-policy-informer
+hh.ru	[data-qa="cookies-policy-informer"]
 hhmi.org	.gdpr-container
 hi-fi.ru	.cookies
 hi.com	.backDrop
@@ -7002,9 +7061,7 @@ hoffmann-medien.com	#Consent
 hoffmann-speedster.com	.js--overlay
 hohenwart.com	#cookieconsent\:window
 hoimedia.com	.avg
-hokejprerov.cz	#cc--main
 hoklartherm.de	#Cookie_content
-holba.cz	#cc--main
 holiday.by	#pop-up-policy
 holidayfactory.co.za	#polgpr
 holidayhomes.com	.posf.react-onclickoutside
@@ -7032,6 +7089,7 @@ home.pl	.sc-1ykjjm8-0.lofKxQ
 home.s.id	#cc-main
 home.sandvik	.backdrop\:bg-transparent
 home.sandvik	.bg-gray
+home360.co.il	div[class^="cookiesPopup"]
 homeandgarden24.pl	.consents
 homebyames.com	.veil
 homecinemachoice.com	#cookies
@@ -7130,7 +7188,6 @@ hotelspreference.com	.klaro
 hotelstatt.se	.modal-cacsp-position
 hotelstraznice.cz	.modal-cacsp-position
 hotelterminus.bg	.cookie
-hotelvillaastra.com	#cc--main
 hotero.ro	#bgOver
 hotnews.ro	#avert
 hotosm.org	#gdpr-banner-form
@@ -7178,7 +7235,6 @@ hsnstore.com	#cookiebar-outer
 hsnstore.de	#cookiebar-outer
 hsparts.pl	.cookie-setting
 hstock.org	.privacy
-hstrebic.cz	#cc--main
 htb-wenzlow.de	.modal
 htb-wenzlow.de	.modal-backdrop
 htcinc.com	#cookieOverlay
@@ -7267,6 +7323,7 @@ i-sub.co.uk	.eb-shd1
 i-subdigital.com	.eb-1
 i.mi.com	div[class^="order-"][class*="policy-"]
 i.ua	.Disclaimer
+i24news.co.il	.i24-consent-card
 iaawg.com	.iaawg-cookie-consent
 iadvize.com	#cookie
 iafcertsearch.org	div[class^="styles_cookie-consent-"]
@@ -7355,7 +7412,6 @@ iden.team	.cookies
 ideo.com	.bottom-0.fixed
 ideo.pl	#cookie-modal
 idfa.nl	.css-krtj5s
-idfnet.net	#cc--main
 idiomaster-arrasate.com	.cookies
 idnes.cz	.cookie-info
 idoc.tips	#IDOCTIPS_cookie_box
@@ -7364,6 +7420,7 @@ idp.vodafone.com	#cookie-consent-wrapper
 idprotect.trendmicro.com	.bottom-0.fixed
 idream.pl	#garua_cookie_consent_popup
 ids-imaging.com	#privacycheck
+idw-online.de	#klaro
 idw.de	.cookie-manager__overlay
 iec.co.il	app-sticky-banner
 iempresa.net	#cookie-law-info-bar
@@ -7431,11 +7488,13 @@ ilmonet.fi	.modal
 ilmonet.fi	.modal-backdrop
 ilong-termcare.com	#announcementHeader
 iloveimg.com	.toast-bottom-left
+iloveimg.pro	.z11-consent
 ilovepdf.com	.ck-tstr
 ilpatronato.it	#cookie-law-info-bar
 ilvesfoorumi.com	.notice--cookie
 ima.is	.disclaimer
 ima.org.il	.privacy-policy
+imagetourls.com	[aria-labelledby="cookie-consent-title"]
 imaginanet.com	.cookies
 imashop.com.br	#vtex-lgpd-cookie
 imatrix.co.il	#cookie-consent-popup
@@ -7444,7 +7503,6 @@ imda.gov.sg	.cookie-message
 imei24.com	#cons
 img.ly	.cke-overlay
 imker.pl	.cc-overlay
-imm.com.pl	#cc--main
 immersivetranslate.com	[i18n-key="homePage.cookieConsent"]
 immigration.govt.nz	.cookie-banner
 immo-leclercq.com	.consent_info
@@ -7490,6 +7548,7 @@ inc-conso.fr	.consent-modal-content
 inc.com	.notification
 incanto.eu	.js-footer
 incaplast.com	#ep-cookie-concent
+incogni.com	.GVD6AG_cookieConsent
 incogni.com	._cookie-consent_tpc72_1
 incom.ru	#use_cookies_message-block
 incomputer.cz	#ctl00_ewpz1_mainTemplateCtrl_footer_FormCookiesManager1_pnCmNavBar
@@ -7515,6 +7574,7 @@ indkast.dk	.hp_cc
 indomus.it	.cookiefox
 industry.org.il	.cookies13wrap
 industry.org.il	.mai-cookie
+inecnigeria.org	.cookie-notice
 inelenco.com	#hid
 ineoskoeln.de	.c-alert
 inet.se	.c1hsuii6
@@ -7551,6 +7611,7 @@ infoescola.com	#lgpd_banner
 infofranchising.it	#cookie-notice
 infogreen.lu	#tarteaucitronRoot
 infogreffe.fr	.dijitDialogUnderlayWrapper
+infohawk.com	.ih-cookie
 infojobs.it	#cmpContainer
 infojobs.net	#cmpContainer
 infomir.eu	#cb
@@ -7588,6 +7649,7 @@ ingrad.ru	.styles-module__cookiesWarning--2mfHC
 ingwb.com	ingwb-cookiebar
 ingyen-van.hu	#figyu
 initalia.it	.notice-wrap
+inkazan.ru	.styles_container__uVZ0U
 inkling.com	#onetrust-consent-sdk
 inmobi.com	#cookies
 inmoernio.com	.reveal-modal-bg
@@ -7633,6 +7695,7 @@ insolve.hr	.modal-backdrop
 insomnia.gr	#elInsomniaCookieBar
 insource.co.jp	.m_cookieBanner
 insper.edu.br	#cookies
+instaclustr.com	#transcend-consent-manager
 instaforex.eu	#jcp-popup
 instal.si	body > .urejanjecenter
 instal.si	tr > .napisnanogi
@@ -7795,6 +7858,7 @@ ispot.tv	#cookie-consent
 isqua.org	.copyright
 israel-extreme.com	#tp-cookie-consent
 israelbar.biz	.cookies-container
+israelinfo.co.il	#ii-consent-root
 israelpost.co.il	.cookie-agreement
 israelprintcenter.co.il	.sux-cb-backdrop
 issf-sports.org	.bottom-0.fixed
@@ -7871,6 +7935,7 @@ iwanttfc.com	.ng-confirm-box
 iwanttfc.com	.ng-confirm-cookie-policy
 iwareprint.pl	.modal-cacsp-position
 iwp.be	.cookies
+iwp.co.il	div[aria-label="הודעה על שימוש בעוגיות"]
 iwtools.co.il	div[class^="cookiesPopup"]
 ixbt.com	.gdpr-root
 ixbt.com	[data-cookie-floating]
@@ -7901,6 +7966,7 @@ jacobskaffee.shop	.ccm-root
 jacquielawson.com	.privacy_prompt
 jadeship.com	.rhc-banner
 jadlonomia.com	.cbar-container
+jaecoo.co.il	div[class^="StyledPopupPrivacyCookies-"]
 jaeger-hausbetreuung.at	#BorlabsCookieBox
 jag.pl	#cookie
 jagran.com	#gdprbx
@@ -7996,6 +8062,8 @@ jetty.com	div[class*="CookieBanner"]
 jetzendorf.de	#privacy-container
 jetztlive.com	#splash-consent
 jevena.com	.jevena-cookie-consent
+jewtech.co.il	#cookie-consent-popup
+jewtech.co.il	#cookiez-banner
 jfc.org.il	#footer_cookies_message_wrap
 jfservice.ru	.modal-cookie
 jhdversicherungen.de	.cc-overlay
@@ -8227,6 +8295,7 @@ karakartal.com	#consentdiv
 karakartal.com	.cookie-text
 karaokemanekineko-onlineshop.com	#cookieBox
 karatekyokushin.hu	.cookie
+karelinform.ru	.styles_container__uVZ0U
 kargomsende.com	.sticky-footer
 kari-farming.de	.mod_cms_accept_tags
 karkkikuja.fi	#cp_popup
@@ -8261,6 +8330,7 @@ katv.com	[data-ketch-backdrop="true"]
 kaufbei.de	#klaro
 kauppakeskuswilla.fi	.cdk-overlay-container
 kauppasatama.fi	#consent
+kav-isr.com	#sb_privacy_policy_notice
 kaveverzum.hu	#cookieConsent
 kaveverzum.hu	.cookie-alert
 kawai.de	#ckctrl_box
@@ -8339,6 +8409,8 @@ keysecurity.com.tw	#policy-warning
 keysight-technologies.ru	#uni-notification
 keywordsstudios.com	#cookie-law
 kfar.co.il	div[class^="cookiesPopup"]
+kfargiladi.co.il	#sb_privacy_policy_notice
+kfarkatzrin.co.il	#cookie-popup
 kfdm.com	#lanyard_root
 kfdm.com	[data-ketch-backdrop="true"]
 kfim.com	.message
@@ -8359,6 +8431,7 @@ kicker.com	.flex-container
 kickoff.com	#consent-wrapper
 kicks.fi	.ir.iq.h
 kicks.no	.km.q.r.kz.l0.cm.l1.l2.l3.az.j.l4
+kicky.co.il	#privacy-choices
 kidmah.co.il	#privacy-popup
 kids.lego.com	.cookie-overlay_cookieOverlayContainer__V7Glz
 kids.youtube.com	.glue-cookie-notification-bar
@@ -8380,6 +8453,7 @@ kimkim.com	#cookie-permissions-footer
 kindlemodding.org	#google_tag_consent
 kinescope.com	.cookie-banner
 kinesiotaping.com	.cachePopup
+kingcom.co.il	.lk-cookie
 kingelectric.co.il	#cookie-consent-popup
 kingkoil.com	pandectes-cmp
 kingscross.co.uk	.argent_consent
@@ -8417,11 +8491,11 @@ kittyscan.com	div[aria-label="Cookie consent"]
 kituramirus.com	.cookies
 kitz-elektro.at	#cookies
 kivikangas.fi	.modal-cookie-consent
+kivun.org.il	.kivun-cc
 kiwi-kids.co.il	#cookie-consent
 kiwi-kids.co.il	.cookie-consent
 kiwi.com	#cookie_consent
 kiwipress.hu	.cookie
-kiwix.org	#cc--main
 kizilayicecek.com.tr	.data-policy
 kj.de	#cookies
 kk.no	#am-branding
@@ -8500,6 +8574,7 @@ kmc-hotel.co.il	#scb-banner
 kmcchain.de	#cookie
 kmcchain.eu	#cookie
 kmew-fasad.ru	.m-wrapper-bg--glass
+knaani.co.il	div[class^="cookiesPopup"]
 knb.ne.jp	.atention_cookie
 kncb.nl	.tdecc
 knesset.tv	.cookie-consent
@@ -8517,10 +8592,12 @@ knott-anhaenger-shop.de	.modal-cookies
 knott-remolque-tienda.es	.modal-cookies
 knott-trailer-shop.com	.modal-cookies
 knowbe4.com	#COOKIE-CONFIRM-TOASTER
+knowunity.de	.data-\[state\=open\]\:animate-kn-marketing-scrim-in
 knowunity.de	.jYccXc
+knowunity.de	[data-cy="kn-consent-sheet"]
+knoxcall.com	#kc-consent-banner
 knubel.de	.floating
 kobo.com	.border-black-42.fixed
-kobotoolbox.org	#cc--main
 kocaelisabah.com	.cerez
 kodansha.us	#cookie-consent
 kode.diy	.bottom-0.fixed
@@ -8548,6 +8625,7 @@ kojenecke-obleceni.eu	.modal-backdrop
 kojeneckysvet.cz	#dm-cookie-popup-container
 koketsfavoriter.se	.cookie
 kolesnic.ru	.popup
+kolkliatar.co.il	div[class^="cookiesPopup"]
 koloknet.hu	#cookie
 kolonialstilmoebel.com	.dwlightbox-wrap
 komchadluek.net	#accept-cookie-footer
@@ -8635,7 +8713,6 @@ krogerfamilycareers.com	.cookie-consent-modal
 kromgaming.com	.eupouY
 kromsnavelgedrag.nl	main ~ div
 kronikaonline.ro	#page-mask
-kroo.com	#cc--main
 kroondekoning.nl	.cookie
 krosmaster.com	.ui-widget-overlay
 krosnocity.pl	#polcia
@@ -8647,7 +8724,6 @@ krungsri.com	#cookieModal
 krunker.io	#consentBlock
 krunker.io	#onetrust-consent-sdk
 krunker.io	.onetrust-pc-dark-filter
-krusovice.cz	#cc--main
 ksiazece.pl	.cookies--cloak
 ksiegaimion.com	.eucl
 ksiegarniaipn.pl	#cookies_wiadomosc
@@ -8670,7 +8746,9 @@ ktostroit.ru	.widget_cookie
 ktul.com	#lanyard_root
 ktul.com	[data-ketch-backdrop="true"]
 ku.dk	#ccc
+ku66.ru	.bottom-0.fixed
 kuaiche.com.tw	.jRSQPH
+kubanpress.ru	.styles_container__uVZ0U
 kube.no	#cookie
 kubi-online.de	#klaro
 kubii.com	#acb-banner
@@ -8708,6 +8786,7 @@ kuribay.fr	#cookie-law-info-bar
 kurierbps.pl	#cookie-inner
 kurnik.pl	.tcell
 kurs.com.ua	.background-popup
+kursdela.biz	.styles_container__uVZ0U
 kurse.eatsmarter.de	.modal
 kurse.eatsmarter.de	.modal-backdrop
 kurskdrama.ru	.cookie
@@ -8788,7 +8867,6 @@ lagermaulwurf.de	.popup-notification
 lagermaxx.de	.ui-pnotify
 lagermaxx.de	.ui-pnotify-modal-overlay
 lahtipro.pl	#alert_bar
-lajairadeana.com	#cc--main
 lajtmobile.pl	.elementor-popup-modal
 lako.pl	.realCookies
 laliberte.ch	.bandeau
@@ -8881,7 +8959,6 @@ lastberget.com	.cookie
 lastepoch.com	.cookie
 lastminute.co.il	app-notifications-container
 lastprice.co.il	.PCConsent
-lataco.com	#cc--main
 latendresseencuisine.com	.mdc-snackbar
 latestdeals.co.uk	.bk3oq
 latexport.lv	#notification
@@ -9051,7 +9128,6 @@ leuchtturm1917.de	.cc-overlay
 leumi.co.il	.cookie-alert
 levhabait.co.il	div[class^="cookiesPopup"]
 levik.blog	[class^="cookies-banner"]
-levior.cz	#cc--main
 levnapc.cz	#cookies-lp-banner
 levnesporaky.cz	.modal
 levnesporaky.cz	.modal-backdrop
@@ -9084,8 +9160,6 @@ lgdisplay.com	#cookie-consent-banner
 lgdisplay.com	.cookie_pu_bg
 lgensol.com	.__notice--sticky-bottom
 lgtechno.ru	#popup
-liamgoodyear.co.uk	#cc--main
-libcat.csglasgow.org	#cc--main
 liberal-international.org	.footer-message
 liberal.hr	#footer
 liberalerna.se	.ccnt-app
@@ -9143,6 +9217,7 @@ lightinthebox.com	.cookie-prompt-bg
 lightinthebox.com	.fade-in
 lightlife.com	.dialog-lightbox-widget
 lightlife.com	.dialog-message
+lightpdf.com	.cookies-tip-v1-consent-container
 lightspeed.com	.cookie-notice
 lightyear.com	#cookie-consent-banner
 lightyear.one	.bottom-8
@@ -9162,7 +9237,6 @@ limenclothing.cz	#dm-cookie-popup-container
 limerickleader.ie	.leaderboard_container
 limportant.fr	#spopupCont
 limundo.com	#info-modal
-linaro.org	#cc--main
 linastores.co.uk	div[class*="cookieBanner_"]
 linberg.nl	#cookie-consent-popup
 lincoln.com.cn	.footer-floating-tab
@@ -9231,7 +9305,9 @@ liveblocks.io	.shadow-marketing-elevation-popover
 livecounts.io	.z-50
 liveindex.org	#terms-bar
 livejasmin.com	.bottom-0
+livejournal.com	[aria-label="Уведомление об использовании cookie"]
 livejournal.com	[class^="cookies-banner"]
+livejournal.com	[cookies-alert]
 livelarq.com	.e1jo60ce0
 livelaw.in	#cookie-notice
 livelo.com.br	.notifi
@@ -9290,7 +9366,6 @@ lofigirl.com	.bottom-6
 loggly.com	.promotion
 login.bankhapoalim.co.il	.cookies
 login.ingbank.pl	#cookie-banner-region
-login.mercedes-benz.com	#cc--main
 login.vitalsource.com	.bUWSlZ
 login.vitalsource.com	.ifsBBD
 loging.mk	.showBackdrop
@@ -9313,6 +9388,7 @@ lokinn.com	#toast-container
 lokmat.com	.cookie-banner
 lolabrause.ch	#cookies
 lomixshop.pl	.notice_bar
+lonax.ru	#overlay
 london-dental-implant.co.uk	#block-london-cookies
 londonciv.org.uk	.inset-0.fixed
 londoncouncils.gov.uk	.sliding-popup-bottom
@@ -9340,6 +9416,7 @@ loro.co.il	.dialog-lightbox-message
 lottiefiles.com	#cc-main
 lottostar.co.za	#cookie-consent
 lotty.de	.npco_overlay
+loudecho.ai	#le-cookie-banner
 loudwire.com	.consent-banner
 louisedamas.fr	.styles_PopinBanner__8waX5
 louisvuitton.com	.cs_banner
@@ -9410,6 +9487,7 @@ lumia.security	.cookies-wrapper-new
 lumijobs.com	#cookienotice_notice
 luminpdf.com	div[class*="CookieBanner"]
 luminskin.com	.css-1w0y2es
+lumo.proton.me	.lumo-guest-disclaimer
 lumoar.com	.bottom-5
 lumos-kino-nidda.de	#klaro
 luna.amazon.co.uk	#cookie_consent_dialog
@@ -9433,7 +9511,6 @@ luurinetti.fi	.modal-cookie-consent
 luvn.fi	div[aria-label="Denna webbplats använder webbkakor"]
 luvn.fi	div[aria-label="Sivustolla käytetään evästeitä"]
 luvn.fi	div[aria-label="This website uses cookies"]
-luxardo.it	#cc--main
 luxexpress.eu	div[class^="cookie-banner"]
 luxorcrystal.com	#cookieNotice
 luxprom.pl	#cboxOverlay
@@ -9521,8 +9598,6 @@ magdeburger.com.tr	.cookie
 mageba-group.com	.cookie-notice
 magentatv.pl	div[class^="styles__HeaderInfoBar"]
 magicplan.app	.magicplan-cookie-banner
-magikids.co.il	#cc--main
-magitrick.co.il	#cc--main
 magnadijital.com.tr	#cookies
 magnaparte.com	.cookie
 magnit.ru	.popup-unit-cookie-policy
@@ -9601,6 +9676,7 @@ mallplaza.com	.cookie_container
 maltaconsulting.mt	.dialog-lightbox-message
 maltatoday.com.mt	.floating-bar
 malvon.es	.bg_popup
+malysonline.co.il	div[class^="cookiesPopup"]
 mamak.bel.tr	#cPrompt_Holder
 mamalicious.com	.overlay-backdrop
 mamastar.jp	.personalInfo__area
@@ -9627,6 +9703,7 @@ mangasceramicas.com	#fondoaviso
 mangazim.com	#disclaimer
 mangooutlet.com	[aria-labelledby="cbanner-title"]
 manilatimes.net	.cookie-bar
+manilatimes.net	.styles_cookieBar__TqiiA
 manlymanco.com	#shopify-section-fixed-message
 manner.com	.sliding-popup-bottom
 mannheimerswartling.se	.cookies
@@ -9676,7 +9753,6 @@ mariefreshcosmetics.com	.privacy-consent
 marineserre.com	[class^="CookiePopin_"]
 marinha.mil.br	#sliding-popup
 markas.com	.klaro
-marken.cz	#cc--main
 markenbaumarkt24.de	#mb24klaro
 marketender.de	#cookieNote
 marketerplus.pl	.bar--bottom
@@ -9793,6 +9869,8 @@ maxaro.nl	.snackbar-container
 maxdash.ru	.cookie-banner
 maxhub.com	.cookies
 maxi-retail.ru	.NotificationCookie_cookie__1jdBx
+maxi.ca	#onetrust-consent-sdk
+maxi.ca	.onetrust-pc-dark-filter
 maxi.si	#_iCD
 maxict.nl	.modal-overlay
 maxifoot.fr	#mfcok1
@@ -9837,7 +9915,6 @@ mcmaison.ru	.cookiesPopup
 mcnallycontractors.com	.cookie
 mconvert.net	#cookieConsentModal
 mcracingsa.com	.cookiesplus-modal
-mcsystems.cz	#cc--main
 mct.co.il	.cookie-notice
 mcveiculos.com.br	.cookie-modal
 md-bayern.de	.mdk-cookiebar
@@ -9858,6 +9935,7 @@ mdregion.com	.cookie
 mdyo.co.il	.mdyo-cookie
 me-electric.co.il	#cookie-consent-popup
 me-qr.com	.modal-cookies
+me.app	#me-consent
 mealsyoulove.com	#cc-main
 means-of-production.com	#cnb
 measurementlab.net	#cookie-notice
@@ -9878,6 +9956,7 @@ mediafire.com	#cookie-accept-footer
 mediamaratonvitoriagasteiz.com	#cookies
 mediamarkt.be	.cYLSgE
 mediamarkt.be	.hgfvCW
+mediamelon.com	.consent
 medianauka.pl	.cookie
 mediaportal.regione.lombardia.it	.cdk-overlay-container
 mediaportal.scania.com	.cmp-structure-cookie
@@ -9974,6 +10053,7 @@ melford.co.uk	.cookie
 meliuz.com.br	.home-pg__cookie-cns-modal-ctt
 mellerud.de	.popup
 melodiecb.cz	#myAlert2
+melurna.com	.melurna-consent-banner
 membean.com	#cookies
 member.uhc.com	[data-testid="prelogin-footer-notice"]
 memos.work	#flowappz-cookie-consent
@@ -10150,7 +10230,6 @@ miess.com.br	.lgpd
 mieszko.pl	#privacy
 mietrechts-angriff-nein.ch	.f3cc
 mietz.app	.set-all-components-to-display-none-and-use-this-div-to-create-a-symbol
-mightybytes.com	#cc--main
 mightywatches.com	#am-cookie-bar
 migrationobservatory.ox.ac.uk	#rb_cookie_popup
 migros.com.tr	efilli-layout-dynamic
@@ -10262,6 +10341,7 @@ mises.org	#klaro
 mishely-art.com	#sb_privacy_policy_notice
 mishloha.co.il	.cookie-banner
 mispar1.co.il	#cookie-consent-popup
+mispar1.co.il	div[aria-labelledby="cookie-title"]
 missingheart.ru	.fTqTJk
 missingvideo.com	.cookie
 mission.com.pl	[class^="cookies_"]
@@ -10326,6 +10406,7 @@ mkkaluga.ru	#cookie-consent
 mkkedr.ru	.cookie
 mknews.de	#cookie-consent
 mkpenza.ru	#cookie-consent
+mkset.ru	.styles_container__uVZ0U
 ml-quant.com	.ettof6h4
 mla.org	.donate-banner
 mlekovita.com.pl	.realCookies
@@ -10403,6 +10484,7 @@ moe-lipetsk.ru	.cookie-container
 moe-online.ru	.cookie-container
 moe-tambov.ru	.cookie-container
 moe.gov.sa	#cookie-consent
+moe.gov.sa	[data-layer="CookiesBanner"]
 moe.video	#cookie-consent
 moebel-berning.de	#cookie-consent
 moebel-kraft.de	.consentForm__container
@@ -10418,12 +10500,12 @@ mohfw.gov.in	.CookieConsent
 mohrsiebeck.com	.modal
 mohrsiebeck.com	.modal-backdrop
 moiglaza.ru	.r-cookie-prompt__container
+moingiorno.com	.cky-consent-container
 moises.ai	.bottom-0.fixed
 moises.ai	.bottom-4
 mojadomacica.rs	.slide-in-bottom
 mojavoda.sk	.cookie
 mojbrzuch.pl	.monit
-mojecity.cz	#cc--main
 mojeid.cz	#cznic-cookiebar
 mojekatowice.pl	#rodo-bar
 mojposao.ba	.BF0HTNC-Jc-b
@@ -10501,6 +10583,7 @@ morningstar.com	#additionalInfoe
 morrirossetti.it	.sg-cookie_panel
 mos-gorsud.ru	#cookie-disclaimer
 mos-sud.ru	#cookie-disclaimer
+mos.ru	div[class^="AcceptCookies_acceptCookies_"]
 moscow-newbalance.ru	#form-accept-cookie
 moser.com	#cookies-policy-pane
 mosheparts.co.il	#cookie-consent-popup
@@ -10540,6 +10623,7 @@ motorsportmarkt.de	.js--overlay
 motoscout24.ch	#onetrust-consent-sdk
 motoscout24.ch	.onetrust-pc-dark-filter
 motosport.co.il	.cookie-message
+motsesim.co.il	#cookie-overlay
 mouldplast.eu	#cc
 mountain.es	#messagebar
 mountaincart.com	.sp-dsgvo
@@ -10558,6 +10642,7 @@ moviles.com	#cookies
 moviloff.es	.cookiesplus-modal
 movis.ch	.cookies-modal
 movistar.es	.fullOpacity
+movix.ru	.cookie-banner
 mowmag.com	#iubenda-cs-banner
 mozartbakery.co.il	#cookie-consent-popup
 mozilla.org	.global-notice
@@ -10594,11 +10679,11 @@ mrgugu.com	.rhvQa
 mriia.gov.ua	app-cookie-dialog
 mrivc.ru	.cookie_information
 mrluckyraw.com	#cookie-popup
+mrmattress.ru	.mm-cookie-notice
 mrpizzahastings.co.uk	div[class*="CookieBanner"]
 mrpsport.com	.cookie-wrapper
 mrs-clean.co.il	#scb-banner
 ms.now	.opt-out
-msem.cz	#cc--main
 msg.com	._1HoCd
 msi.com	#ccc
 msm.co	#cookies-block
@@ -10658,6 +10743,7 @@ mugrabi.co.il	[class^="cookiesPopup"]
 mugrabi.co.il	div[class^="cookiesPopup"]
 muhabirce.de	.sliding-popup-bottom
 muizenkwijt.nl	.cc-popup
+muksun.fm	.styles_container__uVZ0U
 mullerol.com.ua	#parent_popup
 multicare.pt	#cookies
 multioferta.es	#interOpacidadCookie
@@ -10743,7 +10829,6 @@ mydraw.com	.cookie
 mydress.com	.fHpfyn
 myedit.online	#gdpr_notes
 myeducation.de	.modals-overlay
-myenlightencommunity.com	#cc--main
 myfilology.ru	.alert-message
 myfin.by	.cookie
 myfitnessplace.pl	#backdrop
@@ -10753,7 +10838,6 @@ mygwork.com	.notice
 myhealth.belgium.be	mh-cookie-banner
 myhealth.bg	#cookiebannerModal
 myinvestor.es	.cookies
-myjob.ch	#cc--main
 myjob.mu	#cookies
 mylf.com	.cookie-bar
 mylibrary.merton.gov.uk	.cc-overlay
@@ -10767,6 +10851,7 @@ mymotiv.com	.mtv-cookie-compliance
 mymovies.it	.qc-cmp2-container
 mympchain.com	.ui-dialog
 mympchain.com	.ui-widget-overlay
+mymusach.co.il	div[aria-label="הגדרות עוגיות"]
 mynrma.com.au	.bottom-0.fixed
 mynx.co	.amt_cookies_model
 myo.it	.cc-cookies
@@ -10854,6 +10939,7 @@ nasdaq.com	#consent-placeholder-onetrust
 nasejimky.cz	.c--anim
 nasemuzstvo.sk	#dm-cookie-popup-container
 nasha-set.ru	.modal-cookie
+nashgorod.ru	.styles_container__uVZ0U
 nastopy.pl	.rodo
 nasz-gabinet.pl	.message-window
 naszefutrzaki.eu	.cookies
@@ -10937,6 +11023,7 @@ ndsas.sk	#cc-main
 ndsas.sk	.navbar-fixed-top > .container
 ndsu.edu	.sliding-popup-bottom
 neander-energie.de	.consent-wrap
+neatbytes.com	#cookie-notice
 nebenan.de	.goodhood-components__nANBU
 nebim.com.tr	.cerez
 neckermann.at	#cookieSelectOverlay
@@ -11000,6 +11087,7 @@ netmarble.com	#NMCookieBanner
 netmovies.com.br	div[class^="styles_acceptCookiesWrapper_"]
 netnoticias.mx	.bottom-40
 netology.ru	.shared-components-CookiesAgreement--root--2INjM
+netonet.co.il	.cookie
 netshoes.com.br	.cookie-notification
 netshort.com	.cookies-container
 netsupportdemo.nl	.usn-notification
@@ -11025,8 +11113,12 @@ newcare.agency	#cookie-law-info-bar
 newdayspharmacy.com	.modal_terms
 newfoodmagazine.com	.cky-consent-container
 newfoodmagazine.com	.cky-overlay
+newfoundlandgrocerystores.ca	#onetrust-consent-sdk
+newfoundlandgrocerystores.ca	.onetrust-pc-dark-filter
 newhollandsp.ru	.policy_popup
 newindianexpress.com	#ckgre
+newizv.ru	.styles_container__uVZ0U
+newkhakasiya.online	.styles_container__uVZ0U
 newnoisemagazine.com	.dialog-lightbox-widget
 news-komi.ru	.notifycation__wrap
 news.adidas.com	#cookieConsent
@@ -11060,12 +11152,14 @@ newser.com	#divCM
 newsflare.com	.nf-cookie-consent
 newskrasnodar.ru	.notifycation_notifycation__BeRRP
 newslichter.de	#karmaSplash
+newsnn.ru	.styles_container__uVZ0U
 newsnow.co.uk	.js-alerts-container
 newsroom.axis.com	#AxisCCDiv
 newsroom.wealthsimple.com	.CookieConsentBar_cookieConsentBar__A10YA
 newstarget.com	.PrivacyNotice
 newstarget.com	.bottompopup
 newstatesman.com	.site-footer
+newstracker.ru	.styles_container__uVZ0U
 newsweek.pl	#cookies
 newsworthy.se	.Snack
 newtambov.ru	.notifycation_notifycation__BeRRP
@@ -11084,10 +11178,10 @@ nextbase.com	.consent-managermain
 nextbase.com	.nb-cookies-container
 nextbase.eu	.consent-managermain
 nextbase.eu	.nb-cookies-container
-nextech.co.il	#cc--main
 nextenergy.nl	.cookie-components
 nextjs.org	#fides-banner-container
 nextmillennium.com	.cookies
+nextstock.co.il	#scb-banner
 nezavisli.cz	.fun-eu-cookies
 nfa.dk	#CybotCookiebotDialog
 nfl.com	#onetrust-consent-sdk
@@ -11144,6 +11238,7 @@ nikken.jp	.cookieConfirm
 nikon-asia.com	.cookie
 nikonistas.com	.c-modal
 nine-west.co.il	.needsclick
+nine.com.au	[aria-label="Privacy policy update"]
 nineambell.com	.elementor-popup-modal
 ninelife.no	.FeatureBar_root___INU8
 ninerocksgames.com	.cookie-bar_overlay__0y49X
@@ -11196,7 +11291,9 @@ noerdliches-fichtelgebirge.de	.mod_cms_accept_tags
 noevirgroup.jp	#cookieBox
 nofey-habashan.co.il	.popup-privacy-policy
 nofluffjobs.com	#customized-consent-sdk
+nofrills.ca	#onetrust-consent-sdk
 nofrills.ca	#privacy-policy
+nofrills.ca	.onetrust-pc-dark-filter
 noisli.com	#cookies
 nokdimapp.co.il	div[aria-labelledby="cookie-consent-title"]
 nokioteca.net	#cookie-law-info-bar
@@ -11299,14 +11396,15 @@ novelbuddy.com	#cookie-notice
 novelsat.com	.cookiepopup
 novema-nova.hr	#cookie
 novibet.gr	.setCookies
+novinky.cz	szn-cwl
 novodom.pl	.cookie-permission-container-outer
 novoporn.com	#np-cookie-panel
+novostivolgograda.ru	.styles_container__uVZ0U
 novyny.live	.cookie
 nowa.tv	#cookies
 nowemiasteczko.pl	.navbar-fixed-bottom
 noweopony.pl	.consent-banner
 nowness.com	.ns-info-bar
-nowpatient.com	#cc--main
 nowports.com	.cookies
 nowtv.com.tr	.consent-banner
 noxum.com	.notification__banner
@@ -11365,6 +11463,7 @@ nvt.ro	#popupwindow
 nvu.io	#nvu-consent
 nwslsoccer.com	.accept-cookies-snackbar
 nwtc.edu	.u-background--default-dark
+ny.eater.com	.duet--navigation--pmc-privacy-banner
 ny.thepaperfair.com	.mob-cookie-consent
 nyctourism.com	.CookieConsentBanner_cookieContent__ueLwu
 nydailynews.com	#osanoCustomDialogDiv
@@ -11484,6 +11583,7 @@ okteleseguros.pt	#cookies
 oktoberfest.it	#offcanvasCookies
 okuciakrakow.pl	#cookie
 okz.hr	#cookies
+olamhashalatim.co.il	div[class^="cookiesPopup"]
 old-games.ru	.bottomFixer > .Notices
 oldakko.co.il	.cookie
 oldgoesyoung.com	.cookie
@@ -11503,7 +11603,6 @@ olimpo.bet	#cc-main
 olinecontact.ru	.cookie
 oliunid.it	.amgdprcookie-bar-container
 oliviavonhalle.com	#pandectes-banner
-olkraj.cz	#cc--main
 oloblogger.com	#aviso_off
 oloid.de	#BorlabsCookieBox
 olovo.eu	#cookiesModal
@@ -11511,7 +11610,7 @@ olvacourier.com	#cc-overlay
 olx.ua	div[data-testid="cookies-overlay__container"]
 olymp-cd.de	.mod_cms_accept_tags
 olymp.com	.legal-banner
-olympion-group.com	#cc--main
+olympusheroes.com	[class^="ConsentBanner"]
 oma.by	.popover-wrapper
 omadanetworks.com	#tp-cookie-banner
 omaishoitajat.fi	#pwd-cookie-consent-customize
@@ -11519,7 +11618,6 @@ omaweetraad.nl	.cookies
 ombudsman.europa.eu	.wt-cck--banner
 omcar.pl	#policy
 omegasoft.pl	.ui-widget-content
-omegasport.cz	#cc--main
 omegatheme.com	#ot-cookie__banner
 omegawatches.com	._cookie-modal
 omelete.com.br	#lgpd-wrapper
@@ -11531,6 +11629,8 @@ omnicomm-serov.ru	.m-wrapper-bg--glass
 omnidesk.ru	.t886
 omnihandling.com	.consent-banner-root
 omnislots.com	.has-notification
+omoda.co.il	div[class^="StyledPopupPrivacyCookies-"]
+omodajaecoo.com.au	#klaro
 omroepflevoland.nl	.cookiewall-banner-container
 omroepwest.nl	#consent-plugin
 omroepzeeland.nl	#consent-plugin
@@ -11620,6 +11720,7 @@ opensocietyfoundations.org	#cc_div
 opensource.fb.com	div[class^="cookieBanner_"]
 openspeedtest.ru	#cookieConsentParams
 openstylelab.org	#site-wide-legal-notice
+opensurgery.com	#os-cookies
 opentip.kaspersky.com	.bd80ac
 opentix.life	.fix-bottom
 openu.ac.il	#openu_privacy_protection_policy_alert
@@ -11713,6 +11814,7 @@ orkney.com	.nb-cookie-consent-modal
 orm.es	#alerta_cookie
 ormaiztegi.eus	#cookies
 ormandygroup.com	#cookies
+ormatek.com	.cookie-accepter
 ornox.fr	.navbar-fixed-bottom
 orologi4you.it	#cookie
 orologio.it	.bg-green-200
@@ -11799,6 +11901,7 @@ outfit7.com	.cookie-settings
 outkick.com	.elementor-popup-modal
 outl1.se	.o1f-a
 outsideonline.com	.notice
+outsider.tv	.cookies
 ouvi.io	.dialog-lightbox-widget
 ov-chipkaart.nl	[aria-describedby="cookie-banner-message"]
 ovacion.pe	#block-fdm-cookiesui
@@ -11835,7 +11938,6 @@ pacificandgold.co.uk	.overLay
 pacificpower.net	wcss-cookie-banner
 packforce.fi	.cookie
 packster.de	.page-overlay
-packtpub.com	#cc--main
 packzum.com	#cookie-area
 pacsun.com	#pptou-sticky
 padovacalcio.it	#pi_tracking_opt_in_div
@@ -12021,6 +12123,7 @@ pdfprof.com	#dddhh
 pdfreaderpro.com	.cookie
 pdl.co.nz	.s-notification
 pdpc.gov.sg	.cookie-message
+peachymango.org	#cookie-banner
 peakbusinesssolutions.com	#cookie
 peakd.com	.footer
 peakstore.ru	.cookie-banner
@@ -12204,6 +12307,7 @@ piadapazza.it	#cookies
 piadinalumbro.gr	.cookie-message
 piaggiogroup.com	.sliding-popup-bottom
 piaseczno.eu	#cookies
+pib.gov.in	#pibConsentBanner
 picardiegazette.fr	.modal
 picardiegazette.fr	.modal-backdrop
 picarto.tv	[class*="CookieCompliance_"]
@@ -12234,6 +12338,7 @@ piessegroup.it	.consent-banner-root
 piggy.eu	.bottom-0
 pihlajalinna.fi	.jfCHNz
 pik-broker.ru	[class^="cookies_"]
+piknova.com	[aria-labelledby="cookie-banner-title"]
 pilarohy.cz	#cookie
 pilatesclub.de	.cc-manager-banner
 pildorasdefe.net	.cookies
@@ -12248,6 +12353,7 @@ pilsnerurquell.com	.cookie
 pimax.com	.bottom-0.fixed
 pinarsu.com.tr	.cookieContent
 pinevision.se	#ep-cookie-concent
+pinkapp.co.il	.pk-consent
 pinnacle.com	div[data-test-id="Cookie-PolicyBanner"]
 pinpointproperties.com	.cookie-authority
 pinsentmasons.com	.banner-overlay
@@ -12256,7 +12362,6 @@ pioneer-car.eu	.sliding-popup-bottom
 pipeway.com	.consent-banner-root
 pipingrock.com	#shopify-section-custom-cookie-consent
 pipliakauppa.fi	#pandectes-banner
-piratichomutov.cz	#cc--main
 pircher24.it	.cookie-permission-container
 pirolam.pl	body > div[style*="100%"]
 pisga-shop.co.il	#cookie-consent-popup
@@ -12329,6 +12434,7 @@ play.pl	#cookies
 play.tv	#cboxOverlay
 play.tv	#colorbox
 playclassic.games	#cookies
+playdigo.com	[component-export="ConsentManager"]
 player.amperwave.net	.v7-us-privacy-explicit-notice
 player.fm	.top-promo
 player.hr	.popup_hr
@@ -12382,6 +12488,7 @@ pocketgamer.biz	#footer-mailer
 podchaser.com	._1jjw47h3
 podconsultsbutik.dk	#gdpr-consent
 podcrto.si	#cc-note
+podimo.com	.kSfSWa_cookie
 podimo.com	div[class*="CookieConsent"]
 podimo.com	div[class^="CookiePolicy"]
 podimo.com	div[class^="SmallCookie"]
@@ -12402,6 +12509,7 @@ poelesetfoyersrosemont.ca	.consent-banner-root
 poenvoorgroen.nl	.cc-layer
 pogodadlaslaska.pl	.elementor-popup-modal
 pohjanmaan.fi	#klaro
+point.md	[class^="ConsentBanner-module__"]
 pointbreak.coremanager.info	#cookie-disclaimer
 pokalkoenig.de	#cookie-permission-modal
 pokalkoenig.de	.modal-backdrop
@@ -12440,6 +12548,7 @@ polloslaino.com	#cookies
 pollylingu.al	#opt-form
 polon.nauka.gov.pl	#polon-system-cookie-notice
 polotv.pl	#cookies
+polovniautomobili.com	[data-testid="cookieNotification"]
 polsat.pl	#cookies
 polskicaravaning.pl	#myModalpol
 polskiprzemysl.com.pl	#cookies
@@ -12452,6 +12561,7 @@ polymerclaylatvia.com	#consent-window
 polymerclaylatvia.com	#privacy-pop-up
 polytoria.com	#cc-main
 polza.ru	.mCSB_container
+pompa.co.il	#cookie-consent-popup
 pompes-direct.com	#tarteaucitronRoot
 pomvom.com	#notification
 pool.co.il	#cookie-consent-popup
@@ -12461,6 +12571,7 @@ poool.fr	.Xj54sYVCrpQ88itWMgaP
 popcake.news	.cookieConsent
 popcandyco.com	.jsFixedMessage
 popcorncinemashow.com	#cookie-law-info-bar
+popcornnews.ru	#cookie-notice
 popculture.com	#onetrust-consent-sdk
 popculture.com	.onetrust-pc-dark-filter
 popentertainmentarchives.com	.consent-banner-root
@@ -12469,6 +12580,7 @@ popeyessupplements.com	#cookie-consent-popup
 popmart.com	.policy_aboveFixedContainer__KfeZi
 poppen.de	.ccm-root
 popsa.com	.cky-modal-backdrop
+popsugar.com	[aria-label="Terms of Use/Your Privacy Rights"]
 poptavka.net	#cc-main
 popularmechanics.com	div[aria-label^="Privacy Disclosure"]
 porcel.pt	.footer
@@ -12498,7 +12610,6 @@ portalento.es	.cpMainPanel
 portaley.com	#cookie
 portalinvatamant.ro	#terms
 portalnaval.com.br	#cookies
-portalnovosti.com	#cc--main
 portalnovosti.com	.cookies
 portalprazana.cz	.lavwna
 portalprotectiadatelor.ro	#terms
@@ -12582,6 +12693,7 @@ prantner.it	.cookie-permission-container
 prashkovsky.co.il	.elementor-element-71e69a7
 pratt.edu	#GDPR
 prav.io	#privacy-widget
+pravda.ru	.cookie-container
 pravo.by	.cookie-container
 praxis-dr-hauer.de	.infobar-wrapper
 praxis-friess.de	.cm-cookie-container
@@ -12614,6 +12726,7 @@ preplounge.com	.site-modals-container
 preplounge.com	.site-overlay
 press.sber.ru	._20X2b
 pressca.com.br	#modal-cookie
+pressemonitor.de	#BorlabsCookieBox
 pressenter.group	.notification-bar
 pressindex.ru	.ssp-user-side-cookies-notification
 pressreader.com	#snackbar-container
@@ -12691,6 +12804,7 @@ privateceller.es	#accept_cookies_modal
 privateproperty.co.za	#consentManager
 privfile.com	.sc-noti-banner
 prk24.pl	.rk-cookie-overlay
+prmira.ru	.styles_container__uVZ0U
 pro-alarm.nl	.popupbuilder-widget-content
 pro-massivholz.de	.mod_cms_accept_tags
 pro-retina.de	.q4u_cc
@@ -12733,6 +12847,7 @@ profim.eu	div[class^="Cookies_"]
 profim.fr	div[class^="Cookies_"]
 profim.pl	div[class^="Cookies_"]
 profinance.ru	.askbuttontextbox
+profinance.ru	.cookie-notice
 profiplants.cz	.important-question__backdrop
 profiplants.cz	.important-question__dialog
 profiscales.cz	#dm-cookie-popup-container
@@ -12781,6 +12896,7 @@ propb.ru	.cooke
 propellermann.de	.cw_ov
 propello.bike	.bottom-0.fixed
 propelmusic.co.nz	.bottom-0.fixed
+properm.ru	.styles_container__uVZ0U
 properstar.de	.consent
 property24.com	#cookieConsentWrapper
 propertygem.pl	.cookies
@@ -12809,6 +12925,8 @@ protothema.gr	.qc-cmp2-container
 provantage.com	#PP
 providenciadedeus.org.br	.aceite
 providentcu.org	#ccpa
+provigo.ca	#onetrust-consent-sdk
+provigo.ca	.onetrust-pc-dark-filter
 provincieantwerpen.be	.notification
 prowin-bt.net	.mod_cms_accept_tags
 proxifuel.be	.cl-banner
@@ -12839,16 +12957,17 @@ psd-berlin-brandenburg.de	.darken-layer
 psd-rhein-ruhr.de	.darken-layer
 psd-rhein-ruhr.de	.lightbox
 psd-west.de	.darken-layer
-psg.cz	#cc--main
 psicologia-estrategica.com	.modal-cacsp-position
 psimarta.com	#cookies
 psiphon.ca	#cookieConsent
+psiphon.ca	[aria-label="Cookie notice"]
 pskmegastore.com	.gdprModal
 pspc.co.uk	#cookie_info
 pss-archi.eu	#miam_div
 pss.sk	.cb-overlay
 psy5.ru	.m-wrapper-bg--glass
 psychiatryonline.org	.cookie-notice
+psychologies.ru	.cookiesPopup
 psychologies.ru	.notify-messages-popups
 psyonix.com	#message
 pszs.eu	#cookie
@@ -12857,6 +12976,8 @@ pthu.nl	.pthu-dialog__modalbg
 ptora.co.il	#ilp-consent-banner
 pts.se	.shadow
 pttavm.com	.cookieBox__tzn27
+puah.org.il	#cookie-consent-popup
+puah.org.il	#cookiez-banner
 publicdomainreview.org	.cookie-banner
 publicdomainreview.org	.cookie-modal
 publicidadconcursal.es	#klaro
@@ -12886,6 +13007,7 @@ puma.com	.bottom-0.fixed
 pump.fun	.bottom-0.fixed
 pump.fun	.bottom-4
 punanaamio.fi	.ec-gtm-cookie-directive
+punchdrink.com	[aria-label="Terms of Use/Your Privacy Rights"]
 punchline-gloucester.com	.cookie-container
 punpro.com	div[class^="CookieSession"]
 puntaldecoracion.com	.cm-wp-container
@@ -12907,8 +13029,12 @@ pusher.com	div[class^="CookiesConsent"]
 pushfar.app	#silktide-wrapper
 pushkin.institute	.beono-flashmessage
 pushpad.xyz	#consent
+pushwoosh.com	#pw-consent-root
 pushwoosh.com	.cookie-alert
+puzzleland.co.il	#cookiez-banner
 puzzlemaster.ca	.toast
+puzzmo.com	.cky-consent-container
+puzzmo.com	.cky-overlay
 pv-magazine.com	.pea_cook_wrapper
 pvcbuis.com	.js-cookie-popup
 pwpw.pl	.dialogblockrodo
@@ -12952,6 +13078,7 @@ qualified.io	consent-cookie-popup
 qualityedge.com	.bottom-0
 quan-riben.cn	#meerkat-wrap
 quantamagazine.org	.sf-fixed-bar
+quantpedia.com	[aria-label="Cookie Consent"]
 quantum-inspire.com	.cookie
 quantumcomputinginc.com	.MuiSnackbar-root
 quantumsails.com	.modal-backdrop
@@ -12959,7 +13086,6 @@ quartier-rouge.be	.agecheck-wrapper
 quartoideal.com	.bottom-0.fixed
 quebarato.com.br	.floatingBarPrivacy
 quebarato.com.br	div[class^="PrivacyPolicy"]
-quebec.ca	#consentement-ip
 quedo.es	#toast-container
 queengarnet.com	.c0211
 quelpneu.com	.cookie
@@ -13018,6 +13144,7 @@ r7.com	.toolkit-privacy-box__body
 ra-ktp.de	#cookies
 raaccountants.com	#cookie
 rabbitscams.sex	.cookie-notification
+rabby.io	#cc-main
 rabobank.nl	feature-ssr-modular-cookiebanner
 rabota.sber.ru	div[class*="styled__CookieWrapper-"]
 rac.co.uk	#ensNotifyBanner
@@ -13088,6 +13215,7 @@ rangewell.com	div[class^="CookiePolicy"]
 ranking.sanrio.co.jp	#datasign_cmp__host
 rankinglekarzy.pl	#message-top-wrapper
 rankomat.pl	.rank-cookie-bar
+ransomnews.com	.rn-cookie-consent
 ranzijn.nl	.bottom-0.fixed
 rapidssl.com	#toolbar
 rapidtyping.com	.c-c
@@ -13140,7 +13268,9 @@ readcomicsonline.lol	[aria-label="Cookie consent"]
 readingplus.com	#de-consent-banner
 readovka.news	#modalCookie
 realbonus.cz	.cookies-popup-short
+realcanadiansuperstore.ca	#onetrust-consent-sdk
 realcanadiansuperstore.ca	#privacy-policy
+realcanadiansuperstore.ca	.onetrust-pc-dark-filter
 realdevelopment.pl	#cookies
 realestate-magazine.rs	.kolacici
 realestate.ro	.bottom_notice
@@ -13226,6 +13356,7 @@ regain.us	div[data-testid="cookie-banner"]
 regatta-appartementen.be	.custom-consent
 regatta.be	.custom-consent
 regenwald-schuetzen.org	.q4u_cc
+regex-generator.olafneumann.org	#rg_container_cookie
 regioactive.de	.reveal-modal
 regioactive.de	.reveal-modal-bg
 regiojet.at	.bottom-0.fixed
@@ -13279,6 +13410,7 @@ remarkable.com	.bottom-0.fixed
 remauh.cz	.c_modal
 remax.com	.utility-container
 remaxliving.co.za	.cookies-notification
+remazim.co.il	.sgcc-main-wrapper
 remedium.md	._cookie_cookies-panel__LMI9a
 remitly.com	:has(> #cookie-consent-prompt-modal)
 remixshop.com	#cboxOverlay
@@ -13297,6 +13429,7 @@ renault.co.il	#cc-banner
 renaultbryanston.co.za	.cookies
 renaultfourways.co.za	.cookies
 renaultretailgroup.es	.cookies
+rencontres-linux.quebec	#website_cookies_bar
 rencredit.ru	div[data-attention-id="3420"]
 rendeljkinait.hu	.cky-consent-container
 rendeljkinait.hu	.cky-overlay
@@ -13356,7 +13489,6 @@ resultados-futbol.com	.blur-cookies
 resumebuild.eu	.cookies
 retailbet.com	.m-wrapper-bg--glass
 retailtrends.nl	#cookie-notification
-reteimprese.it	#cc--main
 retio.pl	.consents
 retn.net	.CookieWindow__Wrapper-sc-uhdlpk-0
 retraitesdeletat.gouv.fr	#cookies
@@ -13364,7 +13496,6 @@ retro-audio.nl	.ec-gtm-cookie-directive
 retrofm.ru	.cookie-modal
 retrorealmsgame.com	.bt-cookie-flyout
 rettie.co.uk	#cookie-consent-modal
-returnsportal.online	#cc--main
 reutovriamo.ru	[aria-label="cookie-agreement"]
 revanced.app	.svelte-fnvau2
 revanchedelafemme.de	.cookie
@@ -13373,6 +13504,7 @@ reviewjournal.com	.accept-cookie
 revigres.pt	.llSNvP
 revista.seg-social.es	.portlet-cookies-layout-set
 revistablogurilor.ro	#cookie
+revistas.uptc.edu.co	#cookiePolicy
 revmed.ch	#ng-cc
 revolut.com	.Box-rui__sc-1g1k12l-0.Position-rui__sc-nh2ik7-0.OverlayBase__InternalOverlayBase-rui__sc-1722mr-0.hENskt.esoueV.hszaeV
 revolver.news	.notice
@@ -13517,6 +13649,7 @@ roninwear.pt	#wrapper-dx-coki
 roninwear.se	#wrapper-dx-coki
 roninwear.us	#wrapper-dx-coki
 ronitek.co.il	#privacy_alert
+ronix.co.il	#cookie-consent-popup
 roodepoortnorthsider.co.za	.cookie-banner
 roodepoortrecord.co.za	.cookie-banner
 rooftopatpier17.com	.disclaimer
@@ -13524,9 +13657,9 @@ roomote.dev	#marketing-cookie-consent
 roompot.de	.background-fade
 root-nation.com	[role="dialog"]
 rosatomflot.ru	.disclaimer
+rosbalt.ru	.styles_container__uVZ0U
 rosbank.ru	#personal-data-processing
 roseburnbar.co.uk	#comp-jhspwm9f
-rosehosting.com	#cc--main
 rosenbauer.com	#tarteaucitronRoot
 rosenberger.com	.z7cmbnr
 rosenthal.de	#CybotCookiebotDialog
@@ -13534,6 +13667,7 @@ rosersbergsslott.se	.cookie
 rospotrebnadzor.ru	#cookie-popup
 rostec.ru	.cookie
 rosting.by	#bg_popup
+rostovgazeta.ru	.styles_container__uVZ0U
 rotapanel.com	.cc-bottom
 rotary.de	#checkCookieOkBox
 rotaserve.com	.avg
@@ -13556,7 +13690,6 @@ rowertour.com	.bg-trans-full-cookie
 rowery-indiana.pl	.cookies
 rows.com	.PnyGo
 roxy-germany.de	.ui-widget-overlay
-royalbelgiancaviar.be	#cc--main
 royalbelgiancaviar.be	.modal-backdrop
 royaldanishacademy.com	.b14cc
 royaldesign.co.uk	.e1trcp210
@@ -13632,7 +13765,6 @@ rumbletalk.com	#accept-cookies
 run2gain.co.il	#cookie-consent-popup
 rundfunkbeitrag.de	#optInId
 runmercury.com	.bottom-0.fixed
-runnea.co.uk	#cc--main
 runnersworld.com	div[aria-label^="Privacy Disclosure"]
 runrun.it	.sc-iBYQkv
 runspree.com	#cookie-law-info-bar
@@ -13652,6 +13784,7 @@ ruter.no	.fixed-messages
 rutgames.net	#rg-cookie-bar
 rutoken.ru	.cookie
 rutube.ru	.cookie-message-module__cookie-consent
+rutube.ru	.cookie-snackbar-module__snackbar
 rutube.ru	.eu-cookie-popup-module__eu_cookie_popup
 ruv.is	.h-40
 ruweb.net	.policy-alert__wrapper
@@ -13710,6 +13843,7 @@ sainsburysenergy.com	#cookie
 saint-gobain.co.uk	#cookies
 saipos.com	.n-root-0-2-81
 sakata3d.com	.cookiesplus-modal
+sakha-sire.ru	.cky-consent-container
 sakura-castricum.nl	#gdpr-cookie-dialog
 saladfingersstore.com	#sw-cookie-consent-widget
 saldus.lv	#klaro
@@ -13743,6 +13877,8 @@ samsungknox.com	.cookie-consent-v3
 samueladams.com	.notification-banner
 samuelsohn.com	.w-full:has([href^="https://help.samuelsohn.com/en-US/privacy-policy"])
 samw.ch	#cookie
+san-delivery.co.il	#scm-banner
+san-delivery.co.il	#scm-custom
 sana.com	.cookie-popup
 sanarmed.com	.iGefxm
 sanasa.com.br	.modal-backdrop
@@ -13819,6 +13955,7 @@ sberdisk.ru	.CookieContainer_CookieContainer__1xqA-
 sberindex.ru	[class^="styles_Layout__cookiePanel_"]
 sbh-ausbau.de	.cookie
 sbilife.co.in	.header-text-contener
+sbnation.com	.duet--navigation--pmc-privacy-banner
 sbsjager.sk	.cookies
 sbtnews.sbt.com.br	div[class^="coookies-banner_"]
 sc.com	.m-warning-alert
@@ -13836,6 +13973,7 @@ scatto.es	#d-notification-bar
 scb.co.th	.consent_section
 scb.se	#kakrutan
 scbam.com	.scbam-modal-list_b004
+scent.co.il	#cooikeNotice
 scentre.pl	.consent
 schachermayer.at	#klaro
 schaden.news	.modal
@@ -13957,6 +14095,7 @@ seattlepi.com	.bottom
 seb.se	.pw-cookie-consent-v2
 sebach.co.il	.dialog-lightbox-widget
 sebastiankrull.de	.mod_cms_accept_tags
+secalerts.co	.bottom-0.fixed
 secapital.lu	.cookie
 secrid.com	div[class^="CookiesLabel_"]
 sector04.com	#cookies
@@ -13978,7 +14117,6 @@ sedecatastro.gob.es	[aria-label="cookieconsent"]
 sedeelectronica.sic.gov.co	[aria-label="Aviso de cookies"]
 sedibengster.com	.cookie-banner
 sedigas.es	#CookieContainerBox
-sedona.municipal.codes	#cc--main
 seedbarn.com	#shopify-section-fixed-message
 seedtag.com	.cookies-container
 seehotel.it	#cookie-consent
@@ -14004,6 +14142,7 @@ sekerbank.com.tr	div[class^="cookiebox_cookieBox"]
 sekom.com.tr	.cookie
 sekwens.com	.module-abovebox
 selaram.co.il	div[class^="cookiesPopup"]
+selectel.ru	.cookies
 selectmedia.asia	.dialog-lightbox-widget
 selectra.es	.sliding-popup-bottom
 self.com	div[class^="MessageBannerWrapper-"]
@@ -14011,6 +14150,7 @@ selfhost.de	.cookies
 selfstock.com	.bottom-0.fixed
 selgros24.pl	#cookieModal
 selle-proust.fr	.elementor-popup-modal
+sellercentral.amazon.co.uk	#poly-consent-banner
 sellme.ee	.cookie-banner
 sellme.ee	.cookies-panel
 sellpy.at	.gUbXEK
@@ -14070,6 +14210,7 @@ serverschmiede.com	#cconsent-init-modal
 servershop24.de	.widget-cookie-bar
 service-public.gouv.fr	#orejime
 servicebund.de	#social-opt-in
+servicedz.com	#sdz-consent
 services.gerep.fr	.MuiSnackbar-anchorOriginBottomCenter
 services.gov.gr	.govgr-cookie-banner
 servichene.com	.rgpd
@@ -14086,6 +14227,7 @@ settrade.com	#pdpa-policy
 seven-arrows.de	#cookieNote
 sevensalerno.it	.cw_container
 severstal-avia.ru	.cbar
+sewayojan.up.nic.in	#gwCookie
 sex-infos.ch	#privacy-dislamer
 sexedchat.com	#warning-popup
 sexlivecam.co.uk	.overlay-gdpr-consent
@@ -14099,7 +14241,6 @@ seznam.cz	szn-cwl
 seznamzpravy.cz	.szn-cmp-dialog-container
 sf-express.com	.cookie-policy
 sf-express.com	.cookie-policy_cookiePolicyWrapper__cwbwV
-sf.gazetteer.co	#cc--main
 sfanytime.com	div[class^="GlobalCookieBanner__"]
 sfasemicon.com.ph	#privacyPolicy
 sfc.edu	.bottom-0
@@ -14123,6 +14264,7 @@ shadowcore.ru	#cookieAlert
 shadowserver.org	.c--gdpr-message
 shadycharacters.co.uk	#banner
 shadypinesrv.com	#notify
+shaiagiv.com	.lk-cookie
 shakko.ru	[class^="cookies-banner"]
 shakuro.com	.bottom-0.fixed
 shanebarker.com	#kt-layout-id_e3c48e-e4
@@ -14144,6 +14286,7 @@ shbarcelona.com	#full_screen_div_cookies_layer
 shchori.co.il	.dialog-lightbox-widget
 sheffdocfest.com	#sliding-popup[aria-label="Cookie compliance banner"]
 sheffer-cbt.co.il	.footerpopup
+shegale.com	#cccp-modal-wrapper
 shein.co.uk	.c-onetrust-backup
 shein.com	.S-modal__dialog.S-modal
 shein.com	.c-onetrust-backup
@@ -14158,6 +14301,7 @@ shellsmart.com	#modal_container
 shellsoul.com	#cookie-law-info-bar
 shelties-vom-uhleneck.de	#cookie
 shetland.org	.nb-cookie-consent-modal
+shiftdelete.net	.cookie
 shilav.co.il	popup-message[data-cookie-duration]
 shimmer.care	.cookies
 shimur.org	#MavilixCookiesBox
@@ -14168,7 +14312,6 @@ shirtspace.com	[aria-label="Cookie Consent"]
 shkedya.co.il	flashy-popup
 shkolazhizni.ru	#thecookies_note
 shmoop.com	.privacy-notice
-shmu.sk	#cc--main
 shoei-helmets.com	.cookie-alert
 shoestock.com.br	.cookie-notification
 shojin.co.uk	.cookie
@@ -14196,6 +14339,7 @@ shop.bernhardtmoden.de	.ssts_lightbox_dark
 shop.bernhardtmoden.de	.ssts_lightbox_wrapper
 shop.by	.Page__CookiesPopup
 shop.cosch-edelstahl.de	#ws_eu-cookie-container
+shop.dalton-winery.com	#ns-cookie-banner
 shop.derfunke.at	.cookie
 shop.dicompass.cloud	.c--anim
 shop.elsevier.com	.enq2el0
@@ -14398,6 +14542,7 @@ skissan.com	div[class^="index-module--overlay"]
 skisvarc.cz	#cookiesModal
 skitour.fr	#box_coo
 skitour.fr	#masque
+skl.co.il	div[class^="cookiesPopup"]
 sklep-art-meb.pl	#cookie
 sklep-muzyczny.com.pl	#topInfoContainer0
 sklep-wadima.pl	#cookie
@@ -14478,10 +14623,10 @@ smallgarden.hu	.tws-accept-cookies--wrapper
 smallpdf.com	.krHGwU
 smallpdf.com	.rplgd-0
 smart-home-fox.co.uk	#cc-card
-smart.gov.pl	#cc--main
 smartbear.com	.cc-pop
 smartclient.com	.popupPolicies
 smartconversion.com	#cookieConsentdiv
+smartfit.com.br	[aria-label="Consentimento de cookies"]
 smartfit.com.co	.new-v4-cookie-consent
 smarticket.co.il	.bottom-0.fixed
 smartlet.io	.consent-banner-root
@@ -14496,6 +14641,7 @@ smaxi.vgn.de	.v-snack__wrapper
 smcexclusive.co.za	#cookie-law-info-bar
 smcworld.com	#s-modal
 smeg.mc	#tarteaucitronRoot
+smh.com.au	[aria-label="Privacy policy update notice"]
 smhi.se	.polopolyNotification
 smi2.ru	div[data-sentry-component="CookieBtn"]
 smile2impress.com	.css-zo66wd
@@ -14564,6 +14710,7 @@ software.cisco.com	#onetrust-consent-sdk
 software.cisco.com	.onetrust-pc-dark-filter
 softwarenetz.de	#grayout
 sofx.com	.jnews-cookie-law-policy
+sogaz.ru	.dBEhkt
 sogni.ai	.cw-cookies
 soi.sk	.set-win-coo-popup
 soinc.com.tw	.cookie
@@ -14603,6 +14750,7 @@ sompo-ri.co.jp	.tt-cookie
 sonarhome.pl	.fixed:has(.cookies-scrollbar)
 sondagenational.com	#legalCookies
 soneksbilgisayar.com	.cookie-agreement-module
+sonelgaz.dz	#cookie-notice
 sonesta.com	.osano-cm-window
 songsterr.com	.Bmu26z
 songsterr.com	section[aria-labelledby="consent-summary-title"]
@@ -14652,7 +14800,6 @@ soundbrothers-onlineshop.de	.modal-backdrop
 soundcloud.com	#onetrust-consent-sdk
 soundcloud.com	.announcements
 soundcloud.com	.onetrust-pc-dark-filter
-soundcore.com	#cc--main
 soundcore.com	#cookie-consent
 soundcore.com	.jsFixedMessage
 soundshine.co.il	.cky-consent-container
@@ -14690,7 +14837,6 @@ spacenighthotel.top	.cookie-locker
 spacofm.com.br	.cookie-notice-container
 spaetzlesuche.de	.dialog-no-close
 spaetzlesuche.de	.ui-widget-overlay
-spain.info	#cc--main
 spainbs.com	#sliding-popup
 spainhouses.net	.persistentMessage
 spamhero.com	#site-wide-cookie-notice
@@ -14749,7 +14895,7 @@ spicevids.com	.flex.md\:justify-between.flex-col.md\:flex-row.p-2.rounded-sm.bor
 spicevids.com	.sc-3hrznp-2.iwCJUI
 spiceworks.com	#zdprivacy-content-new
 spiceworks.com	.sui-site-message-container
-spielregeln-spielanleitungen.de	#cc--main
+spierandmackay.com	.sm-consent-banner-wrap
 spiking.com	#prvcypop
 spiky.co.il	.cookie-bar
 spinbreak.fr	#cookie-law-info-bar
@@ -14775,6 +14921,7 @@ spoonflower.com	.x-global-dialog
 sport-express.net	#se-cookie-popup
 sport.ua	#policy-accept
 sport.ua	.adl_cmp_consent-dialog-module_backdrop
+sport1.maariv.co.il	#sport1-cookie-banner
 sport2000rent.com	.pageOverlay
 sport5.by	.cookies
 sportarena.it	#ccmodal-container
@@ -14826,7 +14973,6 @@ springbok-puzzles.com	.cookie-consent-wrapper
 springernature.com	.cc-overlay
 sprinter-avto.com	.cookies
 sprintersports.com	.bottom-0.left-0
-sprintesport.it	#cc--main
 sprintesport.it	#cc_div
 sprosivracha.com	.CookieBanner_banner__S3maF
 spursteakranches.com	.cookie-notification
@@ -14927,6 +15073,7 @@ starnbergammersee.de	#cookieman-modal
 starofservice.com	.bLORfk
 starrcompanies.com.br	.privacy-warning
 starshooter.de	#cookieNote
+start-seo.co.il	.cookie
 start.fyi	.headnote
 start.gg	div[class^="styles_banner_"]
 start.me	.app__message
@@ -14938,6 +15085,7 @@ startfrei.at	.modal-backdrop
 startnext.com	#toast-container
 startsmile.ru	#access_cookie
 startujemeweby.cz	#lista
+startuphub.ai	.bottom-0.fixed
 startupjobs.cz	.cky-modal-backdrop
 starwest-botanicals.com	#eapps-cookie
 stary.pl	.cookies
@@ -14971,7 +15119,6 @@ stellfeld-ernst.de	.modal-backdrop
 stemcellclinic.com	#c-2
 stentex.ru	#overlay
 stepin.co.il	.needsclick
-stereogum.com	#cc--main
 stereopalma.com	.cookie_footer
 sterilite.com	.cookie-modal
 sterkinekor.com	.snack
@@ -14995,7 +15142,6 @@ stjornarradid.is	.session-text
 stm.com.tr	.cookie_modal
 stmwi.bayern.de	#cookieman-modal
 stockstories.com	.cookis
-stocksy.com	#cc--main
 stocktwits.com	[aria-label="We Care About Your Privacy"]
 stockwatch.pl	.cppa
 stoeckle.com	.modal-backdrop
@@ -15053,6 +15199,9 @@ stratcann.com	.tm-consent
 stratoflow.com	.cookies
 strava.com	#stravaCookieBanner
 strava.com	div[class*="CookieBanner"]
+strawberrybrowser.com	.banner
+strawberrybrowser.com	.download-consent
+strawberrybrowser.com	.download-consent-overlay
 streamate.com	[class^="GDPRConsent"]
 streamawards.de	.bottom-0.fixed
 streamelements.com	.css-1tg1tld
@@ -15062,7 +15211,6 @@ streamify.io	#streamify-gdpr
 streamparty.com	.chakra-collapse
 streamusk.com	.bottom-0.fixed
 streetfootballworld.org	.cookies
-streetsblog.org	#cc--main
 strefabiznesu.pl	#cross-dialog
 strefamocy.pl	.x13eucookies__backdrop
 strefawalut.pl	.cookies
@@ -15160,7 +15308,6 @@ sulu.io	.cookie
 sumatronic.ch	#fupi_cookie_notice
 summa.es	.cookies
 summitward.com	.bottom-0.fixed
-suncalc.org	#cc--main
 suncorp.com.au	.one-pixel-margin-bottom.sg-Box
 sungod.co	.PageCookieConsentBanner
 sunmi.com	[class^="CookieCard_cookie-card"]
@@ -15204,7 +15351,6 @@ superrichthailand.com	.cookie-popup
 supersamsev.ru	.cookie-consent-container-wrap
 superscommesse.it	.accept-popup--ck
 superscout.ai	#ss-consent-banner
-superspeedyplugins.com	#cc--main
 supersport.hr	#cookie-popup
 supersport.hr	.cookie-popup
 superstreusel.de	.lightbox-backdrop
@@ -15299,7 +15445,6 @@ swissid.ch	#cookie
 swissotelthebosphorus.com	#macaron_cookie_box
 swissquote.ch	#consent-form-root
 swisssign.com	#cookie
-switcher.co.il	#cc--main
 swood.pl	.cookies
 swords-and-more.com	.cookie-permission-container
 swu.de	[class*="-banner"]
@@ -15361,12 +15506,14 @@ tabuladigital.com.br	.cookie_modal
 tachyon.eco	.cookie-exp
 tacobot.tf	.cdk-overlay-container
 tacsafon.ru	.sample-popup
+tacticalgear.com	div[data-testid="cookie-banner-root"]
 tadeclinicagem.com.br	.cookie-container
 tadeevo.com	#cookie
 tafelberg.co.za	.optin-sdk-root
 taflaya.co.il	div[class^="cookiesPopup"]
 tagesdecken.org	.dwlightbox-wrap
 tagesmutter-bz.it	#cookieConsent
+tagilcity.ru	.styles_container__uVZ0U
 tagliapasta.com	#idxrcookies
 tagvenue.com	.c--anim
 tahititourisme.it	.site-footer__cookies
@@ -15440,6 +15587,7 @@ tarzankay.com	.wpcb-container
 tasacion-costas.es	.vm--container
 taschen.com	.switch-prompt
 tase.co.il	tase-cookies-policy
+tase.co.il	tase-cookies-policy-v2
 taseralm.com	#cookie-consent
 taskus.com	.wt-cli-cookie-bar-container
 tass.ru	.CookieAcceptance_container__DbL1S
@@ -15475,6 +15623,7 @@ tcgplayer.com	.compliance-banner
 tchibo.de	.modal
 tchibo.de	.modal-backdrop
 tchibo.de	.pageloading-mask
+tcl.com	.cookie-bar
 tclchinesetheatres.com	.v-notification-list
 tcm-whieda.de	#BorlabsCookieBox
 tcm.com	.universal-footer__ribbon
@@ -15551,7 +15700,6 @@ tekdistribuidor.com.br	.box-lgpd
 teknikdelar.se	.cookies
 tekninen.fi	.bottom-0.fixed
 tekoafarms.co.il	#pcm-consent-popup
-teksavvy.com	#cc--main
 tel-aviv.gov.il	.customerAgreement
 tel.com	#cookie
 telavivfoundation.org	.fotpopup
@@ -15564,12 +15712,14 @@ telefericbarcelona.com	.consent-banner-root
 telegram.im	#myModal
 telegraph.co.uk	#privacy-settings-prompt
 telehit.com	.Privacy
+telekom-mail.gr	.cookieModalPlugin
 telekom.hu	#frame-modals
 telekom.hu	.sze2020-container
 telenor.com	.global-overlay-background
 telenor.no	#global-overlay-background
 telepeled.co.il	#cookie-consent-popup
 telerama.ec	#lopdgddd
+telescoped.com	.bottom-0.fixed
 telesirio.it	#ca_banner
 telethon.it	.modalMessage
 teleticketservice.com	.ts-header-message
@@ -15615,6 +15765,7 @@ telus.com	#cookies-notice-banner
 temp-image.com	.cookies
 temp-mail.io	[data-qa="cookie-warning"]
 tempgbox.net	.bottom-0.fixed
+tempmailg.com	.cookies
 temporal.io	.bottom-0.fixed
 temptingplaces.com	.klaro
 tempton.de	.ConsentBanner_locationFixture__vP_a4
@@ -15628,6 +15779,7 @@ teneo-protocol.ai	[fs-cc="banner"]
 tenerife-guided-walks.com	#dmPopup
 tenerife-guided-walks.com	#dmPopupMask
 tenet.ac.za	#tarteaucitronRoot
+tengift.co.il	#tgcc
 tengr.ai	.bottom-0
 tenis.net	#cookie
 tenko.ua	.cookie
@@ -15654,6 +15806,7 @@ termly.io	.t-consentPrompt
 termokubki.com.pl	#topInfoContainer0
 termometropolitico.it	#cookie-law-info-bar
 termsfeed.com	#termsfeed-pc1-notice-banner
+termsfeed.com	.termsfeed-pc1-notice-banner
 termshub.io	.th-ccb
 ternitz.at	#cookiehinweis
 ternitz.gv.at	#cookiehinweis
@@ -15719,7 +15872,7 @@ the-scientist.com	#CookiePolicy
 the-storyteller.eu	#cookies
 the42.ie	#notify-container
 thea-nordic.dk	.cookies
-theactive.thaipbs.or.th	#cc--main
+theage.com.au	[aria-label="Privacy policy update notice"]
 theater-eisleben.de	.mod_cms_accept_tags
 theater-essen.de	.dataprotection
 theaterdestoep.nl	#cookiewall
@@ -15742,6 +15895,7 @@ thebmc.co.uk	#cookie
 thebodyshop.com	.first-time-visitor
 thebookseller.com	#aos-CookiePolicy
 theburlingtonfiles.org	#cookies
+thebursa.co.il	.ws-ckn
 theburydirectory.co.uk	.bottom-0
 thecaterer.com	#aos-CookiePolicy
 thecatholictravelguide.com	#cookie-law-info-bar
@@ -15758,6 +15912,7 @@ theculturetrip.com	.kcTwAg
 theculturetrip.com	div[class*="CookieBanner"]
 thecurrent.is	.px-40
 thedebriefnetwork.com	.cookieBanner-fZ6hup
+thedodo.com	[aria-label="Terms of Use/Your Privacy Rights"]
 thedrum.com	.signup-cta__fixed
 thefamouspeople.com	.ppreloaded_lightbox
 thefetishistas.com	#cookie-law-info-bar
@@ -15771,6 +15926,7 @@ thefreedictionary.com	#cmpBanner
 thefurnshop.co.uk	.fixBar
 thegap.at	.cookie
 thegapdecaders.com	.elementor-popup-modal
+thegarage.co.il	.cookie-banner
 theghostinmymachine.com	#cookie-law-info-bar
 thegirl.ru	.cookiesPopup
 theglobaleconomy.com	#cookies
@@ -15839,6 +15995,7 @@ therisecalifornia.com	.consent
 thermal-grizzly.com	.cookie-permission-container
 thermofisher.com	.specialMsg
 thermostaat.eu	.fancybox-overlay
+thermostar.co.il	div[class^="cookiesPopup"]
 thesignalgroup.com	.cw-cookies
 thesports.com	.cookie-message-page
 thespotlyte.com	.ccpa
@@ -15890,10 +16047,12 @@ threadstone.eu	.cookie-wall
 threatlandscape.io	.bottom-0.fixed
 threesixty.co.il	#cookie-consent-popup
 thresholdtrailseries.com	.notice
+thrillist.com	[aria-label="Terms of Use/Your Privacy Rights"]
 thuer-co.ch	.cookies__wrapper
 thuisarts.nl	.sliding-popup-bottom
 thuisbezorgd.nl	div[data-qa="privacy-settings"]
 thumbnailcreator.com	div.fixed:has([href="/cookie-policy"])
+thumio.com	div[aria-label="Cookie consent"]
 thunderfitrings.com	#bstr--notice
 thunhoon.com	.privacy-concern
 tickazilla.com	.uk-notify-message
@@ -15991,6 +16150,7 @@ tiscali.it	[id^="iubenda"]
 tischlermeister-hahn.de	.infobar-wrapper
 titanic.com.tr	.sp-overlay
 titstvx.com	.cookie-bar
+tizen.org	#tizen-cookie-notice
 tjapan.jp	.fixed_banner
 tjc.co.uk	.GDPR
 tjinstoko.eu	.wsa-cookielaw
@@ -16057,6 +16217,7 @@ tonycar.cz	.modal-backdrop
 tonyschocolonely.com	.cookie-notification-minimal
 tood.it	#cc
 toolbox.googleapps.com	.cookie-notice
+tooldock.dev	div[aria-label="Cookie preferences"]
 tooleden.com	flashy-popup
 toolman.co.il	#cookie-consent-popup
 toomeymotorgroup.co.uk	#cookie
@@ -16104,7 +16265,6 @@ torrents.ws	#cookiePolicy
 torshavn.fo	.sucd-banner
 torten-boutique.de	.js--overlay
 torunskiefirmy.pl	#cookies
-toscana-notizie.it	#cc--main
 toshiba-tv.com	.modal
 toshiba-tv.com	.modal-backdrop
 totalenergies.com	#__tealiumGDPRecModal
@@ -16137,6 +16297,7 @@ toyota.com.np	#__tealiumGDPRecModal
 toyota.com.ph	#popup-slider
 toyotaselfossi.is	#cookie-consent
 toysandmore.co.il	div[class^="cookiesPopup"]
+toyskids.co.il	#cookie-consent-popup
 toysrus.ca	.cookie-modal
 toysrus.co.za	.cookie
 toysrus.com.ph	.popup-modal
@@ -16149,7 +16310,6 @@ tproger.ru	.tp-cookie-notify
 trabajo.org	.trabajo-consent
 tracemyip.org	#acTOSckBar
 trackingmore.com	.public-cookie
-trackmania.com	#cc--main
 traction-engines.net	#CQ
 tractor-photos.com	#CQ
 tracxn.com	#tracxn-cookie-consent-banner-root
@@ -16191,6 +16351,7 @@ transparency.org	.mk-c-modal
 transparentnost.zagreb.hr	cookies
 transpizza.ru	.v-app__cookies
 transportes.gob.es	#cookiesjsr
+transsibinfo.com	.styles_container__uVZ0U
 tranzvr.com	.global-notif
 trapiantocapelli.it	#byswind
 trashbox.ru	.privacy
@@ -16271,6 +16432,7 @@ trixit.cz	.bottom-0.fixed
 trixxo-arena.be	.ts-header-message
 troax.com	.troax-messages
 trodat.sk	.cookie
+tronscan.org	._5orwpa_cookiesTip
 trontv.com	.jw-popups
 trontv.com	.jw-popups-backdrop
 trontv.com	.jw-popups-container
@@ -16297,6 +16459,7 @@ truecaller.com	span > .max-w-md.shadow-lg
 truecom.com.tw	.advbox
 truemoney.com	.tmn-cookie
 truendo.com	.truendo_container
+truescontrol.org	div[aria-labelledby="cookie-banner-text"]
 trulyhardseltzer.com	.notification-banner
 trump.news	.bottompopup
 trumpf.com	ux-cookie-layer
@@ -16327,8 +16490,6 @@ ttc-werden48.de	.mod_cms_accept_tags
 ttigroup.com	#cookie-law-info-bar
 ttrsonline.com	.cookie-banner-wrapper
 ttv.pl	#msgLayer
-tu-darmstadt.de	#cookie-modal
-tu-darmstadt.de	#cookie-modal-window
 tuasaude.com	#footerWidgets
 tuasaude.com	.consent-bar-wrapper
 tube8.com	#cookie_banner_overlay
@@ -16463,8 +16624,11 @@ tyrol4you.com	.cookie
 tyskie.pl	.cookies--cloak
 tyukanyo.hu	#cw
 tzabar.co.il	.cookieMessage
+tzalul-water.co.il	div[aria-label="הודעת פרטיות באתר צלול"]
 tzdubrovnik.hr	#mygdprPopupHR
+tzilzul.co.il	.tzilzul-cookies
 tzumi.com	.dialog-lightbox-message
+tzvikafarm.com	div[aria-label="הודעת עוגיות"]
 u-car.com.tw	.privacyforsite
 ua-development.com	.cookies__wrapper
 uabstyle.it	.alert
@@ -16494,6 +16658,7 @@ uconn.edu	#uconn-c-notice
 ucrazy.org	.cookie-notice
 udlodningsmidler.dk	#lbmodal
 udlodningsmidler.dk	#lbmodal-overlay
+udm-info.ru	.styles_container__uVZ0U
 udruga-gradova.hr	.cookies
 udtech.co	div[class^="CookiesAgreement"]
 uesco.com	#sticky-bar-wrapper
@@ -16558,7 +16723,6 @@ unesco.de	.sliding-popup-bottom
 unesco.org	.sliding-popup-bottom
 unesdoc.unesco.org	#cookie-modal
 unesp.br	#pu-analytics-consent-bar
-ungeziefer-ratgeber.info	#cc--main
 uni-frankfurt.de	#klaro
 uni-graz.at	unigraz-cmp
 uni-lj.si	.dark
@@ -16624,6 +16788,7 @@ universalmusic.pl	.modal-cookies
 universalna.com	.cookie
 universe.co.il	#cookie-consent-popup
 universiteitleiden.nl	.cookies
+university.gormtheold.net	.fixed
 universitysupplystore.com	#demo-overlay
 universoinformatico24.it	.c--anim
 univesta.com	#cookies_acceptance
@@ -16659,6 +16824,7 @@ uplink.xyz	.cookies--w
 upload.app	#policy-info
 uploadrar.com	#gdpr-cookie-notice
 upmyshop.com	#cookiesModal
+upnext.co.il	#upnext-cookie-notice
 upolujebooka.pl	.easy-cookie
 upornia.com	.cookie-notify
 upperaustria.at	#klaro
@@ -16667,6 +16833,7 @@ upread.ru	#kuk
 ups.com	#__tealiumImplicitmodal
 ups.com	.implicit-consent-container
 ups.com.tr	.stickfooter
+upsampler.com	.bottom-0.fixed
 upscalepics.com	.q-card__section
 upskillstutor.com	div[class*="styles_cookiesBanner_"]
 uptimerobot.com	#ck-consent
@@ -16684,8 +16851,8 @@ urbanica-wh.com	.idus_popup_widget_cookie_popup
 urbanlifehk.com	.cookie
 urbanresort.nl	.freeze-overlay
 urbans.co.il	.cookie
-urbantufting.com	#cc--main
 urbex-tour.com	.elementor-popup-modal
+uriyaganor.com	#ccb-root
 url-decode.com	#cookie-box
 urlaubstage.de	#growls
 urlcast.io	.bottom-4
@@ -16771,6 +16938,8 @@ valledeelda.com	.cookies
 valostore.fi	.css-13jewua
 valotehdas.fi	.cli-popupbar-overlay
 valuexh.life	div[class^="cookiesAnnounce-"]
+valumart.ca	#onetrust-consent-sdk
+valumart.ca	.onetrust-pc-dark-filter
 valzner-weiher.de	#klaro
 van-overstraeten.be	#consentmodal
 vanagtmaal.nl	.cookie
@@ -16955,6 +17124,7 @@ videostart.cz	.modal
 videostart.cz	.modal-backdrop
 videotextremover.net	.analytics-consent-banner
 vidmore.com	.usernotice_pop
+vidms.co.il	#vidms-cookie-notice
 vidstudio.app	.cookie-consent-banner
 vie-publique.fr	#orejime
 viennapte.pl	.cm-overlay
@@ -16994,11 +17164,13 @@ vindija.hr	#gdpr-overlay
 vindija.hr	.gdpr-prompt
 vindy.com	#privacy
 vinkvink.nl	.cookiewall
+vinmec.com	#vmc-cookie
 vinoplacek.cz	.c--anim
 vinoyalgomas.com	.cookiesplus-modal
 vins-loupiac.com	.modal-cacsp-position
 vinsdefrance.ee	.pr-cookie-modal
 vinted.fr	.sticky-footer
+vintory.co.il	div[aria-label="הסכמה לשימוש בעוגיות"]
 vinumpetri.com	.cookie-permission-container
 vinylgourmet.com	.blockrollingtext
 vinylgourmet.com	.icon_rollingtext
@@ -17030,6 +17202,7 @@ visiontechusa.com	#toast
 visionworks.com	#transcend-consent-manager
 visir.is	.bottom-disclaimer
 visit.brussels	.confirm
+visit.zefat.muni.il	#tp-cookie-consent
 visitaluksne.lv	.modal-cacsp-position
 visitarizona.com	div[fs-consent-element]
 visitbritainshop.com	.vwo-overlay
@@ -17062,6 +17235,7 @@ vita-a-timisoara.it	#ckn
 vita-cola.de	.hc-notice
 vitaexpress.ru	.info-processing-personal-data-container
 vitalia.pl	.popup-cookies
+vitals.app	.cookie
 vitaslim.eu	#gdpr
 vitens.nl	.cookie-modal
 viterbonews24.it	#Cookie
@@ -17112,6 +17286,8 @@ vogue.com	div[class^="MessageBannerWrapper-"]
 voguescandinavia.com	div[class^="cookieNot"]
 voi-noi.gr	.bottombar
 voicemod.net	.cookies-consent
+voicenter.co.il	.base-cookies-modal
+voicenter.com	.base-cookies-modal
 voissy.com	#pb-navbar-cookies-accept
 voka.tv	.cookie-alertcomponent__BlurContainer-sc-b564p5-0
 vokiskaideja.lt	.basicLightbox
@@ -17156,6 +17332,7 @@ vortexoptics.com	.amgdprjs-bar-template
 vorwaerts.de	.klaro-button
 vosfactures.fr	#jGrowl
 vosp.cz	.nt-cookie-notice
+vostokmedia.com	.styles_container__uVZ0U
 voxmail.it	.sliding-popup-bottom
 voxmusic.tv	#cookies
 voxus.com.br	.opt-in
@@ -17167,6 +17344,8 @@ vpg.no	.js-offcanvas-singleton.offcanvas-start
 vpg.no	.modal-backdrop.fade
 vpg.no	.offcanvas-backdrop.fade
 vplaboratory.ru	.top-message
+vpnjantit.com	#vj-consent
+vpnjantit.com	.consent
 vr-expert.nl	.elementor-popup-modal
 vrbankeg.de	.darken-layer
 vroid.com	div[class^="GDPR__Container-"]
@@ -17191,6 +17370,7 @@ vts.fi	.vt-disclaimer
 vu.nl	#cookie-wrapper
 vuejsdevelopers.com	.is-fixed-bottom.navbar
 vueling.com	#ensNotifyBanner
+vulncheck.com	.cookieControl
 vumatel.co.za	.cookie-notification
 vunesp.com.br	.cookie-disclaimer
 vuseum.it	.consent-banner-root
@@ -17249,6 +17429,7 @@ warburg-bank.de	.reveal-modal-bg
 warbyparker.com	.bottomLeft__O0HMt
 wardvillage.com	.disclaimer
 warehousecinemas.com	.q-notifications
+wargamings.net	.cookies-notification
 warmbat.nl	.cookie
 warn.com	.page-loader
 warnerbros.com	#WB-floating-notice
@@ -17263,13 +17444,13 @@ wasserkunst-hamburg.de	#BorlabsCookieBox
 watch.co.uk	.bg-green-200
 watch.plex.tv	div[class^="CookieBar"]
 watchband-berlin.com	#ws_eu-cookie-container
-watchesbysjx.com	#cc--main
 watchroh.com	.cookie-policy
 waterdropfilter.com	#wd-cookie-consent-popup
 waterfordwhispersnews.com	.wwn-gdpr-modal
 waternatuurlijk.nl	.m-cookiebar
 watertuin.at	.consent-banner-root
 watispilling.nl	.fancybox-overlay
+watoday.com.au	[aria-label="Privacy policy update notice"]
 watson.ch	.watson-cookie-footer
 wattsindustries.com	#header1_overlay2
 wattsindustries.com	.box_background
@@ -17283,6 +17464,7 @@ waze.com	.wz-tos-privacy-banner
 wbv.de	.cookie-permission-container
 wcareviews.com	.bottom-0.fixed
 wccaviation.com	#privacy-policy
+wcd.gov.in	.cookie-banner
 wdl.warburg.sas.ac.uk	#greyout
 wealthfront.com	#wcm-container
 wearemarketing.com	#cookies
@@ -17299,6 +17481,7 @@ weatherbug.com	notification-footer
 weathersa.co.za	#popup
 web-axioma.ru	.confform
 web-c.ru	.access-cookie
+web-site.care	#wsc-consent
 web-skipper.co.il	.footerpopup
 web.centro-zaragoza.com	#cookie-wrapper-objeto
 web.dev	web-snackbar
@@ -17321,6 +17504,7 @@ webex.com	div[aria-label="Cookie information"]
 webextension.org	#cookie
 webhint.io	.disclaimer
 webhostingbuzz.com	#bottom-left-modal
+webify.co.il	#wbc-banner
 webinforiv.it	#banner
 webkamery.online	.modal
 webmanuals.aero	#cookie-law-info-bar
@@ -17334,7 +17518,6 @@ webshop.asus.com	.cookie-permission-container
 webshop.nl	.Gdpr-module__gdpr___oxQjD
 websleuths.com	.u-bottomFixer
 websummit.com	[class*="CivicCookie__"]
-webtic.it	#cc--main
 webuyanycarusa.com	.vwo-overlay
 webuyanyvan.com	.vwo-overlay
 weclap.fr	.front_web_app_main_menu_front-web-app-main-menu-component_front_show_cookie_container
@@ -17371,6 +17554,7 @@ welcomestores.gr	.consent-sticky-bar
 welcometothejungle.com	#axeptio_overlay
 welcometothejungle.com	.axeptio_mount
 weldricks.co.uk	#cookies
+welfare.mof.go.th	#consent-section
 welfarepartners.ie	.cookies
 welko.cz	#cookiesModal
 welko.cz	.modal-backdrop
@@ -17478,7 +17662,6 @@ wienenergie.at	#portal\/\:rd\:
 wifikaernten.at	#cookiePolicy
 wifiman.com	._3fcHG
 wifimap.io	._2PfBI6K7JwmWPipDUq09x5
-wifiwijs.nl	#cc--main
 wiit.cloud	#aitec-privacy-notice
 wijn33.nl	.new_alert
 wijnhaven.nl	#cookie-consent-popup
@@ -17565,12 +17748,11 @@ wlight.co.il	#scb-banner
 wlodekrysuje.com	.consents
 wmt.top	.cookie
 wn-zentralklinik.de	.mod_cms_accept_tags
+wobily.com	.cookie-message
 wobit.com.pl	.modal-backdrop
-woche-bb.ch	#cc--main
 wodify.com	.cookie-box
 wodka-gorbatschow.de	.blue-bg
 woekomat.de	#cookies
-woergl.at	#cc--main
 woesteland.nl	#cookie-law-info-bar
 wohlleben-sports.de	.modal-backdrop
 wohlleben-sports.de	.offcanvas
@@ -17590,7 +17772,6 @@ womenshealthmag.com	div[aria-label^="Privacy Disclosure"]
 womm.com.tr	.style_cookie__UNiBi
 wonder.com	.css-1knmuuy
 wonderplugin.com	.wonderplugin-box
-wongnai.com	#cc--main
 woocommerce.com	.wccom-comp-privacy-banner
 woodbrass.com	.hidden-sm.hidden-md.row
 woodpower.company	.page-wrap--cookie-permission
@@ -17614,6 +17795,7 @@ worksheetcrafter.com	#cookiesFormContainer
 worksmile.com	.cookies-component
 workwithus.pinpointhq.com	#cc-main
 world-devices.ru	#uni-notification
+world-lighting.co.il	#cookie-consent-popup
 worldbook.com	.cookiebanner
 worldbookday.com	.section--alert-panel
 worldbox.pl	cookie-consent-manager
@@ -17622,9 +17804,7 @@ worldcoinindex.com	.eupopup
 worldeducation.hr	.cookies
 worldfishing.net	#cookiePolicy
 worldjournal.com	#privacy-agreement
-worldmarathonmajors.com	#cc--main
 worldmarket.com	#ensNotifyBanner
-worldoftrucks.com	#cc--main
 worldpower.com.tr	#popup
 worldpressphoto.org	.sliding-popup-bottom
 worldtabletennis.com	.cc_dialog
@@ -17787,6 +17967,7 @@ xphone.co.il	.elementor-element-7f094b47
 xplode.ru	.cookie
 xpo.com	.CookieToast
 xreal.com	.index-module-scss-module__uOObta__wrapper
+xrpscan.com	.bottom-0.fixed
 xtech.nikkei.com	.bpPrivacy
 xterraplanet.com	.xt-ccokie-container
 xtraining.kaspersky.com	#cbanner
@@ -17815,6 +17996,8 @@ yahoo.com	.legal-footer
 yahoo.com	.tdv2-applet-nagbar
 yahoo.com	.yucs-eprivacy
 yakobov-dev.co.il	.alert
+yakutia-daily.ru	.cky-consent-container
+yakutia.info	.bottom-0.fixed
 yalemedicine.org	.c--anim
 yalladisco.co.il	.cookie
 yamitspark.co.il	.cookies13wrap
@@ -17826,6 +18009,7 @@ yatun.cz	#wr-c
 yavitrina.ru	.cookie
 yazio.com	#cc-main
 ybs.co.uk	.notification
+ybug.io	#cc-main
 yclients.com	.popup
 ydns.io	.cookie-notice-outer
 ydssound.co.il	#cookiez-banner
@@ -17841,6 +18025,7 @@ yenisafak.com	.ys-cookie-modal
 yeshinvoice.co.il	.cookie
 yesim.app	.CookiesAlert_wrapper__Al0h2
 yesvids.com	#cookies
+yigal-allon-centre.org.il	#visuali-cc-wrap
 yigitalisveris.com.tr	.kvk-information-master
 yithlibrary.com	.alert
 yllas.fi	.ltcn
@@ -17876,6 +18061,9 @@ youporn.com	#cookie_banner_overlay
 youporn.com	#cookie_consent_min_wrapper
 youporn.com	#cookie_consent_wrapper
 yourcityguides.com	.rodopolicy
+yourimageshare.com	#cc-main
+yourindependentgrocer.ca	#onetrust-consent-sdk
+yourindependentgrocer.ca	.onetrust-pc-dark-filter
 yourkit.com	#terms-wrapper-id
 youronlinechoices.com	.p15
 yourparkingsign.co.uk	.bottom-0
@@ -17909,12 +18097,14 @@ yvr.ca	.yvr-cookies
 z8games.com	#policyupdate20180525_box
 zabars.com	.cookie-banner
 zabilo.com	#cookieNotice
+zabilo.com	.zbcc
 zabkagroup.com	.popup
 zacks.com	.disclosure-fixed-slab
 zadania-seminarky.sk	.cookieBaner
 zagreb.hr	.gdc-container
 zagreb.mozemo.hr	.fs-consent_component-2
 zagrebparking.hr	#gdc-container
+zahavru.co.il	.consent-zahav
 zahnarzt-dr-hoff.de	.cookie
 zahnspange-oelde.de	#BorlabsCookieBox
 zahradnikrby.cz	#cs_bx
@@ -17938,7 +18128,6 @@ zanzu.be	.sliding-popup-bottom
 zapatos.es	.modal-consents
 zaplo.dk	.notification
 zapolsky.fr	#cookie-law-info-bar
-zapsplat.com	#cc--main
 zapytaj-ele.salonmaturzystow.pl	.cmp-overlay
 zarplata.ru	#bottom-cookies-policy-informer
 zattini.com.br	.cookie-notification
@@ -17971,6 +18160,8 @@ zegarki-diament.pl	#cookies-info-modal_background
 zegarki-diament.pl	#cookies-info-modal_wrapper
 zehnder.su	.modal-cookies
 zehnthof-weickert.de	#agever
+zehrs.ca	#onetrust-consent-sdk
+zehrs.ca	.onetrust-pc-dark-filter
 zehut.org.il	.bottom-0.fixed
 zelena-akcija.hr	.cookies
 zeleneudoli.cz	.cookie-modal
@@ -18008,6 +18199,7 @@ zieduveikals.lv	.cookies
 zielonykamien.pl	.cookie
 zietenapotheke.de	.mod_cms_accept_tags
 zif-berlin.org	#overlay
+zig-zag.co.il	div[aria-label="הצהרת cookies"]
 ziggogo.tv	.notifications-manager
 zijemesportem.cz	#dm-cookie-popup-container
 zilliz.com	div[class*="CookieConsent"]
@@ -18026,7 +18218,6 @@ zkl.hr	#cookies
 zlatemince.cz	#souhlas
 zlatydul.cz	#cookies
 zlimovel.com.br	.modal-cookie
-zlinskykraj.cz	#cc--main
 zmaneshkol.co.il	#ilp-consent-banner
 zmenazdravotnipojistovny.cz	#cookiesModal
 zmiksowani.pl	#holdon-overlay
@@ -18040,6 +18231,7 @@ zolsefer.co.il	#sb_privacy_policy_notice
 zomato.com	#root > div:first-child:not(:only-child)
 zombiearmy.com	.alert-box
 zonaprop.com.ar	#cookies-policy
+zonatmo.net	.bottom-3
 zonexecutive.com	#cookies
 zonneplan.nl	#cookie-consent
 zonstudio.nl	.cookie-notice
@@ -18062,6 +18254,7 @@ zortrax.com	#cs-popup
 zoweg.nl	.cpo
 zps.si	#cookieContainerWrap
 zps.si	#preload_over
+zr.media	.styles_container__uVZ0U
 zr.ru	.styled__CookieDisclaimerContainer-sc-43a78382-7
 zrin-otkup.com	.cookie
 zscaler.com	#relyance-banner-container
@@ -18073,7 +18266,6 @@ ztedevices.com	.as-cookie
 zth-airport.gr	#gdpr-cookie-message
 zubi.swiss	.bottom-0.fixed
 zubni-lekarka.cz	#cookiesModal
-zubr.cz	#cc--main
 zubr.pl	.cookies--cloak
 zuckerjagdwurst.com	.index-module--backdrop--3DX5v
 zuckerjagdwurst.com	.index-module--wrapper--5PhqF

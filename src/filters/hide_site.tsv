@@ -1,6 +1,3 @@
-01fmovies.com	.ico.close
-01fmovies.com	.jw-logo
-01fmovies.com	[src^="/addons/"]
 1000logos.net	#ai_widget-4
 1001games.com	.banner
 1001games.com	.gc-halfpage
@@ -55,6 +52,8 @@
 2fa.live	#ads_row
 2fa.live	.not_vn
 2fa.live	[alt="Advertisement"]
+2ip.io	.ad-container
+2ip.io	[src^="https://static.2ip.io/banners/"]
 2ip.me	.menu_banner
 2merkato.com	.bannergroup
 2oceansvibe.com	#skin
@@ -69,12 +68,8 @@
 365scores.com	div[class^="bookmakers-review-widget_"]
 365scores.com	div[class^="external-ad_"]
 365scores.com	div[class^="games-predictions-widget_container_"]
-3addedminutes.com	.banner
-3addedminutes.com	[data-type="AdRowBillboard"]
-3addedminutes.com	div[class^="AdLoadingText"]
-3addedminutes.com	div[class^="SidebarAds_"]
-3addedminutes.com	div[class^="helper__AdContainer"]
-3addedminutes.com	div[data-ads-params]
+3addedminutes.com	#topBanner
+3addedminutes.com	.exco-video-player
 3dprint.com	.lap-block-items
 3dzip.org	.adcontainer
 3dzip.org	div.better-ads-listitemad
@@ -208,6 +203,7 @@ acefile.co	.textwidget
 aceshowbiz.com	.ne-banner-layout1
 acmemarkets.com	.master-product-carousel:has([data-carousel-api*="search/sponsored-carousel"])
 acmemarkets.com	.master-product-carousel:has([data-carousel-driven="sponsored-products"])
+acode.app	.sponsors-section
 acronymfinder.com	.ts
 acronymfinder.com	tr:has(.ts)
 actionnetwork.com	.promotion-table
@@ -331,6 +327,7 @@ airfactsjournal.com	.avia_image
 airlinegeeks.com	.ag-ads-target
 airlinegeeks.com	.flyin-article-above-headline
 airmail.news	.display
+airnavradar.com	#history-ad-container
 airplaydirect.com	[height="90"]
 airplaydirect.com	img[width="300"]
 airportinfo.live	.AdvallyTag
@@ -347,6 +344,7 @@ al.com	#below-toprail
 al.com	.revenue-display
 alaskapublic.org	[href*="bit.ly/"]
 albernivalleynews.com	.one_by_one_group
+albertleatribune.com	.ad-indicator-text
 albertsons.com	.abs-carousel-proxy > [aria-label="Promo or Ad Banner"]
 albertsons.com	.master-product-carousel:has([data-carousel-driven="sponsored-products"])
 albertsonsmarket.com	.item-citrus
@@ -387,7 +385,6 @@ allbusiness.com	.ad--tag
 allclassical.org	.underwriting-container
 allevents.in	.ads_place_right
 allevents.in	.advt-text
-allkaicerteam.com	ins.adsbygoogle
 allkeyshop.com	.background-link-left
 allkeyshop.com	.background-link-right
 allkeyshop.com	.blc-left
@@ -458,8 +455,12 @@ alternet.org	[id^="story_page_incontent_"]
 altfi.com	.alert
 am5.com	.ad-box-pc-3
 am5.com	.ad-box-right-pc-1
+amasian.tv	.gam-slot-placeholder
+amateurphotographer.com	#VideoAdContainer
+amateurphotographer.com	.c-squirrel-embed
 amateurphotographer.com	.content-ad
 amateurphotographer.com	.cta
+amateurphotographer.com	.pageskin-ads
 amazingfoodmadeeasy.com	a[href^="http://www.amazon.com/gp/product"]
 amazon.com	#widget-rightUpsellSlot
 amazonadviser.com	.header-billboard
@@ -510,6 +511,7 @@ androidauthority.com	[class] > [class] > [class]:has(div[data-ad-type="leaderboa
 androidauthority.com	[data-ad-type]
 androidauthority.com	a[data-sel="db-link-el"]
 androidauthority.com	div[class]:has(> .pw-incontent)
+androidauthority.com	div[data-deals-root]:has(> aside[aria-label="Trending deal"])
 androidcentral.com	.bordeaux-anchored-container
 androidcentral.com	.bordeaux-filled-slot
 androidcentral.com	.hawk-multi-model-review-container
@@ -545,12 +547,8 @@ anews.com.tr	.adControl
 anfieldindex.com	.vc_widget_sidebar .textwidget:has(#newsnowlogo)
 anfieldwatch.co.uk	.prem-gifts
 anghami.com	anghami-ads
-anguscountyworld.co.uk	.banner
-anguscountyworld.co.uk	[data-type="AdRowBillboard"]
-anguscountyworld.co.uk	div[class^="AdLoadingText"]
-anguscountyworld.co.uk	div[class^="SidebarAds_"]
-anguscountyworld.co.uk	div[class^="helper__AdContainer"]
-anguscountyworld.co.uk	div[data-ads-params]
+anguscountyworld.co.uk	#topBanner
+anguscountyworld.co.uk	.exco-video-player
 animalcrossingworld.com	.at-sidebar-1
 animalfactguide.com	.adlabel
 animatedtimes.com	.code-block
@@ -565,13 +563,13 @@ animecorner.me	.ezoic_sidebar_advertisement_1
 animecorner.me	.ezoic_sidebar_advertisement_2
 animehub.ac	#main-content > center
 animehub.ac	.sb-subs
-animeid.tv	[href^="http://play.leadzupc.com/"]
 animeidhentai.com	[href*="bit.ly/"]
 animenewsnetwork.com	.gutter
 animenewsnetwork.com	.iab
 animeschedule.net	#page-partner
 animeschedule.net	#site-theme
 animeschedule.net	#site-theme-foot
+animesuperhero.com	[data-widget-key="monuadsafterspotlight"]
 aninews.in	#parentDiv0
 anisearch.com	#rrightX
 anisearch.com	.rect_sidebar
@@ -584,6 +582,7 @@ anon-v.com	.sponsor
 anon-v.com	.table
 anoopcnair.com	.ai_widget
 anoopcnair.com	.code-block
+ansembed.net	[id^="uix_"]
 antiguanewsroom.com	.td-ss-main-sidebar
 antiguanewsroom.com	div[id^="antig-"]
 antimusic.com	.am-center
@@ -598,6 +597,7 @@ aol.co.uk	.m-gam__container
 aol.com	#m-games-overlay-main-right-rail-ads
 aol.com	.m-gam__container
 aol.com	.m-healthgrades
+aol.com	.swiper-slide:has(.dl__slide--ad)
 apartmenttherapy.com	.Post__inPostVideoAdMobile
 apartmenttherapy.com	.StickyFooter
 apartmenttherapy.com	.pov_recirc__ad
@@ -606,6 +606,7 @@ apexcharts.com	.featured-sponsor
 apk4all.com	.control.field > .is-danger.button
 apkaward.com	.bidgear728
 apkaward.com	.btcccc
+apkcombo.com	.ak-ad
 apkcombo.com	.calc-container
 apkcombo.com	.diseanmevrtt
 apkdone.com	div[style^="height:250px"]
@@ -639,8 +640,8 @@ appleinsider.com	.river-article:has(.sponsor-notice)
 appleinsider.com	[rel*="sponsored"]
 appleworld.today	#block-26
 appleworld.today	.widget_media_image
-apponic.com	.ad-container-atf
-apponic.com	.ad-container-compact
+apponic.com	.ads-container-middle
+apponic.com	.ads-container-top
 apps.jeurissen.co	.cja-landing__content > .cja-sqrimage
 apps.npr.org	.has-sponsorship
 appsample.com	div[class^="MapLayout_Bottom"]
@@ -651,7 +652,6 @@ appuals.com	.expu-protipeop
 appvn.com	.ads
 appvn.com	.downloadtitle
 aps.dz	.bannergroup
-aquipelis.net	[class^="adsbutt"]
 ar12gaming.com	.featured-sponsor
 ar15.com	.adcol
 ar15.com	.minis
@@ -680,6 +680,7 @@ arcadepunks.com	.widget_custom_html
 arcadepunks.com	[class*="ads"]:not(#jetblocker-detect)
 arcadepunks.com	[href^="https://gameroomsolutions.com/"]
 arcadepunks.com	[href^="https://www.arcadepunks.com/go/"]
+arcadepunks.com	a[href][rel*="sponsored"]
 arcadepunks.com	img[width="728"]
 archaeology.org	.site-header__iykyk
 archaeology.org	.top_black
@@ -705,6 +706,9 @@ ariva.de	#iqd_mainAd
 ariva.de	.werb_textlink
 arizonasports.com	.sponsorBy
 ark-unity.com	^script[onload*="error-report.com"]
+arkadium.com	.footer_ad--bottom
+arkadium.com	[data-placement]
+arkadium.com	[data-rail-widgets-below-ads]
 arkadium.com	div[class^="Ad-adContainer"]
 arkadiumhosted.com	.arena-ad-col
 arkadiumhosted.com	ark-top-ad
@@ -733,18 +737,24 @@ artificialintelligence-news.com	[href^="https://bit.ly/"]
 artificialintelligence-news.com	[href^="https://www.ai-expo.net/"]
 artificialintelligence-news.com	[href^="https://www.artificialintelligence-news.com/go/"]
 artificialintelligence-news.com	[width="728"]
+artnews.com	.boomerang
 artscanvas.org	.funders
 artsy.net	.IITnS
 artsy.net	.dDusYa
 artsy.net	.ePrLqP
 arydigital.tv	#zzright
 arydigital.tv	.bsac
+arynews.tv	.add-inner
+arynews.tv	.leaderboard-ad-container
+arynews.tv	.sidebar-ad
 arynews.tv	.tdi_103
 as.com	.prom
 as.com	.publi
 as.com	.slider-producto
 ascii-code.com	.text-center.mb-3
 ascopost.com	.ad-text
+ascopost.com	.banner-ad
+ascopost.com	.section--full-width-ad
 ashemaletube.com	.ads-block-rightside
 ashemaletube.com	.ads-wrapper
 ashemaletube.com	.header-ads-wrapper
@@ -761,6 +771,8 @@ asiaone.com	.ao-ads
 asiaone.com	.ao-article-video-wrapper
 asiaone.com	.dfp-tag-wrapper
 ask.com	.PartialKelkooResults
+askai.glarity.app	aside[aria-label="Advertisement"]
+askai.glarity.app	div[aria-label="Sponsored"]
 askapache.com	.GAD
 askdifference.com	div[style="color: #aaa"]
 askpython.com	.ai_widget
@@ -1023,12 +1035,8 @@ baltic-course.com	#bannertop
 baltic-course.com	.adv
 bamsmackpow.com	.player-wrapper
 bamsmackpow.com	.style_k8mr7b-o_O-style_1ts1q2h
-banburyguardian.co.uk	.banner
-banburyguardian.co.uk	[data-type="AdRowBillboard"]
-banburyguardian.co.uk	div[class^="AdLoadingText"]
-banburyguardian.co.uk	div[class^="SidebarAds_"]
-banburyguardian.co.uk	div[class^="helper__AdContainer"]
-banburyguardian.co.uk	div[data-ads-params]
+banburyguardian.co.uk	#topBanner
+banburyguardian.co.uk	.exco-video-player
 bangkokpost.com	.ads-related
 bangordailynews.com	.scaip
 bangordailynews.com	.wp-block-newspack-blocks-wp-block-newspack-ads-blocks-ad-unit
@@ -1136,12 +1144,8 @@ bedbathandbeyond.com	[data-testid="ospRecommendations"]
 bedbathandbeyond.com	article[data-e2e="productTile"]:has(a[rel*="sponsored"])
 bedbathandbeyond.com	div[data-cta="plpSponsoredProductClick"]
 bedbathandbeyond.com	section[class^="showcaseAds_container"]
-bedfordtoday.co.uk	.banner
-bedfordtoday.co.uk	[data-type="AdRowBillboard"]
-bedfordtoday.co.uk	div[class^="AdLoadingText"]
-bedfordtoday.co.uk	div[class^="SidebarAds_"]
-bedfordtoday.co.uk	div[class^="helper__AdContainer"]
-bedfordtoday.co.uk	div[data-ads-params]
+bedfordtoday.co.uk	#topBanner
+bedfordtoday.co.uk	.exco-video-player
 beeimg.com	.offer
 beeradvocate.com	.ad-container
 beermoneyforum.com	.js-notices
@@ -1172,6 +1176,7 @@ bellinghamherald.com	.zone
 bellinghamherald.com	.zone-el
 belloflostsouls.net	.vm-placement
 belloflostsouls.net	div[id^="ad-container-"]
+beloitdailynews.com	#sticky-right-rail-spacer
 benzinga.com	.banner-wrapper
 benzinga.com	.raptive-ad-placement
 benzinga.com	.raptive-header-banner
@@ -1186,6 +1191,7 @@ berneroberlaender.ch	div[class^="TopAds"]
 bescore.com	.bn
 best-faucets.com	.werbung
 bestbuy.ca	.pencilAd_EE9DV
+bestbuy.ca	.superLeaderboard_dvejh
 bestbuy.ca	.x-productListItem:has([data-automation="sponsoredProductLabel"])
 bestbuy.ca	[class^="sponsoredProdBoxGridArea"]
 bestbuy.ca	[id^="atwb-ninja-carousel"]
@@ -1240,7 +1246,6 @@ bhamnow.com	.bhamn-adlabel
 bhamnow.com	.bhamn-story
 bhg.com	.mntl-notification-banner
 biblestudytools.com	[href*="bit.ly/"]
-bibliotechsuper.com	[href="https://bibliotechsuper.com/"]
 bicesteradvertiser.net	.promoted-block
 bicycleretailer.com	#brain-leader-slot
 bigblueball.com	#text-416290631
@@ -1249,12 +1254,8 @@ bigbrothercanada.ca	.video-adTile
 bigescapegames.com	.col-12:has(> .adsbygoogle)
 bigescapegames.com	.col-12:has(> .adsbyvli)
 bigeye.ug	img[width="300"]
-biggleswadetoday.co.uk	.banner
-biggleswadetoday.co.uk	[data-type="AdRowBillboard"]
-biggleswadetoday.co.uk	div[class^="AdLoadingText"]
-biggleswadetoday.co.uk	div[class^="SidebarAds_"]
-biggleswadetoday.co.uk	div[class^="helper__AdContainer"]
-biggleswadetoday.co.uk	div[data-ads-params]
+biggleswadetoday.co.uk	#topBanner
+biggleswadetoday.co.uk	.exco-video-player
 bigislandnow.com	.adBreak
 bigislandnow.com	.ad_mobileleaderboard
 bigissue.com	.-ad
@@ -1272,6 +1273,7 @@ bikeroar.com	.lower-panel
 bikeroar.com	[href^="https://www.roaradventures.com/"]
 bild.de	.ad-wrapper
 bild.de	aside[data-type="ad"]
+billboard.com	.boomerang
 binaries4all.com	#payserver
 bincodes.com	.transferwise
 bing.com	#b_wt_adepd
@@ -1369,13 +1371,9 @@ blackbeltmag.com	[aria-label="Wix Monetize with AdSense"]
 blackbeltmag.com	[data-hook="bgLayers"]
 blackhatworld.com	.bhw-advertise-link
 blackhatworld.com	.bhw-banners
-blackpoolgazette.co.uk	.banner
+blackpoolgazette.co.uk	#topBanner
 blackpoolgazette.co.uk	.billboard
-blackpoolgazette.co.uk	[data-type="AdRowBillboard"]
-blackpoolgazette.co.uk	div[class^="AdLoadingText"]
-blackpoolgazette.co.uk	div[class^="SidebarAds_"]
-blackpoolgazette.co.uk	div[class^="helper__AdContainer"]
-blackpoolgazette.co.uk	div[data-ads-params]
+blackpoolgazette.co.uk	.exco-video-player
 blackporn.tube	.headline.wrapper
 blackporn.tube	.right
 blackporn.tube	.video-info > section
@@ -1532,6 +1530,7 @@ bonappetit.com	[data-testid="sticky-hero-ad"]
 boobgirlz.com	.widget-column:has(> center > [href="https://boobgirlz.com/istripper"])
 booking.com	.js_sr_persuation_msg
 booking.com	.sr-motivate-messages
+booking.com	[data-results-container] > [role="listitem"]:has([data-testid="webcore-carousel"])
 booking.com	div[data-testid="property-card"]:has(a[href*="nad_id="])
 booking.com	div[data-testid="property-card"]:has(div[data-testid="new-ad-design-badge"])
 booklife.com	#interstitial
@@ -1636,6 +1635,7 @@ bridportnews.co.uk	.promoted-block
 briefly.co.za	.c-adv
 briefly.co.za	.post__sponsor-banner
 brigantinenow.com	.widget_sp_image
+brighteon.com	.sidebar-content-wrapper > div:has(.main-ad)
 brighteon.com	[href^="https://ams.brighteon.com/"]
 brighteon.com	[href^="https://support.brighteon.com/"]
 brightsideofthesun.com	[data-concert="desktop_leaderboard_variable"]
@@ -1692,12 +1692,9 @@ bsc.news	.banner-one
 bsc.news	div[id^="bscn-ad-"]
 bucksco.today	.placeholder-block
 bucksfreepress.co.uk	.promoted-block
+bucksherald.co.uk	#topBanner
 bucksherald.co.uk	.banner
-bucksherald.co.uk	[data-type="AdRowBillboard"]
-bucksherald.co.uk	div[class^="AdLoadingText"]
-bucksherald.co.uk	div[class^="SidebarAds_"]
-bucksherald.co.uk	div[class^="helper__AdContainer"]
-bucksherald.co.uk	div[data-ads-params]
+bucksherald.co.uk	.exco-video-player
 budgetbytes.com	#custom_html-2
 buffalorising.com	.a-wrap
 buffstreamz.com	.btn
@@ -1705,8 +1702,6 @@ buffstreamz.com	a[href*="//my-sports.club"]
 buickforum.com	#sidetilewidth
 buickforum.com	aside > center
 buildcores.com	li.group\/menu-item:has(a[href="/sponsored"])
-builtbybit.com	.resourceSidebar-belowContent > div > .block:has(.block-container a[href="https://tebex.io/"])
-builtbybit.com	center[style="margin-top: 20px"]
 bulinews.com	.bulinews-ad
 bundesliga.com	#footer-partnerlogo
 bundesliga.com	.billboard
@@ -1716,12 +1711,8 @@ buoyant.io	.banner-aside
 burkeconnection.com	.spot
 burnerapp.com	.exit__overlay
 burnhamandhighbridgeweeklynews.co.uk	.promoted-block
-burnleyexpress.net	.banner
-burnleyexpress.net	[data-type="AdRowBillboard"]
-burnleyexpress.net	div[class^="AdLoadingText"]
-burnleyexpress.net	div[class^="SidebarAds_"]
-burnleyexpress.net	div[class^="helper__AdContainer"]
-burnleyexpress.net	div[data-ads-params]
+burnleyexpress.net	#topBanner
+burnleyexpress.net	.exco-video-player
 burymercury.co.uk	.advert
 burytimes.co.uk	.promoted-block
 business-standard.com	.Nws_banner_Hp
@@ -1768,12 +1759,8 @@ businesstoday.in	.right-side-tabola
 businesstoday.in	.right_side_tabola
 businesstoday.in	.secondAdPosition
 businesstoday.in	.stoybday-ad
-buxtonadvertiser.co.uk	.banner
-buxtonadvertiser.co.uk	[data-type="AdRowBillboard"]
-buxtonadvertiser.co.uk	div[class^="AdLoadingText"]
-buxtonadvertiser.co.uk	div[class^="SidebarAds_"]
-buxtonadvertiser.co.uk	div[class^="helper__AdContainer"]
-buxtonadvertiser.co.uk	div[data-ads-params]
+buxtonadvertiser.co.uk	#topBanner
+buxtonadvertiser.co.uk	.exco-video-player
 buzzfeed.com	.Ad
 buzzfeed.com	.ad-awareness
 buzzfeed.com	.card--article-ad
@@ -1822,15 +1809,6 @@ camaroforums.com	#sidetilewidth
 camaroforums.com	aside > center
 cambridge-news.co.uk	.topbox-cls-placeholder
 cambridge.org	.topslot-container
-cambro.tv	#kt_player > [href^="https://www.cambro.tv/"]
-cambro.tv	.box.rltdsldr
-cambro.tv	.bttsptt.box
-cambro.tv	.crak_cams_ctn
-cambro.tv	.fp-brand
-cambro.tv	[href^="https://bongacams11.com/"]
-cambro.tv	[href^="https://fhgte.com/"]
-cambro.tv	[href^="https://go.strpjmp.com"]
-cambro.tv	[href^="https://t.grtya.com/"]
 cambstimes.co.uk	.advert
 camfuze.com	.banner_inner
 camgoddess.tv	.table
@@ -1912,6 +1890,7 @@ cardealermagazine.co.uk	.desktop
 cardealermagazine.co.uk	a[href*="/linkout/"]
 careerindia.com	.cmscontent-top
 careerindia.com	.inhouse-content
+carexpert.co.nz	._26wjo84
 carexpert.co.nz	._26wjo85
 carexpert.com.au	._26wjo85
 cargurus.co.uk	.leaderboardWrapper
@@ -1937,6 +1916,7 @@ cars.com	li:has(> fuse-card[data-listing-id] .spr)
 cars.com	li[data-phx-id]:has([phx-value-source="sponsored_trending_search_card"])
 carsales.com.au	.page-header
 carsauce.com	.ad-holder
+carsauce.com	.gam-ad-responsive
 carscoops.com	._ap_apex_ad
 carscoops.com	.ad-placement
 carscoops.com	.in-asd-content
@@ -1992,6 +1972,7 @@ cbr.com	.ad-zone-sidebar-default
 cbr.com	.ad-zone-sidebar-first
 cbr.com	.ad-zone-size-container-content-above-latest
 cbr.com	.no-badge.video.display-card
+cbr.com	.w-display-card-vignette
 cbr.com	[class*="ad-zone-container-content-character-count-repeatable"]
 cbr.com	[id^="adsninja-ad-zone-adsninja-ad-unit-footer"]
 cbrforum.com	#sidetilewidth
@@ -2055,12 +2036,8 @@ cgdirector.com	.fixed_ad_container_420
 cgmagonline.com	.td-banner-wrap-full
 cgpress.org	.ezlazyloaded.header-wrapper
 cgpress.org	li > div[id^="cgpre-"]
-chad.co.uk	.banner
-chad.co.uk	[data-type="AdRowBillboard"]
-chad.co.uk	div[class^="AdLoadingText"]
-chad.co.uk	div[class^="SidebarAds_"]
-chad.co.uk	div[class^="helper__AdContainer"]
-chad.co.uk	div[data-ads-params]
+chad.co.uk	#topBanner
+chad.co.uk	.exco-video-player
 chairmanlol.com	.leaderboard
 chalkbeat.org	.b-ads-block
 challonge.com	.cake-unit
@@ -2099,11 +2076,13 @@ chatgpt.com	[data-testid="bazaar-v2-elevated-box"]
 chatgpt.com	a[rel][target="_blank"][href*="?utm_"][href*="&oppref="]
 chatgpt.com	aside[data-assistant-ads-unit]
 chatgpt.com	div.opacity-100.transition-opacity.ease-out:has(button[aria-label="Sponsored options"], button[aria-label="Ad options"])
+chatgpt.com	div[class^="scope-"]:has(button[aria-haspopup="menu"][aria-labelledby]):has(div[role="link"]):has(img[inert][src^="data:image/"], img[inert][src^="https://bzrcdn.openai.com/"])
 chatgpt.com	div[data-assistant-ads]
 chatgpt.com	div[data-message-supplement]:has(aside[data-partial-island="assistant-ads"])
 chatgpt.com	div[data-testid="bazaar-single-card-container"]
 chatgpt.com	div[role="complementary"]:has(a[href*="oppref="])
 chatgpt.com	section:has(> [aria-label="Sponsored"])
+chatgpt.com	section[data-conversation-ads-supplement]
 chathamdailynews.ca	.featured-video
 chathamthisweek.com	.featured-video
 chatnewstoday.ca	#banner-header
@@ -2240,6 +2219,7 @@ ckpgtoday.ca	#banner-header
 ckpgtoday.ca	.parallax-breakout
 clactonandfrintongazette.co.uk	.promoted-block
 clashofstats.com	.adContainer_Y58xc
+clashreport.com	.border-masthead-border.bg-off-white
 classcentral.com	.cmpt-ad
 classcentral.com	li:has(iframe[src^="/catalog-iframe?"])
 classcentral.com	p + div:has(.responsive-post:has([href^="https://www.semrush.com"]))
@@ -2346,26 +2326,11 @@ cnn.com	.zone__ads
 cnn.com	[data-zone-label="Paid Partner Content"]
 cnn59.com	.advertisement
 cnx-software.com	#fixeddbar
-cnx-software.com	#text-10
-cnx-software.com	#text-26
-cnx-software.com	#text-27
-cnx-software.com	.g
-cnx-software.com	.gsonoff
-cnx-software.com	.header-top
-cnx-software.com	.widget_text.widget:has([href*="?utm"])
 cnx-software.com	[href*="aliexpress.com/item/"]
-cnx-software.com	[href*="banner"]
-cnx-software.com	[href*="bit.ly/"]
-cnx-software.com	[href*="url2.cnx-software.com/"]
-cnx-software.com	[href*="url3.cnx-software.com/"]
-cnx-software.com	[href="https://www.youyeetoo.com/"]
 cnx-software.com	[href^="https://ugoos.com/"]
-cnx-software.com	[href^="https://url4.cnx-software.com/"]
+cnx-software.com	[href^="https://url5.cnx-software.com/"]
 cnx-software.com	[href^="https://www.aliexpress.com/"]
-cnx-software.com	[href^="https://www.armdesigner.com/"]
-cnx-software.com	[href^="https://www.mekotronics.com/"]
 cnx-software.com	[href^="https://www.rikomagic.com/"]
-cnx-software.com	a[href^="https://rock.sh/"]
 cnx-software.com	img[alt="ArmSoM CM5 - Raspberry Pi CM4 alternative with Rockchip RK3576 SoC"]
 cnx-software.com	img[alt="Cincoze industrial GPU computers"]
 cnx-software.com	img[alt="I-PI SMARC Intel Amston Lake devkit"]
@@ -2398,8 +2363,7 @@ codesnse.com	[href^="https://play.google.com/"]
 codesnse.com	img[fetchpriority]
 codex-resets.com	.sponsor-mobile
 codex-resets.com	.sponsor-rail
-coffeeordie.com	.BannerPromo-desktop
-coffeeordie.com	div.HtmlModule > [href]
+coffeeordie.com	.builder-block > picture
 coin360.com	.GuYYbg
 coin360.com	.b5BiRm
 coin360.com	.y49o7q
@@ -2585,6 +2549,7 @@ content.techgig.com	.top-banner-bx
 contractpharma.com	.modal-backdrop
 controlc.com	[href^="http://redact.dev"]
 controleng.com	.advertisement
+controllerstech.com	a[rel*="sponsored"]
 convallariaslibrary.com	.code-block
 convars.com	.da14
 conversanttraveller.com	#text-39
@@ -2607,10 +2572,10 @@ coolmathgames.com	.leaderboard
 coolors.co	#header_nav + a
 coolors.co	.carbon-cad
 coolors.co	a[href*="srv.Buysellads.com"]
-coolsoft.altervista.org	#block-block-30
-coolsoft.altervista.org	#content-right-floatbox
+copilot.com	div[data-testid="lastChatMessage"] + div[aria-live="polite"][aria-atomic="true"]
 copilot.microsoft.com	.b_ad
 copilot.microsoft.com	div[data-testid="ads-card"]
+copilot.microsoft.com	div[data-testid="lastChatMessage"] + div[aria-live="polite"][aria-atomic="true"]
 coralspringstalk.com	.g
 coralspringstalk.com	.wpbdp-listings-widget-list
 core77.com	.lower_ad_wrap
@@ -2626,7 +2591,10 @@ corvetteblogger.com	.widget_custom_html
 corvetteforums.com	#sidetilewidth
 corvetteforums.com	aside > center
 coryarcangel.com	.banner
+cosmeticsbusiness.com	.a1vert
+cosmeticsbusiness.com	.a1vert-inner
 cosmeticsbusiness.com	.ads
+cosmeticsbusiness.com	.modal-overlay
 cosmopolitan.in	.adMainWrp
 cosmopolitan.in	.adtext
 costco.ca	[data-bi-placement="Criteo_Product_Display_Page_Espot"]
@@ -2681,7 +2649,6 @@ cpubenchmark.net	.banner-block
 cpuid.com	#console_log
 cracked-games.org	.widget_metaslider_widget
 crackedresource.com	a[href^="https://popcornpump.xyz/"]
-crackllc.com	.onp-sl-social-locker
 craigclassifiedads.com	#ads
 crankers.com	.ai_widget
 crash.net	#cmg-vsly
@@ -2701,6 +2668,7 @@ creativecow.net	.cowtracks-sidebar-with-cache-busting
 creativecow.net	.cowtracks-target
 creativeuncut.com	.abox-s_i
 creativeuncut.com	.abox-s_i2
+creazilla.com	div[style^="position"][style*="min-height"][style*="0px"]
 creepypasta.com	center:has(+ #ad-container-1)
 cricbuzz.com	.cbz-leaderboard-banner
 cricfy.net	.code-block
@@ -2746,10 +2714,13 @@ crypto.news	#cn-footer-sticky-placeholder
 crypto.news	#cn-header-placeholder
 crypto.news	.a49292cf69626
 crypto.news	.b6470de94dc
+crypto.news	.footer-sticky-placeholder
 crypto.news	.rexas-presale
 crypto.news	.sponsored-button-group
+crypto.news	[data-rail-corner]
 cryptobriefing.com	.ad-banner
 cryptobriefing.com	.ai-track
+cryptobriefing.com	.cbr-adband
 cryptobriefing.com	.code-block
 cryptobriefing.com	.na-item.item
 cryptocompare.com	.front-page-info-wrapper
@@ -2768,6 +2739,8 @@ cryptonews.com	[href^="https://rapi.cryptonews.com/"]
 cryptonews.net	.vert-public
 cryptonewsz.com	[class*="clickout-"]
 cryptonomist.ch	.ads
+cryptonomist.ch	.cn-aff
+cryptonomist.ch	.cn-sec--partner
 cryptopolitan.com	.elementor-element-094410a
 cryptopotato.com	.code-block
 cryptopotato.com	[class*="clickout-"]
@@ -2803,6 +2776,7 @@ css3generator.com	.gotta-pay-the-bills
 cssbattle.dev	#sponsor
 cssbattle.dev	.sponsor-container
 csst.at	.max-h-48
+csst.at	a[href^="/go/"]
 csstats.gg	#faceit-banner
 csstats.gg	.banner
 csstats.gg	[href*="bit.ly/"]
@@ -2842,6 +2816,7 @@ cults3d.com	a.tbox-thumb[href^="https://us.store.flsun3d.com/"]
 cults3d.com	a.tbox-thumb[href^="https://www.kickstarter.com/"]
 cults3d.com	a.tbox-thumb[href^="https://www.sunlu.com/"]
 cults3d.com	div[data-zone-bsa]
+culturealberta.com	.mv-video-target
 culturemap.com	.z-ad
 cumbriacrack.com	[data-hbwrap]
 curiosmos.com	.advertisement
@@ -2856,15 +2831,17 @@ curvyfemales.com	.im-show
 cut-fly.com	.banner-inner
 cutdl.xyz	.banner
 cutecoloringpagesforkids.com	.mv-trellis-feed-unit
-cutpaid.com	center
 cutyt.com	.d-xl-block
 cvltnation.com	img[width="300"]
 cvs.com	.stencil-criteo-shelf
 cvs.com	cvs-shop-product-shelf-container[shelf-type*="criteoType"]
 cwtvembeds.com	.hola_top_element
+cxtvlive.com	.cxa
+cxtvlive.com	.cxa-old
 cyberciti.biz	.amp-wp-4ed0dd1
 cyberdaily.au	#mm-azk560023-zone
 cyberdaily.au	.b-topLeaderboard
+cyberinsider.com	.mai-notice
 cybernews.com	.ad-campaign__aside
 cybernews.com	.bitdefender-campaign
 cybernews.com	.partner-content-block
@@ -2875,6 +2852,7 @@ cyberscore.live	.partner-rb
 cyberscore.live	.partner-rb-full-page
 cyberscore.live	.wrapper-partner-rb
 cybersecuritynews.com	.td-header-sp-recs
+cybo.com	.ad-container
 cyclenews.com	#pamnew
 cycling.today	.td-banner-wrap-full
 cyclingflash.com	#cyclingflash_web_down
@@ -2977,6 +2955,7 @@ dailymail.co.uk	[data-is-sponsored="true"]
 dailymail.com	.billboard-container
 dailymail.com	.mol-products-module
 dailymaverick.co.za	.sponsored
+dailymotion.com	[class*="WatchingDiscoveryDesktop__adSection___"]
 dailymotion.com	div[class^="AdBanner"]
 dailymotion.com	div[class^="DisplayAd"]
 dailymotion.com	div[class^="NewWatchingDiscovery__adSection"]
@@ -3084,12 +3063,8 @@ datetimego.com	.mobile-only
 datingscammer.info	.stream-item
 datpiff.com	#leaderboard
 datpiff.com	.skyscraper
-daventryexpress.co.uk	.banner
-daventryexpress.co.uk	[data-type="AdRowBillboard"]
-daventryexpress.co.uk	div[class^="AdLoadingText"]
-daventryexpress.co.uk	div[class^="SidebarAds_"]
-daventryexpress.co.uk	div[class^="helper__AdContainer"]
-daventryexpress.co.uk	div[data-ads-params]
+daventryexpress.co.uk	#topBanner
+daventryexpress.co.uk	.exco-video-player
 davidjones.com	.criteo-carousel-wrapper
 davidwalsh.name	.sidebar-sda-large
 davidwalsh.name	[href="https://requestmetrics.com/"]
@@ -3111,6 +3086,7 @@ dcrainmaker.com	.widget-1
 dcrainmaker.com	.widget_custom_html
 dcsuk.info	.mpu
 dead-frog.com	#site_top
+deadline.com	.boomerang
 deadspin.com	article.postlist__item:has(.meta__network)
 dealsonwheels.co.nz	#banner
 dearbornmarket.com	div[class^="ColListing"]:has(div[data-testid^="Sponsored"])
@@ -3146,6 +3122,7 @@ defenseworld.net	#mb-bar
 defenseworld.net	[href^="https://www.marketbeat.com/scripts/redirect.aspx"]
 defiantamerica.com	.defia-widget
 defkey.com	.stickyTop
+delfi.lt	.banner--square
 delicious.com.au	.news-video
 delicious.com.au	.prom-header
 delish.com	.ad-container
@@ -3166,34 +3143,25 @@ depositfiles.com	.banner1
 depressionforums.org	#tdi_72
 depressionforums.org	.tdi_66
 derbund.ch	div[class^="TopAds"]
-derbyshiretimes.co.uk	.banner
-derbyshiretimes.co.uk	[data-type="AdRowBillboard"]
-derbyshiretimes.co.uk	div[class^="AdLoadingText"]
-derbyshiretimes.co.uk	div[class^="SidebarAds_"]
-derbyshiretimes.co.uk	div[class^="helper__AdContainer"]
-derbyshiretimes.co.uk	div[data-ads-params]
+derbyshiretimes.co.uk	#topBanner
+derbyshiretimes.co.uk	.exco-video-player
 derbytelegraph.co.uk	.topbox-cls-placeholder
+derbyworld.co.uk	#topBanner
 derbyworld.co.uk	.banner
-derbyworld.co.uk	[data-type="AdRowBillboard"]
-derbyworld.co.uk	div[class^="AdLoadingText"]
-derbyworld.co.uk	div[class^="SidebarAds_"]
-derbyworld.co.uk	div[class^="helper__AdContainer"]
-derbyworld.co.uk	div[data-ads-params]
+derbyworld.co.uk	.exco-video-player
 dereeze.com	.ai-track
 derehamtimes.co.uk	.advert
 dermatologytimes.com	.pb-24
 dermatologytimes.com	.sm\:w-\[728px\]
 dermnetnz.org	.advert
 dermnetnz.org	.advertisement__wrap
+dermnetnz.org	.trendMD
 dermstore.com	.integration-sponsored-ads-pdp-container
 dermstore.com	.sponsored-product-plp
 dermstore.com	li.sponsoredProductsList
+derryjournal.com	#topBanner
 derryjournal.com	.banner
-derryjournal.com	[data-type="AdRowBillboard"]
-derryjournal.com	div[class^="AdLoadingText"]
-derryjournal.com	div[class^="SidebarAds_"]
-derryjournal.com	div[class^="helper__AdContainer"]
-derryjournal.com	div[data-ads-params]
+derryjournal.com	.exco-video-player
 desdelinux.net	.publi
 deseret.com	.Ad-space
 deshdoaba.com	.site-branding
@@ -3242,12 +3210,9 @@ developingtelecoms.com	.advert
 devhints.io	.pubbox
 devondispatch.ca	.featured-video
 devonlive.com	.topbox-cls-placeholder
+dewsburyreporter.co.uk	#topBanner
 dewsburyreporter.co.uk	.banner
-dewsburyreporter.co.uk	[data-type="AdRowBillboard"]
-dewsburyreporter.co.uk	div[class^="AdLoadingText"]
-dewsburyreporter.co.uk	div[class^="SidebarAds_"]
-dewsburyreporter.co.uk	div[class^="helper__AdContainer"]
-dewsburyreporter.co.uk	div[data-ads-params]
+dewsburyreporter.co.uk	.exco-video-player
 dexerto.com	#player-wrapper
 dexerto.com	#primis-player
 dexerto.com	.bg-neutral-grey-4.items-center
@@ -3396,12 +3361,9 @@ domaintyper.com	a[href^="https://www.kqzyfj.com/"]
 dominicantoday.com	#header-banners
 dominicantoday.com	.banner
 domusweb.it	.adv
+doncasterfreepress.co.uk	#topBanner
 doncasterfreepress.co.uk	.banner
-doncasterfreepress.co.uk	[data-type="AdRowBillboard"]
-doncasterfreepress.co.uk	div[class^="AdLoadingText"]
-doncasterfreepress.co.uk	div[class^="SidebarAds_"]
-doncasterfreepress.co.uk	div[class^="helper__AdContainer"]
-doncasterfreepress.co.uk	div[data-ads-params]
+doncasterfreepress.co.uk	.exco-video-player
 donedeal.ie	div[class^="DFP__StyledAdSlot-"]
 donegaldaily.com	.inpage_banner
 dongknows.com	.dkt-amz-deals
@@ -3413,8 +3375,6 @@ doodle.com	.JupiterLayout__right-placement-container
 doodle.com	.jupiter-placement-header-module_jupiter-placement-header__label__caUpc
 doodle.com	[class*="ad-slot"]
 doodrive.com	.uk-margin > [href] > img
-doofree88.com	.go-hard
-doofree88.com	.placeholder
 doordash.com	.carousel-virtual-wrapper:has([href*="collection_type=sponsored_brand"])
 doordash.com	.ccdtLs:has([data-testid="sponsored:Sponsored"])
 doordash.com	.hDHYLH.sc-bd87b8a6-0
@@ -3426,6 +3386,7 @@ dosgamesarchive.com	.banner_container
 dot.la	.job-wrapper
 dotesports.com	#gg-masthead
 dotesports.com	.wp-block-gamurs-ad
+dotnetfiddle.net	.container-sponsor
 douglas.at	[class="cms-criteo"]
 douglas.be	[class="cms-criteo"]
 douglas.ch	[class="cms-criteo"]
@@ -3573,7 +3534,6 @@ duplichecker.com	[href*="grammarly.com"]
 duplichecker.com	[href="https://www.duplichecker.com/gcl"]
 duplichecker.com	ccc, spavn, spannndx, [class^="alkjhg"], a[href="https://www.duplichecker.com/cc"], .mt-3:has(> #img7), .mt-3:has(> #img7), div:has(> #img4)
 durhamtimes.co.uk	.mpu
-dustinabbott.net	center > a > img
 dutchnews.nl	.ad-container
 dutchnews.nl	.small-add-block
 dvdsreleasedates.com	#ad-movie
@@ -3599,8 +3559,6 @@ earther.com	article.postlist__item:has(.meta__network)
 eastlondonadvertiser.co.uk	.advert
 eastlothiancourier.com	.mpu
 eastoregonian.com	.one_by_one_group
-easypet.com	.kadence-conversion-inner
-easypet.com	div.kt-inside-inner-col > div.wp-block-kadence-rowlayout
 eater.com	[data-concert="desktop_leaderboard_variable"]
 eater.com	[data-concert="desktop_network_river"]
 eater.com	[data-concert="frontpage_hero_desktop"]
@@ -3663,8 +3621,6 @@ edarabia.com	.mpu-300
 edarabia.com	.sky-600
 edhrec.com	div[class^="Leaderboard_"]
 edinburghlive.co.uk	.topbox-cls-placeholder
-editpad.org	#floorad-wrapper
-editpad.org	.edsec
 edmontonjournal.com	.featured-video
 edmontonsun.com	.featured-video
 edmunds.com	.car-news-marquee
@@ -3675,6 +3631,8 @@ edn.com	#SideBarWrap
 edn.com	#bannerWrap
 edp24.co.uk	.advert
 educationtimes.com	div[class]:has(> div[class] > div[id^="div-gpt-ad"])
+edugeek.net	#ipsLayout_mainArea > .ipsResponsive_hidePhone
+edugeek.net	#rev-0-1
 eel.surf7.net.my	#left
 eel.surf7.net.my	#right
 eenewseurope.com	#superBanner
@@ -3760,6 +3718,7 @@ embed.listcorp.com	a[href^="https://j.moomoo.com/"]
 embedsun.cc	[id^="bg_wrap_"]
 emergencyemail.org	.footer
 emobilityplus.com	.code-block
+emojipedia.org	.h-\[112px\]
 emojipedia.org	.h-\[282px\]
 emojipedia.org	.h-\[312px\]
 emojipedia.org	div[class="flex flex-col items-center md:order-1"]
@@ -3770,9 +3729,9 @@ empflix.com	.col-xs-6:not([data-vid])
 empflix.com	.lastLiAvx
 empflix.com	.mewDv
 empflix.com	.padAdvx
-empireonline.com	.advertWrapper_billboard__npTvz
-empireonline.com	.article_adContainer--filled__vtAYe
-empireonline.com	.article_billboard__X_edx
+empireonline.com	.adContainer--inline
+empireonline.com	.advertWrapper-module-scss-module__d8UN5a__billboard
+empireonline.com	.article-module-scss-module__5a0vDq__billboard
 emptycharacter.com	.video-js
 emtbforums.com	.samCodeUnit
 en.namu.wiki	div[id][class]:empty
@@ -3829,6 +3788,7 @@ epmonthly.com	.polis-target
 eporner.com	.mb:has(> .adnative-1x1)
 eppingforestguardian.co.uk	.promoted-block
 eprop.co.za	.bannergroup
+eqmusicblog.com	#cb-bg-to
 equipmentworld.com	.ad-container
 ericdraken.com	^script[async]
 ericpetersautos.com	#block-6
@@ -3889,6 +3849,7 @@ etsy.com	[data-page-type="listing_page_similar_listings_row"]:has([id^="ad-listi
 etsy.com	[data-page-type="market"]:has([id^="ad-listing-title-"])
 etsy.com	[data-page-type="similar-listing-page"]:has([id^="ad-listing-title-"])
 etsy.com	ul[data-results-grid-container] li:has([id^="ad-listing-title-"])
+etvbharat.com	.gpt-ads__wrapper
 etxt.biz	.mod-cabinet__sidebar-adv
 etxt.biz	.mod-cabinet__sidebar-info
 etymonline.com	.adContainer--6CVz1
@@ -3925,6 +3886,7 @@ europeangaming.eu	#mvp-leader-wrap > a[href^="https://www.softswiss.com/"]
 europeanpharmaceuticalreview.com	.europ-fixed-footer
 europeanpharmaceuticalreview.com	.leaderboard
 europeantimes.news	.tdi_71
+europeantour.com	.advertisement
 eurovisionworld.com	.teaser_flex_united24
 euroweeklynews.com	#banner-970
 euroweeklynews.com	.banner-970
@@ -3937,6 +3899,7 @@ ev-database.org	.adslot_detail1
 ev-database.org	.adslot_detail2
 eve-search.com	[height="90"]
 eveningnews24.co.uk	.advert
+eventbrite.com	div[class*="__feedCardCell"]:has([class*="EventCardPromoted"])
 eventcinemas.co.nz	.ads
 evertiq.com	.bnr
 everydaykoala.com	[class*="__adspot-title-container"]
@@ -3964,6 +3927,7 @@ evoke.ie	#ev_desktop_mpu1
 evoke.ie	.evoke_billboard_single
 evoke.ie	.jw-player-video-widget
 evreporter.com	.widget_media_image:not(:has(a[href^="https://evreporter.com/"]))
+evsandbeyond.co.nz	.evsb-sponsors
 evtech.news	.article-ad-widget
 evtech.news	.article-top-hero-ad
 evtech.news	.home-intel-ad-stack
@@ -3974,7 +3938,6 @@ ew.com	#article__primary-video-jw_1-0
 eweek.com	#bottom-footer-fixed-slot
 eweek.com	#inline-top
 eweek.com	#sticky-bottom
-ewn.co.za	.bg-surface-03.text-content-secondary.space-y-\[0\.1875rem\].p-spacing-s.flex.flex-col.w-max.mx-auto
 ex-foary.com	.banner-inner
 examiner.com.au	#billboard-container
 examinerlive.co.uk	.topbox-cls-placeholder
@@ -4027,7 +3990,6 @@ f1gamesetup.com	.supp-sense-desk-large
 f1gamesetup.com	.supp-sense-sidebar-box-large
 f1gamesetup.com	.supp-sidebar-box
 f1i.com	.affiche
-f1livegp.net	#blockblockA
 f1network.net	#billboard
 f1oversteer.com	.wp-block-grvmedia-grv-video
 f1technical.net	img[alt="Amazon"]
@@ -4079,12 +4041,9 @@ faithpot.com	.inarticle-ad
 fakenamegenerator.com	.bcsw
 fakenhamtimes.co.uk	.advert
 fakeupdate.net	#itemz
+falkirkherald.co.uk	#topBanner
 falkirkherald.co.uk	.banner
-falkirkherald.co.uk	[data-type="AdRowBillboard"]
-falkirkherald.co.uk	div[class^="AdLoadingText"]
-falkirkherald.co.uk	div[class^="SidebarAds_"]
-falkirkherald.co.uk	div[class^="helper__AdContainer"]
-falkirkherald.co.uk	div[data-ads-params]
+falkirkherald.co.uk	.exco-video-player
 falmouthpacket.co.uk	.promoted-block
 familyhandyman.com	#ads-container-single
 familyhandyman.com	#gch-prearticle-container
@@ -4185,6 +4144,7 @@ fc-lc.com	#iframe_id
 fc-lc.com	.captcha-page .box-main > a[href][target="_blank"] > img
 fc.lc	#ad
 fc.lc	.banner-inner
+fcportables.com	.code-block
 fctables.com	.box-width > .hidden-xs
 fdiintelligence.com	.mid-desktop
 fdiintelligence.com	.o-ads
@@ -4211,22 +4171,21 @@ festyy.com	.skip-advert
 fetishburg.com	div.spot
 fetishshrine.com	.adv-aside
 fextralife.com	#content-add-a
+ffnews.com	.h-\[90px\]
 fiches-auto.fr	#bulle_avvis
 fiddlehangout.com	.premiere-sponsors
 fieggen.com	#sponsors
 fiercebiotech.com	.t1-ad-slot
+fifetoday.co.uk	#topBanner
 fifetoday.co.uk	.banner
+fifetoday.co.uk	.exco-video-player
 fifetoday.co.uk	.iehxDO
-fifetoday.co.uk	[data-type="AdRowBillboard"]
-fifetoday.co.uk	div[class^="AdLoadingText"]
-fifetoday.co.uk	div[class^="SidebarAds_"]
-fifetoday.co.uk	div[class^="helper__AdContainer"]
-fifetoday.co.uk	div[data-ads-params]
 fifplay.com	.sponsored
 fijisun.com.fj	.widget-1
 fijisun.com.fj	.widget-3
 fijivillage.com	[href="https://psh.com.fj/cardiac/"]
 file.io	.lw_ad
+filecatchers.com	.code-block
 filecrypt.cc	[onclick*="/linkonclick.com/"]
 filecrypt.cc	[style*="background:url(https://static.filecrypt.to/images/"]
 filecrypt.co	[onclick*="/linkonclick.com/"]
@@ -4273,6 +4232,7 @@ filmmakermagazine.com	.banner
 filmschoolrejects.com	#custom_html-6
 fimfiction.net	.sponsor-reminder
 finalboss.io	ins.adsbygoogle
+finance.biggo.com	.AdSlot_container__FaFmg
 finance.yahoo.com	#mrt-node-Lead-0-Ad
 finance.yahoo.com	.ad-lrec3
 finance.yahoo.com	.iframe-resizer-container:has(> iframe[data-testid="offers-cds-iframe"])
@@ -4397,7 +4357,7 @@ floridapolitics.com	.dfad
 floridasportsman.com	.content-banner-section
 floridasportsman.com	.video-detail-player
 floridianpress.com	.enhanced-text-widget
-flotrack.org	.lazy-leaderboard-container
+flotrack.org	[data-slot]
 flowmountainbike.com	.code-block
 flsaudio.com	.altumcode-coupon-content
 flsentinel.com	img[width="300"]
@@ -4682,6 +4642,7 @@ freedownloadmanager.org	.download_block
 freeemailvalidator.com	#offers
 freeemailvalidator.com	.advertise
 freegames.org	#gla
+freeicons.io	.ad-div
 freeiplookup.com	#offers
 freeiplookup.com	.advertise
 freeiptvplayer.net	.iptv_ads
@@ -4691,6 +4652,7 @@ freemalaysiatoday.com	.ads-medium-desktop
 freemalaysiatoday.com	.ads-tall-desktop
 freemalaysiatoday.com	.h-\[260px\]
 freemalaysiatoday.com	.header-banner
+freenote.biz	a > img[src^="https://i.postimg.cc/"]
 freeonlineapps.net	.sp
 freeopenvpn.org	.ipspeed
 freeopenvpn.org	div[style^="display: block"][style*="width: 336px"]
@@ -4724,11 +4686,13 @@ freetetris.org	[style^="display"]:has([onclick][href])
 freethesaurus.com	#qk1
 freethesaurus.com	#qk2
 freethesaurus.com	#qk5
+freetv.studio	.items-center.flex-col:has(> div > [rel~="sponsored"])
 freeviewmovies.com	#pause-container
 freewebarcade.com	.pnum
 freewebarcade.com	.rsads
 freewebarcade.com	.rxads
 freewebarcade.com	.rxse
+freightwaves.com	[href^="https://academy.freightwaves.com/"]
 frequence-radio.com	#pub_listing_top
 fresh-babes.com	#XXXGirls
 freshdirect.com	[class*="ProductsGrid_grid_item"]:has([data-testid="marketing tag"])
@@ -4761,6 +4725,7 @@ ftvlive.com	#sidebar-one-wrapper
 ftvlive.com	.sqs-block-image-link
 ftw.usatoday.com	#ad--home-well-wrapper
 ftw.usatoday.com	.gdcg-oplist
+fuck-claude.vercel.app	.sponsors
 fuckdy.com	.fkd-inban
 fuckmonstercock.com	.znaipn
 fuckmonstercock.com	.ztkady
@@ -4786,6 +4751,7 @@ futbol24.com	.skyscrapper
 futurecurrencyforecast.com	.cwc-tor-widget
 futurism.com	#pw-iab-leaderboard
 futurism.com	#pw-top-right-sidebar-aib
+futurism.com	.mgid-container
 fux.com	.autonextAd
 fxempire.com	#header-ads-block
 fxempire.com	.dKBfBG
@@ -4853,11 +4819,9 @@ gamemodding.com	.big_banner
 gamemodding.com	.right_banner
 gamenguides.com	.wp-block-image
 gamepadla.com	.gpPartnerCard
-gamepadla.com	.pMain:has(a[href^="/go/"])
-gamepadla.com	.pMain:has(div[class^="asd_"])
-gamepadla.com	.pMain:has(div[title="Partner placement"])
-gamepadla.com	.panel-container:has(.media-header-row-item)
-gamepadla.com	a[href^="https://www.amazon.com/"] + div + picture
+gamepadla.com	.pMain + div:not([class])[style*="aspect-ratio"]
+gamepadla.com	.panel-container:has(img[src*="/upload/slider/"])
+gamepadla.com	div:has(> div > div > a[href^="/visit/"][href*="cmp=slider"])
 gamepedia.com	[id^="siderail_"]
 gamepix.com	div[id^="gpx-banner"]
 gameplay.tips	.ads_sticky
@@ -4918,6 +4882,7 @@ gamershit.altervista.org	[src="float.htm"]
 gamersocialclub.ca	.wpa
 gamertweak.com	#nn_mpu1
 gamertweak.com	#nn_mpu2
+gamertweak.com	.ad-fixed-container
 gamertweak.com	.adcontainer
 gamertweak.com	.bannerdiv
 gamertweak.com	.code-block
@@ -4950,6 +4915,8 @@ gamesadshopper.com	.ad1
 gamesadshopper.com	.ads
 gamescensor.com	#HTML2
 gamescensor.com	#HTML6
+gamesdb.launchbox-app.com	#gamesdb-game-overview
+gamesdb.launchbox-app.com	.nitro-ad-placement
 gamesfree.com	#banner-top1
 gamesfree.com	#banner300
 gamesfree.com	.feat-coll
@@ -4966,6 +4933,7 @@ gameslol.net	.pubGside
 gameslol.net	.pub_header
 gamespot.com	#block-72
 gamespot.com	.fandom-ad-wrapper
+gamesradar.com	.bf-banner
 gamesradar.com	.dfp-leaderboard-container
 gamesradar.com	.in-article
 gamesradar.com	.jwplayer__widthsetter
@@ -5063,6 +5031,7 @@ geekflare.com	.x-article-818cc9d4
 geekhistory.com	.adsense
 geeksforgeeks.org	#text-15
 geeksforgeeks.org	#text-16
+geeksforgeeks.org	.saleModalPanel
 geeksforgeeks.org	.textBasedMannualAds_2
 geeksforgeeks.org	.three90RightBarBanner
 geeksforgeeks.org	div[id^="GFG_AD_"]
@@ -5171,6 +5140,7 @@ girlsofdesire.org	a[href^="/out"]
 girlsofdesire.org	div[data-width="600"]
 girlswithmuscle.com	.hb-static-banner-div
 girlswithmuscle.com	.hb-video-ad
+github.com	div[data-ccr-holiday-offer-card]
 giveawayoftheday.com	.center_ab
 giveawayoftheday.com	.top_ab
 givemesport.com	.ad-zone-container-sidebar-default
@@ -5209,12 +5179,9 @@ gjirafa.com	[id^="gjc"]
 glam.com	.before-ad
 glasgowlive.co.uk	.topbox-cls-placeholder
 glasgowtimes.co.uk	.mar-leaderboard--top
+glasgowworld.com	#topBanner
 glasgowworld.com	.banner
-glasgowworld.com	[data-type="AdRowBillboard"]
-glasgowworld.com	div[class^="AdLoadingText"]
-glasgowworld.com	div[class^="SidebarAds_"]
-glasgowworld.com	div[class^="helper__AdContainer"]
-glasgowworld.com	div[data-ads-params]
+glasgowworld.com	.exco-video-player
 glassalmanac.com	.code-block
 gleanster.com	#overlay
 glennbeck.com	#sPost_0_0_5_0_15_5_0_1_2_0
@@ -5294,6 +5261,7 @@ gogoanime.co.in	[style*="z-index:"]
 gojoebruin.com	.style_k8mr7b-o_O-style_1ts1q2h
 gokunming.com	.prom
 goldderby.com	.adma
+goldderby.com	.boomerang
 goldenstateofmind.com	[data-concert="desktop_leaderboard_variable"]
 goldenstateofmind.com	[data-concert="leaderboard_top_tablet_desktop"]
 goldprice.org	.kenbi
@@ -5395,7 +5363,8 @@ gransnet.com	#rcol_lower_mpu
 gransnet.com	#rcol_mpu
 graphic.com.gh	a[href^="/adverts/"]
 graziadaily.co.uk	.adContainer--inline
-graziadaily.co.uk	.advertWrapper_billboard__npTvz
+graziadaily.co.uk	.advertWrapper-module-scss-module__d8UN5a__billboard
+graziadaily.co.uk	.article-module-scss-module__5a0vDq__billboard
 graziadaily.co.uk	.article_adContainer__qr_Hd
 greatandhra.com	.AdinHedare
 greatandhra.com	._201223_
@@ -5425,7 +5394,7 @@ greekcitytimes.com	.greek-2after-post
 greekcitytimes.com	.greek-2content
 greekreporter.com	.code-block
 greekreporter.com	.tdi_18
-greekreporter.com	center > p > [href]
+greekreporter.com	.widget_media_image
 greencarreports.com	.adv-spacer
 greenmatters.com	.fBAwDM
 greensboro.com	.modal, .modal-backdrop
@@ -5437,6 +5406,7 @@ greyhound-data.com	td[width="160"]
 greyhound-data.com	ul.ppts
 griceconnect.com	.item-sponsored
 gridinsoft.com	#modal-leave
+gridinsoft.com	.am-report-anchor
 gridinsoft.com	.banner
 gridinsoft.com	[data-report-ad]
 grit.com	#GMTK_Bottom_728x90
@@ -5449,7 +5419,6 @@ groovypost.com	div[class^="groov-adsense-"]
 groupon.com	.px-0:has([data-bhw="DealCarousel-SponsoredDeals"])
 groupon.com	[data-bhc$="sponsored_carousel"]
 groupon.com	figure[data-clickurl^="https://api.groupon.com/sponsored/"]
-gsm-solution.com	#adblock-blocker-overlay
 gsmarena.com	#opt300x250
 gsmarena.com	#subHeader:has(> #topAdv)
 gsmarena.com	.adv
@@ -5573,12 +5542,9 @@ haggen.com	.pc-grid-prdItem:has(span[data-qa="prd-itm-spnsrd"])
 hairboutique.com	div[style*="width:300px"]
 haitiantimes.com	.below-header-widgets
 halesowennews.co.uk	.promoted-block
+halifaxcourier.co.uk	#topBanner
 halifaxcourier.co.uk	.banner
-halifaxcourier.co.uk	[data-type="AdRowBillboard"]
-halifaxcourier.co.uk	div[class^="AdLoadingText"]
-halifaxcourier.co.uk	div[class^="SidebarAds_"]
-halifaxcourier.co.uk	div[class^="helper__AdContainer"]
-halifaxcourier.co.uk	div[data-ads-params]
+halifaxcourier.co.uk	.exco-video-player
 halsteadgazette.co.uk	.promoted-block
 hamhigh.co.uk	.advert
 hamodia.com	.g
@@ -5598,12 +5564,9 @@ hannaherald.com	.featured-video
 hannity.com	.banner_ad
 happi.com	.modal-backdrop
 hapskorea.com	[height="300"]
+harboroughmail.co.uk	#topBanner
 harboroughmail.co.uk	.banner
-harboroughmail.co.uk	[data-type="AdRowBillboard"]
-harboroughmail.co.uk	div[class^="AdLoadingText"]
-harboroughmail.co.uk	div[class^="SidebarAds_"]
-harboroughmail.co.uk	div[class^="helper__AdContainer"]
-harboroughmail.co.uk	div[data-ads-params]
+harboroughmail.co.uk	.exco-video-player
 hard-drive.net	.ai_widget
 hard-drive.net	.code-block
 hardcoregamer.com	.ad-zone-container-sidebar-default
@@ -5619,20 +5582,14 @@ hardwaretimes.com	.stream-item-size
 harimanga.me	[style*="z-index:"]
 harpersbazaar.in	.add_box
 harpersbazaar.in	.add_wrapper
+harrogateadvertiser.co.uk	#topBanner
 harrogateadvertiser.co.uk	.banner
-harrogateadvertiser.co.uk	[data-type="AdRowBillboard"]
-harrogateadvertiser.co.uk	div[class^="AdLoadingText"]
-harrogateadvertiser.co.uk	div[class^="SidebarAds_"]
-harrogateadvertiser.co.uk	div[class^="helper__AdContainer"]
-harrogateadvertiser.co.uk	div[data-ads-params]
+harrogateadvertiser.co.uk	.exco-video-player
 harrowonline.org	.code-block
 harrowtimes.co.uk	.promoted-block
+hartlepoolmail.co.uk	#topBanner
 hartlepoolmail.co.uk	.banner
-hartlepoolmail.co.uk	[data-type="AdRowBillboard"]
-hartlepoolmail.co.uk	div[class^="AdLoadingText"]
-hartlepoolmail.co.uk	div[class^="SidebarAds_"]
-hartlepoolmail.co.uk	div[class^="helper__AdContainer"]
-hartlepoolmail.co.uk	div[data-ads-params]
+hartlepoolmail.co.uk	.exco-video-player
 harvardmagazine.com	.adsbygoogle-block
 harveynorman.co.nz	.adserving
 harveynorman.com.au	.GelBrickHomePage_gam360-homepage-top-promo-banner-container__DKVgi
@@ -5681,6 +5638,7 @@ health.news	.UnderNavigationContainer
 healthbenefitstimes.com	#ad-image-below
 healthbenefitstimes.com	#google-adv-top
 healthday.com	.aside-collection-ad-slot
+healthdigest.com	.raptive-video-player
 healthgrades.com	[data-qa-target="leaderboard-ad"]
 healthinfo.healthengine.com.au	.code-block
 healthing.ca	.adslot
@@ -5736,12 +5694,9 @@ helpnetsecurity.com	#\37 7e27088_l1
 helpnetsecurity.com	.spotlight
 helpnetsecurity.com	[style*="max-height: 250"]
 helpwithwindows.com	#desc
+hemeltoday.co.uk	#topBanner
 hemeltoday.co.uk	.banner
-hemeltoday.co.uk	[data-type="AdRowBillboard"]
-hemeltoday.co.uk	div[class^="AdLoadingText"]
-hemeltoday.co.uk	div[class^="SidebarAds_"]
-hemeltoday.co.uk	div[class^="helper__AdContainer"]
-hemeltoday.co.uk	div[data-ads-params]
+hemeltoday.co.uk	.exco-video-player
 hentaigo.com	#text-10
 hentaigo.com	#text-22
 hentaigo.com	#text-7
@@ -5816,7 +5771,6 @@ history.com	.m-balloon-header--ad
 history.com	.m-in-content-ad
 history.com	.m-in-content-ad-row
 historycollection.com	div[class^="cis_add_block"]
-historydefined.net	.mv-ad-box
 historyextra.com	.stitcher-ad--dai-placeholder
 historyfacts.com	.vid-player
 historynet.com	.ad-container
@@ -5850,6 +5804,7 @@ holiday-weather.com	.resp-leaderboard
 hollywoodinsider.com	.code-block
 hollywoodlife.com	.ad--horizontal
 hollywoodreporter.com	.above-header-ad
+hollywoodreporter.com	.boomerang
 hollywoodreporter.com	[id^="jwplayer"]
 hollywoodunlocked.com	.code-block
 holyrood.com	.col--ad
@@ -5962,12 +5917,8 @@ htmldog.com	.bsa_it_ad
 http.dog	a[href^="https://http.app/"]
 http.dog	a[href^="https://searchbrothers.com/"]
 hubcloud.club	.ads-btns
-hucknalldispatch.co.uk	.banner
-hucknalldispatch.co.uk	[data-type="AdRowBillboard"]
-hucknalldispatch.co.uk	div[class^="AdLoadingText"]
-hucknalldispatch.co.uk	div[class^="SidebarAds_"]
-hucknalldispatch.co.uk	div[class^="helper__AdContainer"]
-hucknalldispatch.co.uk	div[data-ads-params]
+hucknalldispatch.co.uk	#topBanner
+hucknalldispatch.co.uk	.exco-video-player
 huddle.today	.huddle-big-box-placement
 huffingtonpost.co.uk	.advertisement
 huffingtonpost.co.uk	.entry__right-rail-width-placeholder
@@ -6065,6 +6016,7 @@ ideal.es	.voc-advertising
 idealhome.co.uk	.sponsored-post--placeholder
 idealista.com	.adv
 idiva.com	.ads
+idropnews.com	.ad-box
 idropnews.com	.floatfixAd
 idropnews.com	.ga-banner
 idropnews.com	.post_sponsorship
@@ -6094,10 +6046,18 @@ igi-global.com	.banner-carousel-item
 igi-global.com	.margin-bottom-15.inline-block-100
 igi-global.com	.width-100
 ign.com	.background-image.content-block
+ign.com	.pgOutstream
 ign.com	.wiki-bobble
 ign.com	.zad
+igorslab.de	#extras > #single-sticky + div:has(img)
+igorslab.de	.entry-content > a:has(> img):has(+ aside.ilab-ad-privacy-footer)
+igorslab.de	.entry-content > a:has(> img):not([href*="igorslab.de"]):has(~ aside.ilab-ad-privacy-footer)
 igorslab.de	.herald-sidebar
+igorslab.de	.widget_custom_html:has(> .widget-title + .textwidget:empty)
+igorslab.de	[data-igorslab-trackid]
 igorslab.de	a[href*="/linkout/"]
+igorslab.de	body > div:has(> [data-igorslab-trackid])
+igorslab.de	div[id^="advads_ad_widget-"]
 igraal.com	[data-ig-ga-cat="Ad"]
 iheart.com	.component-pushdown
 iheart.com	.component-recommendation
@@ -6160,17 +6120,9 @@ imgadult.com	.bottom_abs
 imgadult.com	.centered
 imgadult.com	.sidebar > div:first-of-type
 imgadult.com	.sidebar > h3:first-child
-imgbaron.com	#fadeinbox
-imgbaron.com	[src="https://imgbaron.com/chrome.ads.png"]
-imgbaron.com	p.newsbar_b
 imgbb.com	.abnr
 imgbox.com	#full-page-redirect
 imgburn.com	font[face="Arial"][size="1"]
-imgdrive.net	.blink
-imgdrive.net	.bottom_abs
-imgdrive.net	.centered
-imgdrive.net	.sidebar > div:first-of-type
-imgdrive.net	.sidebar > h3:first-child
 imggen.ai	div[id^="bsa-zone_"]
 imginn.com	.block-sulvo
 imginn.com	div[class$="-money"]
@@ -6256,7 +6208,17 @@ indianexpress.com	.osv-ad-class
 indianexpress.com	.rhs-banner-carousel
 indianexpress.com	.taboola-parent
 indianhealthyrecipes.com	.code-block
+indianmasterminds.com	.bodyAds
+indianmasterminds.com	.elementor > .elementor-element:has(> div.e-con-inner > div.elementor-widget-html div.bodyAds)
+indianmasterminds.com	.elementor-element > .elementor-widget-container > div:not([id]):has(> div.lazyloadads)
+indianmasterminds.com	.elementor-widget-html > .elementor-widget-container > div:not([id]):has(> div[id^="div-gpt-ad"][data-adcode])
+indianmasterminds.com	.elementor-widget-image > .elementor-widget-container:has(a:not([href^="https://indianmasterminds.com/"])[target="_blank"])
+indianmasterminds.com	.ftrstkyad
+indianweekender.co.nz	.ads
+indianweekender.co.nz	.ads_section
+indianweekender.co.nz	.iw-ad-image
 indiatimes.com	#adslot_wrapper
+indiatimes.com	#custom_ad_wrapper_0
 indiatimes.com	.PPD_ADS_JS
 indiatimes.com	.ad1
 indiatimes.com	.ads
@@ -6278,7 +6240,10 @@ indiatimes.com	.wdt-taboola
 indiatimes.com	.wzrk-overlay
 indiatimes.com	[href^="https://apnabazaar.indiatimes.com/"]
 indiatimes.com	div > .ad-wrapper-625
+indiatimes.com	div:has(> div[id^="div-gpt-ad-"][id*="-atf"])
 indiatimes.com	div[class="news-card col4"]
+indiatimes.com	div[data-type="in_view"]:has(> span + div .adWrapperPlaceholder > div[id^="div-gpt-ad-mrec"])
+indiatimes.com	li:has(> .adInv:only-child)
 indiatoday.in	#adbocker_alt
 indiatoday.in	.ad_bn.row
 indiatoday.in	.shopping__widget
@@ -6331,7 +6296,6 @@ infowars.com	a.css-1yw960t
 ingenuityfantasy.com	[id^="snack-"]
 inhabitat.com	.mn-wrapper
 inherentlyfunny.com	.break
-inkbotdesign.com	img[decoding="async"]
 inkworldmagazine.com	.modal-backdrop
 inlandvalleynews.com	.widget_goodlayers-1-1-banner-widget
 inoreader.com	#sinner_container
@@ -6388,6 +6352,7 @@ interest.co.nz	.story-tag-wrapper
 interestingengineering.com	.Ad_adContainer__XNCwI
 interestingengineering.com	.Ad_ad__hm0Ut
 interestingengineering.com	.t-h-\[280px\]
+interestingengineering.com	.z7MLOa_adContainer
 interglot.com	.adbox
 interior-news.com	.one_by_one_group
 internetretailing.com.au	.textwidget:has(> div > div[id^="IRN_Homepage_300x250"])
@@ -6681,6 +6646,7 @@ justjared.com	.top_rail_shell
 justjared.com	.tpd-ob-reserve
 justjared.com	.tpd-tcm-widget
 justjared.com	.widget_tpd_ad_widget
+justjared.com	ad-component
 justjaredjr.com	.top_rail_shell
 justlightnovels.com	.adsbyvli
 justthenews.com	#parentDiv0
@@ -6790,6 +6756,9 @@ kidderminstershuttle.co.uk	.promoted-block
 kids-in-mind.com	.AdvallyContainer
 kidspot.com.au	.secondary-video
 kidzone.ws	#adBanner
+kiiitv.com	.old-ad
+kiiitv.com	.old-taboola
+kiiitv.com	.old-universal-ad
 kijiji.ca	.adChoices-804693302
 kijiji.ca	.gqNGFh
 kijiji.ca	.jOwRwk
@@ -6955,6 +6924,7 @@ kvraudio.com	#kvr300600
 kvraudio.com	.kvrblockdynamic
 kyis.com	.textwidget
 kyivindependent.com	#article-banner-slot
+kyivindependent.com	.nts-ad
 kyivpost.com	.ad_between_paragraphs
 kyivpost.com	.b-title
 kyivpost.com	.widget-300-250
@@ -6967,14 +6937,13 @@ laist.com	.Page-above
 lakeconews.com	.mod_ijoomlazone
 lakelandtoday.ca	#leaderboard-container
 lakeshoreadvance.com	.featured-video
+lamag.com	#genesis-sidebar-primary
+lamag.com	.has-lg-margin-bottom:has(.mai-ad-unit)
+lamag.com	.mai-ad-video
 lambgoat.com	#pwDeskLbAtf-container
 lancashiretelegraph.co.uk	.promoted-block
-lancasterguardian.co.uk	.banner
-lancasterguardian.co.uk	[data-type="AdRowBillboard"]
-lancasterguardian.co.uk	div[class^="AdLoadingText"]
-lancasterguardian.co.uk	div[class^="SidebarAds_"]
-lancasterguardian.co.uk	div[class^="helper__AdContainer"]
-lancasterguardian.co.uk	div[data-ads-params]
+lancasterguardian.co.uk	#topBanner
+lancasterguardian.co.uk	.exco-video-player
 landandfarm.com	.header-banner
 landline.media	a[href*="/linkout/"]
 landreport.com	#sponsors
@@ -7010,6 +6979,7 @@ laserpointerforums.com	.banner
 lasprovincias.es	.voc-advertising
 last.fm	.recs-feed-item--ad
 last.fm	.tonefuze
+lastampausa.com	img[alt^="Static banner"]
 lastnighton.com	.header-billboard
 lastnighton.com	.mosaic-banner
 lastnighton.com	.style_k8mr7b-o_O-style_1ts1q2h
@@ -7033,6 +7003,8 @@ lawandcrime.com	.o-promo-unit
 lawandcrime.com	.promo-unit
 lawandcrime.com	.sidebar-hook
 lawandcrime.com	.sponsored
+lawcommentary.com	.lg\:h-\[300px\]
+lawcommentary.com	.placements-fade-in
 laweekly.com	.law_center_ad
 lawinsider.com	.section-inline-partner-ad
 lawlessrepublic.com	.header-billboard
@@ -7058,7 +7030,6 @@ leagueofgraphs.com	.raptive-log-sidebar
 leaked.cx	.promo-container
 learn-cpp.org	[href^="http://www.spoj.com/"]
 learn-cpp.org	[href^="https://codingforkids.io"]
-lebahmovie.com	.idmuvi-topbanner-aftermenu
 lebigdata.fr	.background-cover
 ledburyreporter.co.uk	.promoted-block
 ledger-enquirer.com	.zone
@@ -7075,6 +7046,7 @@ leechpremium.link	ins.adsbygoogle
 leechpremium.net	.adsbygoogle
 leeds-live.co.uk	.topbox-cls-placeholder
 leercapitulo.co	[style*="z-index:"]
+leetcode.com	.announcement-bar__container
 leetcode.com	.group\/ads
 leetcode.com	.lc-ads__241X
 leftlion.co.uk	.ll-ad
@@ -7090,24 +7062,16 @@ lehighvalleylive.com	#below-toprail
 lehighvalleylive.com	.revenue-display
 leicestermercury.co.uk	.topbox-cls-placeholder
 leighjournal.co.uk	.promoted-block
-leightonbuzzardonline.co.uk	.banner
-leightonbuzzardonline.co.uk	[data-type="AdRowBillboard"]
-leightonbuzzardonline.co.uk	div[class^="AdLoadingText"]
-leightonbuzzardonline.co.uk	div[class^="SidebarAds_"]
-leightonbuzzardonline.co.uk	div[class^="helper__AdContainer"]
-leightonbuzzardonline.co.uk	div[data-ads-params]
+leightonbuzzardonline.co.uk	#topBanner
+leightonbuzzardonline.co.uk	.exco-video-player
 lemonde.fr	.dfp__container
 leo.org	#adv-wbanner
 leonoticias.com	.voc-advertising
 leoweekly.com	[gpt-slot-config-id]
 leoweekly.com	[gpt-slot-div-id]
-lep.co.uk	.banner
+lep.co.uk	#topBanner
 lep.co.uk	.billboard
-lep.co.uk	[data-type="AdRowBillboard"]
-lep.co.uk	div[class^="AdLoadingText"]
-lep.co.uk	div[class^="SidebarAds_"]
-lep.co.uk	div[class^="helper__AdContainer"]
-lep.co.uk	div[data-ads-params]
+lep.co.uk	.exco-video-player
 lethbridgeherald.com	#stickybox
 lethbridgenewsnow.com	.lead-in
 lethbridgenewsnow.com	.pos-top
@@ -7115,24 +7079,9 @@ lethbridgenewsnow.com	.scroller
 letmejerk.com	.cams-widget
 letmejerk.com	.th:has(> span.th-ad)
 letmejerk.com	[class^="lmj"]
-letmejerk2.com	.cams-widget
-letmejerk2.com	.th:has(> span.th-ad)
-letmejerk2.com	[class^="lmj"]
 letmejerk3.com	.cams-widget
 letmejerk3.com	.th:has(> span.th-ad)
 letmejerk3.com	[class^="lmj"]
-letmejerk4.com	.cams-widget
-letmejerk4.com	.th:has(> span.th-ad)
-letmejerk4.com	[class^="lmj"]
-letmejerk5.com	.cams-widget
-letmejerk5.com	.th:has(> span.th-ad)
-letmejerk5.com	[class^="lmj"]
-letmejerk6.com	.cams-widget
-letmejerk6.com	.th:has(> span.th-ad)
-letmejerk6.com	[class^="lmj"]
-letmejerk7.com	.cams-widget
-letmejerk7.com	.th:has(> span.th-ad)
-letmejerk7.com	[class^="lmj"]
 letour.fr	.r-rentraps
 letras.com	.an-pub
 letras.com	.cnt-space-top
@@ -7202,13 +7151,8 @@ lilo.org	.lilo-ad-result
 limerickleader.ie	#abr_purchase_div
 limetorrents.ninjaproxy1.com	[href^="https://gamestoday.org/"]
 lincolnshirelive.co.uk	.topbox-cls-placeholder
-lincolnshireworld.com	.banner
-lincolnshireworld.com	.helper__AdContainer-sc-12ggaoi-0
-lincolnshireworld.com	[data-type="AdRowBillboard"]
-lincolnshireworld.com	div[class^="AdLoadingText"]
-lincolnshireworld.com	div[class^="SidebarAds_"]
-lincolnshireworld.com	div[class^="helper__AdContainer"]
-lincolnshireworld.com	div[data-ads-params]
+lincolnshireworld.com	#topBanner
+lincolnshireworld.com	.exco-video-player
 lindaikejisblog.com	.da
 lineageos18.com	#contentLocker
 lingohut.com	.al-board
@@ -7260,6 +7204,8 @@ linuxtoday.com	#tdi_46
 linuxtopia.org	.raCloseButton
 linuxtopia.org	.sidelinks > .sidelinks
 linuxtopia.org	[src^="/includes/index.php/?img="]
+liquipedia.net	.content-ad
+liquipedia.net	.fo-nttax-infobox-adbox
 listdle.com	.sponsored-card-bg
 listennotes.com	#ln_homepage_banner
 listennotes.com	#ln_side_banner
@@ -7309,12 +7255,8 @@ liverpoolecho.co.uk	div[data-testid^="commercial-"]
 liverpoolfc.com	#lfc_ads_article_pos_one
 liverpoolfc.com	#lfc_ads_home_pos_one
 liverpoolway.co.uk	div[align="center"] > a[href]
-liverpoolworld.uk	.banner
-liverpoolworld.uk	[data-type="AdRowBillboard"]
-liverpoolworld.uk	div[class^="AdLoadingText"]
-liverpoolworld.uk	div[class^="SidebarAds_"]
-liverpoolworld.uk	div[class^="helper__AdContainer"]
-liverpoolworld.uk	div[data-ads-params]
+liverpoolworld.uk	#topBanner
+liverpoolworld.uk	.exco-video-player
 livescience.com	#widgetArea100
 livescience.com	.jwplayer__widthsetter
 livescience.com	.sponsored-card
@@ -7350,7 +7292,6 @@ lmtonline.com	.mnh90px
 lmtonline.com	.x100.bg-gray100
 lmtonline.com	.y100:has([data-block-type="ad"])
 lnk.news	.child-centered.display-300x250
-lnk.parts	.child-centered.display-300x250
 lnkworld.com	.chk
 lnkworld.com	[height="600"]
 lnkworld.com	[width="468"]
@@ -7380,12 +7321,8 @@ lolalytics.com	[id$=":inline"]
 lolhentai.net	.sponsor
 lolvvv.com	iframe[src]
 londonlovesbusiness.com	.code-block
-londonworld.com	.banner
-londonworld.com	[data-type="AdRowBillboard"]
-londonworld.com	div[class^="AdLoadingText"]
-londonworld.com	div[class^="SidebarAds_"]
-londonworld.com	div[class^="helper__AdContainer"]
-londonworld.com	div[data-ads-params]
+londonworld.com	#topBanner
+londonworld.com	.exco-video-player
 lonestarlive.com	.below-toprail
 longevity.technology	.add_section
 longevity.technology	.addvertisment
@@ -7414,6 +7351,7 @@ los40.com	[class^="advertising"]
 lovepanky.com	.lp-inline-inhouse-ad
 loverugbyleague.com	.ps-block-a
 lowcarbtips.org	.wp-block-image.size-full
+lowendspirit.com	.LesOffersPanel
 lowes.com	#lws_hp_recommendations_belowimage_1
 lowes.com	.carousel-item:has(.sponsored-tag)
 lowes.com	.lws_pdp_recommendations_southdeep
@@ -7431,12 +7369,8 @@ luscious.net	.ad_section
 luscious.net	a[rel$="sponsored"]
 luscious.net	div[class^="adDisplay-module"]
 lust-goddess.com	#dialog-partner
-lutontoday.co.uk	.banner
-lutontoday.co.uk	[data-type="AdRowBillboard"]
-lutontoday.co.uk	div[class^="AdLoadingText"]
-lutontoday.co.uk	div[class^="SidebarAds_"]
-lutontoday.co.uk	div[class^="helper__AdContainer"]
-lutontoday.co.uk	div[data-ads-params]
+lutontoday.co.uk	#topBanner
+lutontoday.co.uk	.exco-video-player
 luxa.org	.MuiContainer-root:has(> ins.adsbygoogle)
 luxuretv.com	#lien
 luxuretv.com	#vz_im_ad
@@ -7475,7 +7409,7 @@ m.timesofindia.com	.asAffiliate
 m.tribunnews.com	.reserved-topmedium
 m.youtube.com	lazy-list > ad-slot-renderer
 m.youtube.com	ytm-companion-slot[data-content-type] > ytm-companion-ad-renderer
-m.youtube.com	ytm-rich-item-renderer > ad-slot-renderer
+m.youtube.com	ytm-rich-item-renderer:has(> ad-slot-renderer)
 macdailynews.com	.macdailynews-after-article-ad-holder
 macleans.ca	#leaderboard_container
 macleans.ca	.assmbly-ad-block
@@ -7535,11 +7469,12 @@ mail.yahoo.com	li:has(a[href^="https://api.taboola.com/"])
 main-echo.de	div[id^="traffective-ad"]
 mainichi.jp	#PC-english-rec1
 maison-et-domotique.com	.sidebar .widget_media_image
-maisonsdumonde.com	[data-el="product-card-grid"] article:has([data-el="product-card__sponsored"])
+maisonsdumonde.com	[data-el="product-card-grid"] > div:has(> article [data-el="product-card__sponsored"])
 majorgeeks.com	#op1-ad
 majorgeeks.com	.alford > tbody > tr
 majorgeeks.com	.mg-giveaway-banner
 majorgeeks.com	a[href*="/affiliate.php?"]
+majorgeeks.com	a[rel="sponsored"]
 majorgeeks.com	div > [style]:has([style]:has([href*="&utm"]))
 majorgeeks.com	img[alt="tip"]
 majorgeeks.com	img[alt="tip"] + b
@@ -7547,7 +7482,10 @@ makeitmeme.com	div[class^="_adContainer_"]
 makemytrip.com	.adtech-desktop
 makemytrip.com	.hotDeals
 makemytrip.com	.hotelTileDt:has(.icSponsored)
+makemytrip.com	.packageDetails > div:has(> .lv3SectionWrapper > [data-testid="holAdtech"])
+makemytrip.com	[data-card-variant] a[href*="/hotel-details"]:has(img[src*="/sponsoredtag."])
 makemytrip.com	li:has(> [class="cardInteractive"] img[src*="sponsoredtag"])
+makemytrip.com	li:has(> [role="button"] > [data-testid="hotel-card-shell"] img[src*="/sponsoredtag."])
 maketecheasier.com	.header-widget
 makeuseof.com	.ad-zone-container-sidebar-default
 makeuseof.com	.ad-zone-sidebar-default
@@ -7586,12 +7524,8 @@ manchestereveningnews.co.uk	.teaser[data-tmdatatrack-source="SHOP_WINDOW"]
 manchestereveningnews.co.uk	.topbox-cls-placeholder
 manchestereveningnews.co.uk	div[class^="sc-"]:has(> span[aria-live="polite"] > .react-loading-skeleton)
 manchestereveningnews.co.uk	div[data-testid^="commercial-"]
-manchesterworld.uk	.banner
-manchesterworld.uk	[data-type="AdRowBillboard"]
-manchesterworld.uk	div[class^="AdLoadingText"]
-manchesterworld.uk	div[class^="SidebarAds_"]
-manchesterworld.uk	div[class^="helper__AdContainer"]
-manchesterworld.uk	div[data-ads-params]
+manchesterworld.uk	#topBanner
+manchesterworld.uk	.exco-video-player
 mandohangout.com	.premiere-sponsors
 manga18.me	#index_natvmo
 mangabats.com	.ads-contain
@@ -7600,10 +7534,6 @@ mangadex.org	a[href^="https://www.runoperagx.com/"]
 mangadna.com	[style*="z-index:"]
 mangahentai.me	.c-top-sidebar
 mangahere.onl	.container.ads-container
-mangakakalot.gg	#fly_chapter_01
-mangakakalot.gg	.ads-contain-v2
-mangakakalot.gg	.pinned-ad-popular
-mangakakalot.gg	[href^="https://bit.ly/"]
 mangapill.com	.mx-auto.m-3.z-0
 mangaplus.shueisha.tv	#ads_mobile
 mangaplus.shueisha.tv	#left-banner
@@ -7617,6 +7547,9 @@ manhuatop.org	.widget_custom_html
 manhuatop.org	.widget_media_image
 maniac.de	[href^="https://www.maniac.de/linkout/"]
 manilatimes.net	.article-body-content > .fixed-gray-color
+manilatimes.net	.full-ad
+manilatimes.net	.square-ad
+manilatimes.net	.styles_headerAd__8C4l4
 manisteenews.com	.x100.bg-gray100
 manisteenews.com	.y100:has([data-block-type="ad"])
 manitobacooperator.ca	.inline--2
@@ -7762,7 +7695,6 @@ medcitynews.com	.sidebar__top-sticky
 media4growth.com	.add-text
 mediabiasfactcheck.com	div[id^="media-"]
 mediachomp.com	.widget_custom_html
-mediafire.com	.errorExtraContent
 mediafire.com	[href^="//static.mediafire.com/dynamic/af_link.php"]
 mediaite.com	.adthrive-ad
 mediaite.com	.o-jw-sub-promo
@@ -7825,12 +7757,8 @@ meijer.com	.sponsoredproducts
 meijer.com	div.slick-slide:has(.product-tile__sponsored)
 meilleurpronostic.fr	.ne4u07a96r5c3
 melfortjournal.com	.featured-video
-meltontimes.co.uk	.banner
-meltontimes.co.uk	[data-type="AdRowBillboard"]
-meltontimes.co.uk	div[class^="AdLoadingText"]
-meltontimes.co.uk	div[class^="SidebarAds_"]
-meltontimes.co.uk	div[class^="helper__AdContainer"]
-meltontimes.co.uk	div[data-ads-params]
+meltontimes.co.uk	#topBanner
+meltontimes.co.uk	.exco-video-player
 memeburn.com	.wrapper--grey
 memecenter.com	div[style*="width:300px"]
 memedroid.com	#footer-sticky-ad-widget
@@ -7850,6 +7778,7 @@ mentalfloss.com	.shadow-header.z-40
 mentalmars.com	.menta-target
 mercedsunstar.com	.zone
 mercedsunstar.com	.zone-el
+merchantseye.com	.h-\[90px\]
 mercopress.com	.banner
 mercuryforum.com	#sidetilewidth
 mercuryforum.com	aside > center
@@ -7909,6 +7838,7 @@ metrotimes.com	[gpt-slot-config-id]
 metrotimes.com	[gpt-slot-div-id]
 metservice.com	.Header
 meyka.com	.etoro-ad-scroll
+mezha.ua	.nts-ad
 mg.co.za	#partner-content
 mg.co.za	article:has(.sponsored-single)
 mgeko.cc	.nsad
@@ -7963,12 +7893,9 @@ miloserdov.org	#custom_html-11
 miloserdov.org	#custom_html-14
 miloserdov.org	#custom_html-16
 miloserdov.org	#custom_html-2
+miltonkeynes.co.uk	#topBanner
 miltonkeynes.co.uk	.banner
-miltonkeynes.co.uk	[data-type="AdRowBillboard"]
-miltonkeynes.co.uk	div[class^="AdLoadingText"]
-miltonkeynes.co.uk	div[class^="SidebarAds_"]
-miltonkeynes.co.uk	div[class^="helper__AdContainer"]
-miltonkeynes.co.uk	div[data-ads-params]
+miltonkeynes.co.uk	.exco-video-player
 mind42.com	#sidebar
 mindbodygreen.com	#article-between-content-ad
 mindbodygreen.com	#article-leaderboard-ad
@@ -8067,6 +7994,7 @@ mobdisc.com	[href^="https://mq.omenpenial.com/"]
 mobiforge.com	a > img[alt="Ad"]
 mobile.facebook.com	article:has(footer > div > div > a[href^="/friends/center/?fb_ref="])
 mobile.facebookwkhpilnemxj7asaniu7vnjjbiltxjqhye3mhbshg7kx5tfyd.onion	article:has(footer > div > div > a[href^="/friends/center/?fb_ref="])
+mobile57.com	.adc
 mobilenapps.com	#vplayer_large
 mobilesringtones.com	[href^="https://obqj2.com/"]
 mobilesyrup.com	.ad-container
@@ -8213,6 +8141,7 @@ motorsport.com	.ms-hapb
 motortrend.com	.cls-helper-250-90-250
 motortrend.com	.justify-center:has(.nativo-news)
 motortrend.com	.lg\:min-h-\[90px\]
+motortrend.com	.lg\:top-16
 motortrend.com	.min-h-\[100px\]
 motortrend.com	.min-h-\[120px\]
 motortrend.com	.min-h-\[90px\]
@@ -8293,6 +8222,7 @@ msn.com	.galleryPage_eoabNativeAd_new-DS-EntryPoint1-1
 msn.com	.gem-display-ad-wrapper
 msn.com	.intra-article-ad-full
 msn.com	.intra-article-ad-half
+msn.com	.me-stripe-tile-content:has(> a[href^="https://temuaffiliateprogram.pxf.io/"])
 msn.com	.me-stripe-tile-content:has(a[href*="?"] .me-stripe-title-subtitle)
 msn.com	.modernRightRail_stickyTopBannerAd-DS-EntryPoint1-1
 msn.com	.modernRightRail_topAd_container_2col_newRR-DS-EntryPoint1-1
@@ -8395,13 +8325,18 @@ myanimelist.net	[src*="/c/img/images/event/"]
 mybanktracker.com	#article-content > .lazyloaded
 mybib.com	#footer > div
 mybroadband.co.za	.box-sponsored
+mybrowseraddon.com	.section-a
 mycariboonow.com	.code-block
+mycoloradoparks.com	.aspect-video
+mycoloradoparks.com	.pt-header-offset
 mycolumbuspower.com	img[width="300"]
 mydorpie.com	#imgbcont
 mydorpie.com	.rbancont
+mydramalist.com	#mdl-game-widget
 mydramalist.com	.ad-removal-info
 mydramalist.com	.app-body > div:has(> div[class*="is-desktop-ads-"])
 mydramalist.com	.app-body > div[class]:has(> div[class] > .htlad-header_top)
+mydramalist.com	.xrqz_right_2652
 mydramalist.com	div[class*="is-desktop-ads-"]
 mydramalist.com	div[class^="htlad-film_box_"]
 myevreview.com	#ad_aside_1
@@ -8533,16 +8468,19 @@ nationalrail.co.uk	.styled__StyledAdvertContainer-sc-1gkr5jr-2
 nationalrail.co.uk	.styled__StyledFreeFormAdvertWrapper-sc-7prxab-3
 nationalrail.co.uk	.styled__StyledFreeFormAdvertWrapper-sc-7prxab-4
 nationalrail.co.uk	div[id^="ad-advert-"]
+nationalreview.com	.\[\&_div\]\:bg-bg-ads-default
 nationalreview.com	.ad-skeleton
+nationalreview.com	.bg-bg-ads-default
 nationaltoday.com	.sphinx-popup--16
 nationalworld.com	.Dailymotion__Inner-sc-gmjr3r-1
 nationalworld.com	.banner
 nationalworld.com	.bfQGof
 nationalworld.com	.dmpu-item
-nationalworld.com	.helper__AdContainer-sc-12ggaoi-0
 nationtalk.ca	.partner-slides
 nationthailand.com	.ads-billboard
+nationthailand.com	.ads-inarticle-1
 nationthailand.com	.ads-inarticle-2
+nationthailand.com	.ads-sticky-1
 nationthailand.com	.light-box-ads
 nativenewsonline.net	.eb-init
 nativeplanet.com	.cmscontent-article1
@@ -8565,6 +8503,7 @@ navajotimes.com	.etad
 navajotimes.com	.extra-hp-skyscraper
 naval-technology.com	.gdm-recommended-reports
 naval-technology.com	.sponsored
+navalnews.com	.code-block
 navalnews.com	.pubLateral
 navyamedia.com	.widget_text:has(> .textwidget .adsbygoogle)
 navyamedia.com	.wpb_single_image
@@ -8573,6 +8512,7 @@ nba.com	div[class^="DisplayAd_"]
 nbastream.tv	[href*="allsports4free.online/"]
 nbastream.tv	[href^="https://pl.allsports4free.club/"]
 nbc.na	.ads
+nbcbayarea.com	.home-module_ad
 nbcbayarea.com	.promo
 nbcnews.com	.ad-container
 nbcsports.com	bsp-reverse-scroll-ad
@@ -8659,13 +8599,9 @@ newatlas.com	#native_index_desktop
 newatlas.com	#native_index_desktop_1
 newatlas.com	.Page-above-content
 newatlas.com	.Page-aside
-newcastleworld.com	.banner
+newcastleworld.com	#topBanner
+newcastleworld.com	.exco-video-player
 newcastleworld.com	.helper__DesktopAdContainer-sc-12ggaoi-1
-newcastleworld.com	[data-type="AdRowBillboard"]
-newcastleworld.com	div[class^="AdLoadingText"]
-newcastleworld.com	div[class^="SidebarAds_"]
-newcastleworld.com	div[class^="helper__AdContainer"]
-newcastleworld.com	div[data-ads-params]
 newcountry963.com	#simpleimage-3
 newegg.com	.item-sponsored-box
 newegg.com	.negspa-brands
@@ -8681,12 +8617,9 @@ newpittsburghcourier.com	.g
 newrepublic.com	#nxs-video-iframe
 newrepublic.com	.ad-container
 newrepublic.com	.ad-unit
+newryreporter.com	#topBanner
 newryreporter.com	.banner
-newryreporter.com	[data-type="AdRowBillboard"]
-newryreporter.com	div[class^="AdLoadingText"]
-newryreporter.com	div[class^="SidebarAds_"]
-newryreporter.com	div[class^="helper__AdContainer"]
-newryreporter.com	div[data-ads-params]
+newryreporter.com	.exco-video-player
 news-daily.com	#_snup-rtdx-ldgr1
 news-und-nachrichten.de	.adverts_billboard
 news-und-nachrichten.de	.adverts_top
@@ -8697,6 +8630,7 @@ news.artnet.com	.artnet-ads-ad
 news.bitcoin.com	.sc-cpornS
 news.bitcoin.com	[class*="clickout-"]
 news.bloomberglaw.com	.HeaderAdSpot_height_1B2M2
+news.lavx.hu	.sponsor-slot
 news.mydramalist.com	#content > .app-body > div:has(.htlad-header_top)
 news.mydramalist.com	.spnsr-row
 news.net	.banner
@@ -8762,12 +8696,10 @@ newscientist.com	.Outbrain
 newscientist.com	.mpu
 newsday.com	.midPg
 newsday.com	div[class^="ad_"]
-newser.com	#DivStoryAdContainer
 newser.com	#divImageAd
 newser.com	#divMobileHeaderAd
 newser.com	#divNavAdFixed
 newser.com	#divStoryBigAd1
-newser.com	#divWhizzcoRightRail
 newser.com	#headerAdSection
 newser.com	.RightRailAds
 newser.com	.TaboolaP1P2
@@ -8782,12 +8714,9 @@ newsfirst.lk	div:has(> [class*="hide_ad"])
 newsindiatimes.com	.a-single
 newsinfo.inquirer.net	.ztoop
 newskarnataka.com	.newsk-target
+newsletter.co.uk	#topBanner
 newsletter.co.uk	.banner
-newsletter.co.uk	[data-type="AdRowBillboard"]
-newsletter.co.uk	div[class^="AdLoadingText"]
-newsletter.co.uk	div[class^="SidebarAds_"]
-newsletter.co.uk	div[class^="helper__AdContainer"]
-newsletter.co.uk	div[data-ads-params]
+newsletter.co.uk	.exco-video-player
 newsmax.com	.nmsponsorlink
 newsmax.com	.nmsponsorlink + [class]
 newsner.com	div[id^="ad-"]
@@ -8852,7 +8781,6 @@ nexusmods.com	[data-testid="ad-container-player"]
 nexusmods.com	[data-testid^="ad-"]
 nfcw.com	.leaderboard
 nfcw.com	.sidebar-display
-nflstream.tv	[href*="allsports4free.online/"]
 nhentai.com	.pb-0.w-100[style]
 nhentai.io	.script_manager_video_master
 nhl.com	.-leaderboard
@@ -8884,7 +8812,7 @@ nicomanga.com	.owl-stage > .owl-item:has([title="ADS Support"])
 nightdreambabe.com	.banner_place
 nightdreambabe.com	.section-bustyMedinaq > a[href^="/click/o/"]
 nightingaledvs.com	.widget-area--below-post
-nightlight.gg	._adContainer_jdmri_296
+nightlight.gg	div[class*="_adContainer"]
 nikktech.com	#headerbanner
 nikktech.com	.banneritem
 nikonrumors.com	.widget_media_image
@@ -8945,28 +8873,27 @@ noon.com	[data-qa="plp-grid"] [data-qa="plp-product-box"]:has(svg[width="20"] > 
 noon.com	[data-qa="plp-product-box"]:has([class^="SponsoredTag"])
 noon.com	[data-qa="widget_recommendedProducts"]:has(svg[width="20"] > path[d])
 noon.com	[id*="adMultiProductsBanner"]
+noon.com	div[class*="_emblaSlide_"]:has(div[class*="_labelContainer_"])
 noon.com	div[data-qa="plp-product-box"]:has(div[class^="STag-module-"])
+noon.com	div[id*="-adBrandVideo-"]
 noon.com	div[id*="-adProductsListBanner-"]
+noon.com	div[id^="v-sensor-component-"]:has(> div[class*="_dynamicBannerWrapper_"] > div[class*="_dynamicBannerContainer_"] > div[class*="_labelContainer_"])
+noon.com	div[id^="v-sensor-component-"]:has(> div[class*="_labelContainer_"])
 nordot.app	.main__ad
+nordstrom.com	#product-recommendations-shelf-pdp-carousel
 nordstrom.com	#revjet_container
 nordstrom.com	#sponsored-carousel-sponsored-carousel
 nordstrom.com	.revjet_container
 nordstrom.com	iframe[data-revjet-options]
 norfolkandtillsonburgnews.com	.featured-video
 northamericanwhitetail.com	.video-detail-player
+northamptonchron.co.uk	#topBanner
 northamptonchron.co.uk	.banner
 northamptonchron.co.uk	.billboard
-northamptonchron.co.uk	[data-type="AdRowBillboard"]
-northamptonchron.co.uk	div[class^="AdLoadingText"]
-northamptonchron.co.uk	div[class^="SidebarAds_"]
-northamptonchron.co.uk	div[class^="helper__AdContainer"]
-northamptonchron.co.uk	div[data-ads-params]
+northamptonchron.co.uk	.exco-video-player
+northantstelegraph.co.uk	#topBanner
 northantstelegraph.co.uk	.banner
-northantstelegraph.co.uk	[data-type="AdRowBillboard"]
-northantstelegraph.co.uk	div[class^="AdLoadingText"]
-northantstelegraph.co.uk	div[class^="SidebarAds_"]
-northantstelegraph.co.uk	div[class^="helper__AdContainer"]
-northantstelegraph.co.uk	div[data-ads-params]
+northantstelegraph.co.uk	.exco-video-player
 northcountrypublicradio.org	#business
 northeastnow.com	#banner-header
 northeastnow.com	#bumper-cars
@@ -8974,12 +8901,9 @@ northeastnow.com	.midcontent
 northeastnow.com	.parallax-breakout
 northeastnow.com	.pos-top
 northeastnow.com	.vc_single_image-wrapper
+northernirelandworld.com	#topBanner
 northernirelandworld.com	.banner
-northernirelandworld.com	[data-type="AdRowBillboard"]
-northernirelandworld.com	div[class^="AdLoadingText"]
-northernirelandworld.com	div[class^="SidebarAds_"]
-northernirelandworld.com	div[class^="helper__AdContainer"]
-northernirelandworld.com	div[data-ads-params]
+northernirelandworld.com	.exco-video-player
 northernnews.ca	.featured-video
 northernsentinel.com	.one_by_one_group
 northernstar.info	.leaderboardwrap
@@ -8987,12 +8911,8 @@ northernvirginiamag.com	.website-header__ad--leaderboard
 northnorfolknews.co.uk	.advert
 northpennnow.com	.ad-container
 northsomersettimes.co.uk	.advert
-northumberlandgazette.co.uk	.banner
-northumberlandgazette.co.uk	[data-type="AdRowBillboard"]
-northumberlandgazette.co.uk	div[class^="AdLoadingText"]
-northumberlandgazette.co.uk	div[class^="SidebarAds_"]
-northumberlandgazette.co.uk	div[class^="helper__AdContainer"]
-northumberlandgazette.co.uk	div[data-ads-params]
+northumberlandgazette.co.uk	#topBanner
+northumberlandgazette.co.uk	.exco-video-player
 northwichguardian.co.uk	.promoted-block
 nosey.com	.unreel-player-overlay
 notalwaysright.com	.code-block
@@ -9005,14 +8925,14 @@ notebookcheck.net	.nbc-right-float
 notebooks.com	.cb-block
 notes.io	.directMessageBanner
 noticiascripto.site	.pb
+notmeter.com	.exitlag-badge
+notmeter.com	[class*="ad-rail"]
+notmeter.com	[class="exitlag-promotion"]
 nottinghampost.com	.div-gpt-ad-vip-slot-wrapper
 nottinghampost.com	.topbox-cls-placeholder
+nottinghamworld.com	#topBanner
 nottinghamworld.com	.banner
-nottinghamworld.com	[data-type="AdRowBillboard"]
-nottinghamworld.com	div[class^="AdLoadingText"]
-nottinghamworld.com	div[class^="SidebarAds_"]
-nottinghamworld.com	div[class^="helper__AdContainer"]
-nottinghamworld.com	div[data-ads-params]
+nottinghamworld.com	.exco-video-player
 notus.org	.ad-placement
 novelfire.net	.nf-ads
 novelgames.com	.gamelistGame.commonEt
@@ -9073,6 +8993,7 @@ nymag.com	.products-package_single
 nypost.com	.billboard-overlay
 nypost.com	.single__outbrain
 nypost.com	.widget_nypost_dfp_ad_widget
+nypost.com	[data-ad-target]
 nysainfo.pl	#mdp-deblocker-js-disabled
 nysun.com	.mr-\[-50vw\]
 nytimes.com	#bottom-wrapper
@@ -9122,6 +9043,8 @@ oemdtc.com	[src^="https://cdn.flowdee.de/"], [href^="https://www.amazon.com/b"]
 ofertelecatalog.ro	.anchor-wrapper
 offerinfo.net	.adslr
 offertevolantini.it	.anchor-wrapper
+offframe.com	.newspaper-ad-midscroll
+offframe.com	.newspaper-ad-topscroll
 officedepot.com	#PromoteIqCarousel
 officedepot.com	.od-col:has(.od-product-card-region-colors-sponsored)
 officedepot.com	.od-search-criteo-banner-ads__siderail
@@ -9160,7 +9083,6 @@ olympics.com	[data-cy="adv-container"]
 omegascans.org	[aria-label="Sponsored Video"]
 omniglot.com	#skyscraper
 omniglot.com	.flex-container
-onbatch.my.id	[id*="ScriptRoot"]
 oncehelp.com	.banner-inner
 oncehelp.com	[href*="?token"]
 oncyprus.com	.banner
@@ -9182,6 +9104,7 @@ oneindia.com	.oiad
 oneindia.com	.one-ad
 oneindia.com	ul > li:has(> div[class^="adg_"])
 oneindia.com	ul > li:has(> div[id^="taboola-mid-home-stream"])
+onejailbreak.com	div[id^="slot-in-article-"]
 onetvasia.com	.advertisement
 onetvasia.com	.pane-dart-dart-tag-300x250-rectangle
 onislandtimes.com	img[width="300"]
@@ -9196,12 +9119,12 @@ online-stopwatch.com	.publift-unfixed
 online-translator.com	#rightAdvBlock
 online-translator.com	.mddlAdvBlock
 online.pubhtml5.com	.ph5---banner---container
-onlineclassnotes.com	#turnOffAdBlockerContainer
 onlineconvertfree.com	.banner
 onlinelibrary.wiley.com	.kevel-ad-placeholder
 onlinemschool.com	#oms_left_block
 onlineocr.net	.d-xl-block
 onlineocr.net	.row[style*="text-align:right"]
+onlinepdfedit.com	.ad_demo
 onlineradiobox.com	.banner--header
 onlineradiobox.com	.banner--vertical
 onlineradiobox.com	div[class^="banner-"]
@@ -9252,6 +9175,7 @@ openalternative.co	div:has(> div > a[href^="/advertise"]):has(> a[target="_blank
 openalternative.co	div:has(> div > h2 > a[href="/advertise"])
 openalternative.co	div[class="relative flex max-md:order-3"]:has(a[href="/advertise"])
 openalternative.co	div[class="relative flex"]:has(a[href="/advertise"])
+openapk.net	.oa-ad
 openguessr.com	.bottomFooterAds
 openloading.com	#fakeplayer
 openloading.com	.widget_custom_html
@@ -9305,7 +9229,7 @@ outdoorlife.com	#pw-iab-leaderboard
 outdoorlife.com	#pw-top-right-sidebar-aib
 outkick.com	.ad-container
 outlook.live.com	[data-message-ad-id="MessageAdKeyOutlookUpSell0"]
-outlook.live.com	div[role="complementary"][data-skip-link-name][id] div[id*="-"]:has(> div:not([class]) > div[class] img[src$="/images/ads-olk-icon.png"])
+outlook.live.com	div[role="complementary"][data-skip-link-name][id] div[id*="-"]:has(> div:not([class]) > div[class] img[src*="/images/ads-olk-"])
 outlookindia.com	#_snup-rtdx-ldgr1
 outlookindia.com	.ad_unit_728x90
 outlookindia.com	.in-house-banner1
@@ -9350,7 +9274,9 @@ packaginginsights.com	.squarblk
 packaginginsights.com	.verticlblk
 pagesix.com	.billboard-overlay
 pagesix.com	.featured-image__wrapper > .nyp-video-player
+pagesix.com	[data-ad-target]
 paginadanoticia.com.br	.banner-img
+pahe.ink	[href^="https://theshorten.net/"]
 pajiba.com	#banner
 pakobserver.net	.tdi_121
 pakobserver.net	.tdi_124
@@ -9408,6 +9334,7 @@ pastpapers.co	[href="https://papafy.com"]
 pastpapers.papacambridge.com	[id^="aswift"]
 pasty.info	img[aria-label="Aliexpress partner network affiliate Link"]
 pasty.info	img[aria-label="Ebay partner network affiliate Link"]
+patchtv.com	.patchtv-preroll
 patient.nimblerx.com	#flt-pv-1 > div
 patio.so	[href="https://www.flexpowertools.com/"]
 patriotfetch.com	.code-block
@@ -9435,12 +9362,15 @@ pc-builds.com	.mon-holder
 pc-games.eu.org	a[href="javascript:void(0)"]
 pcbolsa.com	#ContenidoPubliCotiza
 pcbolsa.com	#ContenidoPubliCotizax1
+pcbshopper.com	.textwidget > div[style]:has(> a[rel="sponsored"])
+pcbshopper.com	.well > aside.enhanced-text-widget:has(> div > a[rel="sponsored"])
 pccomponentes.com	div[id^="div-gpt-ad-"]
 pcgamebenchmark.com	#nn_astro_wrapper
 pcgamebenchmark.com	.evolve-cta
 pcgamebenchmark.com	.nova_wrapper
 pcgamebenchmark.com	.placement
 pcgamer.com	#coupons
+pcgamer.com	.bf-banner
 pcgamer.com	.bordeaux-anchored-container
 pcgamer.com	.bordeaux-filled-slot
 pcgamer.com	.listingResult:has(> .sponsored-post)
@@ -9480,6 +9410,8 @@ pcgamestorrents.org	a[href^="https://pcgamestorrents."][href*="/cuskilo"]
 pcgamingwiki.com	#mpu
 pcgamingwiki.com	.home-gamesplanet-promo
 pcgamingwiki.com	.upcoming-releases.home-card:first-child
+pcguide.com	.code-block
+pcguide.com	.rdads
 pcguide.com	.wepc-takeover-sides
 pcguide.com	.wepc-takeover-top
 pch.com	#div-pch-gpt-placement-bottom
@@ -9563,12 +9495,9 @@ petco.com	[data-testid="product-buy-box"]:has([class*="SponsoredText"])
 petco.com	[data-widget-type="citrus-ad"]
 petco.com	[data-widget-type="citrus-banner"]
 petco.com	[data-widget-type^="rmn-"]
+peterboroughtoday.co.uk	#topBanner
 peterboroughtoday.co.uk	.banner
-peterboroughtoday.co.uk	[data-type="AdRowBillboard"]
-peterboroughtoday.co.uk	div[class^="AdLoadingText"]
-peterboroughtoday.co.uk	div[class^="SidebarAds_"]
-peterboroughtoday.co.uk	div[class^="helper__AdContainer"]
-peterboroughtoday.co.uk	div[data-ads-params]
+peterboroughtoday.co.uk	.exco-video-player
 petersenshunting.com	.video-detail-player
 petfinder.com	.AdUnitParagraph-module--adunitContainer--2b7a6
 petfinder.com	.CardGrid-module--breakOut--a18cf
@@ -9577,13 +9506,21 @@ pethelpful.com	.styles_headerAdSlot__f4Z0n
 petitchef.com	.akcelo-wrapper
 petmd.com	aside[aria-label="advertisement"]
 petri.com	.sponsorsInline
+pewpewtactical.com	.armanet-ad-unit
+pewpewtactical.com	.midpost-ad__1
+pewpewtactical.com	.midpost-ad__2
+pewpewtactical.com	.shadow-\[0_0_12px_0_rgba\(0\,0\,0\,0\.5\)\]:has([data-ga-event="affiliate_click"])
 pexels.com	.inline-ads
+pexels.com	[class*="GridLayout_item"]:has(img[src*="media.istockphoto.com/"])
+pexels.com	[data-testid="cell"]:has(a[href*="/k/eyJ"])
 pexels.com	[data-testid="column"] [data-testid="item"]:has([class*="AIGCAdShared"])
 pexels.com	[data-testid="column"] [data-testid="item"]:has([data-heading*="Sponsored"])
 pexels.com	[data-testid="column"] [data-testid="item"]:has([data-text="Sponsored Photos"])
 pexels.com	[data-testid="column"] [data-testid="item"]:has([data-title*="Sponsored"])
 pexels.com	[data-testid="column"] [data-testid="item"]:has(a[rel*="sponsored"])
+pexels.com	[data-testid="item"]:has(a[href*="utm_campaign=aigc_pexelscampaign"])
 pexels.com	div[class="RowItem_gridItem__OfhML RowItem_fullWidth__cIdtN RowItem_expand__TR5R6"]
+pexels.com	div[class^="AfterDownloadModal_adContainer"]
 pexels.com	div[class^="FullWidth_container_"]:has(a[rel="sponsored noopener"])
 pexels.com	div[data-testid="item"]:has(a[href*="/r/"][rel~="nofollow"][target="_blank"])
 pexels.com	div[data-testid="item"]:has(a[href^="https://www.pexels.com/g/"])
@@ -9620,6 +9557,7 @@ phonearena.com	.widgetOffers
 phoneia.com	#custom_html-6
 phoneia.com	[data-index]
 phonescoop.com	#top
+phoronix.com	[name="phoronix_desktop_leaderboard_header"]
 photobucket.com	.swal2-container
 photofilters.com	.banner
 photographyreview.com	#ads
@@ -9647,17 +9585,21 @@ picbaron.com	#fadeinbox
 picbaron.com	.newsbar_blue
 picbaron.com	[href*="/redirect?tid="]
 pichaloca.com	.publis-bottom
+pickleball.com	.justify-center.flex.w-full:has([name])
 pickleball.com	.pickleball-com_ATF_leaderboard
 pickleball.com	.pickleball-com_incontent_728_reusable
 pickleball.com	.pickleball-com_siderail_left_atf
 pickleball.com	.pickleball-com_siderail_right_atf
+pickleballclubs.com	.justify-center.flex.w-full:has([name])
 pickleballclubs.com	.pickleballclubs-com_incontent_970_reusable
 pickleballclubs.com	.pickleballclubs-com_leaderboard_atf
-pickleballleagues.com	.min-\[500px\]\:col-span-2.justify-center.flex.w-full:has(.pickleballleagues-com_incontent_300x250_reusable)
+pickleballleagues.com	.justify-center.flex.w-full:has([name])
 pickleballleagues.com	.pickleballleagues-com_incontent_728_reusable
 pickleballleagues.com	.pickleballleagues-com_leaderboard_atf
+pickleballteamleagues.com	.justify-center.flex.w-full:has([name])
 pickleballteamleagues.com	.pickleballteamleagues-com_incontent_970_reusable
 pickleballteamleagues.com	.pickleballteamleagues-com_leaderboard_atf
+pickleballtournaments.com	.justify-center.flex.w-full:has([name])
 pickleballtournaments.com	.pickleballtournaments-com_incontent_728_reusable
 pickleballtournaments.com	.pickleballtournaments-com_incontent_970_reusable
 pickleballtournaments.com	.pickleballtournaments-com_leaderboard_atf
@@ -9683,8 +9625,7 @@ pinkun.com	.advert
 pinkvilla.com	#skinnerAdClosebtn
 pinkvilla.com	.skinnerAd
 pinterest.com	[data-grid-item="true"]:has([data-test-id="pinrep-footer"] a[rel="nofollow"])
-pinterest.com	a[href*="&epik="]
-pinterest.com	div[data-grid-item]:has([data-test-pin-id] [data-test-id^="one-tap-desktop"] > a[href^="http"][rel="nofollow"]):not(body > div)
+pinterest.com	[role="listitem"]:has(div[class="box_k"] > .xsDisplayFlex_k + .xsDisplayFlex_k):not(:has([href*="/pin/"]))
 pintprice.com	#adspace
 piquenewsmagazine.com	.item-sponsored
 piquenewsmagazine.com	.slot
@@ -9698,8 +9639,12 @@ pitpass.com	.adcontainer300x250l
 pixabay.com	.external-media
 pixabay.com	.gettyImagesContainer--7sZnR
 pixabay.com	.present-g-item
+pixabay.com	[class*="cell--"]:has([role="link"]:not(a))
 pixabay.com	[class^="adsSection"]
 pixabay.com	[class^="gettySponsored"]
+pixabay.com	div:has(> div > button > div > div > img[src^="https://media.istockphoto.com/"])
+pixabay.com	div:has(> div > button):has(> div > div > [role="link"] > img)
+pixabay.com	div:has(> div > div > button > img[src^="https://media.istockphoto.com/"])
 pixabay.com	div[class*="SectionGroup"] > div:has(a[href*="sponsored_"])
 pixabay.com	div[class*="container--"] > div:not([class*="--"]):has(a[href*="sponsored_"])
 pixabay.com	div[class]:has(> [class^="title--"] a[href*="sponsored"])
@@ -9776,7 +9721,6 @@ playstationlifestyle.net	.leaderboard
 playstationlifestyle.net	.pb-in-article-content
 playstationtrophies.org	#vnt-lb-a
 playtorrio.pages.dev	#iptv-promotional-link
-playview.io	.ads_player
 plos.org	.head-top
 plos.org	.skyscraper-container
 pluggedingolf.com	[id^="black-studio-tinymce-"]
@@ -9786,6 +9730,7 @@ plurk.com	.adsense
 pluto.tv	.pauseAdContainer
 png2jpg.com	.ha
 png2jpg.com	.header__right
+pngtree.com	[data-ad-status]
 pnn.ps	a[href*="/partners/"]
 pocket-lint.com	.ad-zone-container-sidebar-default
 pocket-lint.com	.ad-zone-sidebar-default
@@ -9860,6 +9805,7 @@ polygon.com	.sidebar-default
 pompanobeachcam.com	.horiz-banner-box-1, .info-left, .info-right
 pons.com	#pons-ad-footer
 pons.com	#pons-ad-leaderboard__container
+pons.com	.idm_topslot_container
 pons.com	.parallax-container
 ponselharian.com	ins.adsbygoogle
 pontiactalk.com	#sidetilewidth
@@ -9913,6 +9859,7 @@ pornoman.pl	#porno_accept
 pornoman.pl	[src*="bannery"]
 pornomico.com	.vjs-overlay
 pornoreino.com	.banner
+pornpassword.xyz	a > img[src^="https://i.postimg.cc/"]
 pornrabbit.com	.footer-margin
 pornrabbit.com	.stage-promo
 pornrabbit.com	.table
@@ -9939,13 +9886,9 @@ portlandtribune.com	.one_by_one_group
 portmiamiwebcam.com	.horiz-banner-box-1, .info-left, .info-right
 portnassauwebcam.com	.horiz-banner-box-1, .info-left, .info-right
 portnywebcam.com	.horiz-banner-box-1, .info-left, .info-right
+portsmouth.co.uk	#topBanner
 portsmouth.co.uk	.banner
 portsmouth.co.uk	.exco-video-player
-portsmouth.co.uk	[data-type="AdRowBillboard"]
-portsmouth.co.uk	div[class^="AdLoadingText"]
-portsmouth.co.uk	div[class^="SidebarAds_"]
-portsmouth.co.uk	div[class^="helper__AdContainer"]
-portsmouth.co.uk	div[data-ads-params]
 portstmaartenwebcam.com	.horiz-banner-box-1, .info-left, .info-right
 portstthomaswebcam.com	.horiz-banner-box-1, .info-left, .info-right
 porttampawebcam.com	.horiz-banner-box-1, .info-left, .info-right
@@ -10021,7 +9964,6 @@ prettifyjs.net	.ad_header_box
 prettifyjs.net	.ad_left_box
 prettifyjs.net	.ad_right_box
 pricecharting.com	.pw-leaderboard
-pricehistoryapp.com	center[class^="min-h-"]
 priceline.com	[class*="ListingCardWrapper"]:has([class*="PromoText"])
 priceline.com	div[data-testid="HTL_NEW_LISTING_CARD_RESP"]:has(a[aria-label*=" Promoted"])
 priceline.com	div[id^="listing-"]:has(span[class*="Promoted"])
@@ -10063,29 +10005,11 @@ probuilds.net	.welcome-bnr
 probuilds.net	a[class^="dl-blitz-"]
 procyclingstats.com	.mob-ad
 procyclingstats.com	.top-cont
-producthunt.com	.cursor-pointer:has(img[alt="Promoted"])
-producthunt.com	.styles_item__hNPI1
-producthunt.com	[data-test="launch"] > section:has(span.rounded-b-xl.bg-brand-500)
-producthunt.com	[data-test^="homepage-section-"] > section:not([class])
-producthunt.com	article:has(> div.cursor-pointer > img)
-producthunt.com	article:has(img[alt="Promoted"])
-producthunt.com	div.cursor-pointer.overflow-hidden:has(> img.object-contain)
-producthunt.com	div.my-4.flex-1.rounded-md.border-2.border-gray-200
-producthunt.com	div.rounded-lg.bg-gray-50.p-3
-producthunt.com	div:has(> div.-mt-px.justify-end.pr-4)
-producthunt.com	div[class="my-2 flex cursor-pointer flex-row items-center gap-4 rounded-lg bg-gray-50 p-3"]:has(a[href="/sponsor"])
-producthunt.com	div[class="my-2 flex cursor-pointer flex-row items-center gap-4 rounded-lg bg-gray-50 p-3"]:has(img[src="/i/33b26ee8f2668842e38841253cfde42aa203585e395ff731f21aebffbb38c8e5"])
-producthunt.com	div[class="my-2 flex cursor-pointer flex-row items-center gap-4 rounded-lg bg-gray-50 p-3"]:has(img[src^="/i/"])
-producthunt.com	div[class="my-4 flex flex-1 cursor-pointer items-center justify-center overflow-hidden rounded-md border-2 border-gray-200"]:has(img[srcset^="https://ph-files.imgix.net/"])
-producthunt.com	div[class="my-4 flex flex-1 cursor-pointer items-center justify-center overflow-hidden rounded-md border-2 border-gray-200"]:has(video[poster^="https://ph-files.imgix.net/"])
-producthunt.com	div[data-test] > section:has(a[href^="/r/ad/"])
-producthunt.com	div[data-test] > section:has(img[src="/i/299a62819c7092e196f7fc2c331cc11ef4f93a0f32c3b3069c4fd974cda0cb4c"])
-producthunt.com	div[data-test]:not([data-test^="homepage-section-"]) > section[data-test^="post-item-"]
+producthunt.com	#content > div:has(> img):not(:has(a))
+producthunt.com	.dark\:border-\[--contest-border\].border-gray-200
+producthunt.com	[data-test^="homepage-section-"] > section[data-container]:has(a[href="#"])
 producthunt.com	div[data-test^="ad-slot-"]
-producthunt.com	li:has(> div.relative.isolate.grid img[alt="Promoted"])
-producthunt.com	main > div:has(> div.-mt-px.justify-end.pr-4)
-producthunt.com	section.group + div > section.group
-producthunt.com	section:has(> div > div > span.rounded-b-xl.bg-brand-500)
+producthunt.com	main > div[style*="cursor"]:has(> div > span[style])
 productreview.com.au	div[style="line-height:0"]
 profit.ro	.zc_rectangle
 profit.ro	.zc_top
@@ -10117,6 +10041,7 @@ proprivacy.com	.sidebar-top-vpn
 proprivacy.com	.summary-footer-cta
 proprofs.com	.firstadd
 proreader.io	#offerModal
+pros.lol	.h-\[250px\]
 prosettings.net	.pro-placement
 prospectmagazine.co.uk	.advertisement
 prospektangebote.de	.anchor-wrapper
@@ -10179,7 +10104,6 @@ punchng.com	.ad-container
 punchng.com	img[width="300"]
 purediablo.com	#leader-desktop
 pureinfotech.com	.code-block
-purelyceleb.com	.embed-container
 purewow.com	#right-rail-ad
 purewow.com	.article-in-content-ad
 purewow.com	.lander-interstital-ad
@@ -10756,7 +10680,6 @@ recipes.timesofindia.com	.flipkartbanner
 recorder.ca	.featured-video
 recorder.ca	.pmd-ad-content
 redboing.com	.fw-ad
-redbox.com	.rb-ad-leaderboard-container
 reddeeradvocate.com	#leaderboard-container
 reddeeradvocate.com	.one_by_one_group
 reddit.com	.size-compact.Post:has([class*="promoted"])
@@ -10970,12 +10893,9 @@ roscommonherald.ie	#ads
 roseindia.net	.col-md-4
 roseindia.net	.tutorialsstaticdata
 rosslandnews.com	.one_by_one_group
+rotherhamadvertiser.co.uk	#topBanner
 rotherhamadvertiser.co.uk	.banner
-rotherhamadvertiser.co.uk	[data-type="AdRowBillboard"]
-rotherhamadvertiser.co.uk	div[class^="AdLoadingText"]
-rotherhamadvertiser.co.uk	div[class^="SidebarAds_"]
-rotherhamadvertiser.co.uk	div[class^="helper__AdContainer"]
-rotherhamadvertiser.co.uk	div[data-ads-params]
+rotherhamadvertiser.co.uk	.exco-video-player
 rotowire.com	.gdcg-oplist
 rottentomatoes.com	.leaderboard_wrapper
 rottentomatoes.com	ad-unit
@@ -11020,6 +10940,7 @@ run247.com	.run24-300x250-in-post
 run247.com	.run24-content
 runcornandwidnesworld.co.uk	.promoted-block
 runechat.com	[height="90"]
+runguides.com	.ad-container
 runnerstribe.com	.td-post-content a[href^="https://tarkine.com/"]
 runnerstribe.com	[width="728"]
 runningmagazine.ca	.repeater-bottom-leaderboard
@@ -11180,6 +11101,7 @@ sbnation.com	[data-concert="medium_rectangle_variable_home"]
 sbnation.com	[data-native-ad-id="container"]
 sbs.com.au	.ArticleBodyAdContainer-module__VCvGGa__articleAdPositioning
 sbs.com.au	.MuiBox-root:has(> .desktop-ads)
+sbs.com.au	[aria-label="Advertisement"]
 sbstatesman.com	div[id^="sbsta-"]
 scalemates.com	.bwx.hrspb
 scamwarners.com	.subheader:has(> ins.adsbygoogle)
@@ -11230,20 +11152,16 @@ scoop.co.nz	.article-left-box
 scoredle.com	.aHeader
 scotsman.com	#sidebarMPU1
 scotsman.com	#sidebarMPU2
-scotsman.com	.banner
+scotsman.com	#topBanner
 scotsman.com	.billboard
 scotsman.com	.dmpu-item
+scotsman.com	.exco-video-player
 scotsman.com	.sc-igwadP
 scotsman.com	[class*="AdContainer"]
 scotsman.com	[class*="AdLoading"]
 scotsman.com	[class*="Ads__Container"]
 scotsman.com	[class*="Billboard__Root"]
-scotsman.com	[data-type="AdRowBillboard"]
-scotsman.com	div[class^="AdLoadingText"]
-scotsman.com	div[class^="SidebarAds_"]
 scotsman.com	div[class^="TopBanner"]
-scotsman.com	div[class^="helper__AdContainer"]
-scotsman.com	div[data-ads-params]
 scrabble-solver.com	#Upper
 scrabble-solver.com	#skywideupper
 scrapywar.com	.stream-item-widget
@@ -11291,8 +11209,11 @@ searchcommander.com	.footer-widget
 searchcommander.com	[href^="https://www.searchcommander.com/rec/"]
 searchencrypt.com	.serp__top-ads
 searchencrypt.com	.web-result.unloaded.sr
+searchenginejournal.com	#SEJ_300x250_Sidebar0-parent
+searchenginejournal.com	#SEJ_300x250_Sidebar4-parent
 searchenginejournal.com	#sej-pop-wrapper_v3
 searchenginejournal.com	.content-unit
+searchenginejournal.com	.middle_p_txt
 searchenginejournal.com	.sej-hello-bar
 searchenginejournal.com	.sej-ttt-link
 searchenginejournal.com	.sss2_sllo_o3
@@ -11436,6 +11357,10 @@ shareae.com	.float-ck
 shareae.com	a[href^="https://aejuice.com/"]
 shareinvestor.com	#sic_superBannerAdTop
 sharktankblog.com	[height="60"]
+shattered.io	.sh-ad-ia
+shattered.io	.sh-ad-leaderboard
+shattered.io	.sh-ad-rail
+shattered.io	.sh-eng-adslot
 shawlocal.com	#top-leaderboard
 shawlocal.com	#widget-html-box-ownlocal
 shaws.com	.master-product-carousel:has([data-carousel-api*="search/sponsored-carousel"])
@@ -11449,13 +11374,10 @@ sherwood.news	.content-ad
 sherwoodparknews.com	.featured-video
 sheshaft.com	.adv-aside
 sheshaft.com	[class*="banner"]
-shieldsgazette.com	.banner
-shieldsgazette.com	.billboard
-shieldsgazette.com	[data-type="AdRowBillboard"]
-shieldsgazette.com	div[class^="AdLoadingText"]
-shieldsgazette.com	div[class^="SidebarAds_"]
-shieldsgazette.com	div[class^="helper__AdContainer"]
-shieldsgazette.com	div[data-ads-params]
+shieldsgazette.com	#topBanner
+shieldsgazette.com	.exco-video-player
+shiftdelete.net	#header-container
+shiftdelete.net	.sd-ad
 shinyshiny.tv	.leaderboard
 shipt.com	.searchPageStaticBanner:has([href*="/shop/featured-promotions"])
 shipt.com	[id^="cms-ad_banner"]
@@ -11468,10 +11390,6 @@ shoprite.com	[class^="CitrusBannerXContainer"]
 shoprite.com	div[class^="ColListing"]:has(div[data-testid^="Sponsored"])
 shorelinebeacon.com	.featured-video
 short-url.link	center > [src$=".html"]
-short.pe	a[href^="https://href.li/"]
-short.pe	body > div[style]:has(input[type="button"])
-short.pe	div[style*="z-index:99999"] > div[style*="width:300px"]
-shorteet.com	.banner
 shortlist.com	.align-xl-content-between
 shortorial.com	#sgpb-popup-dialog-main-div-wrapper
 shortorial.com	.sgpb-popup-overlay
@@ -11510,14 +11428,17 @@ simcoereformer.ca	.featured-video
 simkl.com	.SimklTVDetailEpisodeLinksItemHref
 simkl.com	.blockplacecente
 simonwillison.net	#sponsored-banner
+simpleflying.com	.ad-zone
 simpleflying.com	.ad-zone-container-sidebar-default
 simpleflying.com	.ad-zone-sidebar-default
 simpleflying.com	.ad-zone-sidebar-first
 simpleflying.com	.ad-zone-size-container-content-above-latest
 simpleflying.com	.an-injected
 simpleflying.com	.no-badge.video.display-card
+simpleflying.com	.sidebar-default
 simpleflying.com	[class*="ad-zone-container-content-character-count-repeatable"]
 simpleflying.com	[id^="adsninja-ad-zone-adsninja-ad-unit-footer"]
+simpleflying.com	a[rel*="sponsored"]
 simply-hentai.com	.native + div
 simply-hentai.com	.page-leave
 simracingsetup.com	.ad-fixed-bottom
@@ -11547,6 +11468,7 @@ skitalk.com	.samBannerUnit
 skyblock.bz	[id^="flips-"]
 skylinewebcams.com	#hostedby
 skylinewebcams.com	#skylinewebcams-ads2
+skylinewebcams.com	.adbox
 skylinewebcams.com	.cam-vert
 skylinewebcams.com	.text-center.cam-light
 skysports.com	#leaderboard
@@ -11567,6 +11489,7 @@ slashfilm.com	#primis-container
 slashgear.com	.before-ad
 slashgear.com	.linked-image-holder
 slashgear.com	.recommended-heading
+slate.com	.ad--exco
 slate.com	.slate-ad
 slaynews.com	.ai-rotate
 slaynews.com	.code-block
@@ -11602,6 +11525,7 @@ sltrib.com	.stickyTopAd
 sltrib.com	[data-component-name="JwPlayer:Carousel"]
 smailpro.com	.ads-sidebar-right
 smailpro.com	[x-data="buysellads()"]
+smailpro.com	div[data-partner="accszone"]
 small-screen.co.uk	.code-block
 small-screen.co.uk	.snackStickyParent
 smallbusiness.co.uk	.homepage-banner-container
@@ -11704,7 +11628,6 @@ software-on.com	.oxnepzimd
 software-on.com	.widget_oxnepzimd
 software-on.com	ins.adsbygoogle
 sofx.com	.ad-text
-solidfiles.com	.remove
 solscan.io	.adsHeaderTextWrapper
 solution-hub.com	#bfix2
 some.porn	#native__skeleton
@@ -11844,6 +11767,7 @@ sport1.de	.s1-ad
 sportbible.com	.floating-video-player_container__u4D9_
 sportbusiness.com	.sf-taxonomy-body__advert-container
 sportfishingbc.com	.samBannerUnit
+sportico.com	.boomerang
 sporticos.com	div[style^="height:250px"]
 sportinglife.com	div[class^="Article__FlashTalkingWrapper-"]
 sportinglife.com	div[class^="Layout__TopAdvertWrapper-"]
@@ -11996,6 +11920,8 @@ steam.design	a.profile_video[href^="https://duobot.com/"]
 steamanalyst.com	.row.tpbcontainer
 steamanalyst.com	.tpbcontainerr
 steamcardexchange.net	#advertisement
+steamdb.info	#js-deals
+steamdb.info	app-sale-events
 steamdeckhq.com	.wp-block-spacer
 steamgifts.com	.fanatical_container
 steamidfinder.com	#nn_mpu1
@@ -12044,12 +11970,8 @@ stopdroplol.com	.leaderboard
 stopmandatoryvaccination.com	.xoxo
 stormininnorman.com	.header-billboard
 stormininnorman.com	.style_k8mr7b-o_O-style_1ts1q2h
-stornowaygazette.co.uk	.banner
-stornowaygazette.co.uk	[data-type="AdRowBillboard"]
-stornowaygazette.co.uk	div[class^="AdLoadingText"]
-stornowaygazette.co.uk	div[class^="SidebarAds_"]
-stornowaygazette.co.uk	div[class^="helper__AdContainer"]
-stornowaygazette.co.uk	div[data-ads-params]
+stornowaygazette.co.uk	#topBanner
+stornowaygazette.co.uk	.exco-video-player
 storyboard18.com	.ad-container
 storypick.com	.code-block
 storytohear.com	.code-block > center p
@@ -12060,6 +11982,7 @@ straitstimes.com	#below-article-thumbnails-0
 straitstimes.com	.ads
 straitstimes.com	.article-ads-wrapper
 straitstimes.com	.leaderboard
+stratechery.com	.wp-image-20421
 strategicenergy.eu	.afc_popup
 strategicenergy.eu	.et_pb_text_inner > [href] > [src]
 strategicenergy.eu	.spu-box
@@ -12079,6 +12002,7 @@ streamplay.to	#overlay
 streams.tv	#flowerInGarden
 streams.tv	#sunGarden
 streamsgeek.com	.a-wrap
+streamsports99.is	[rel*="sponsored"]
 streamtvinsider.com	.recommended-content
 streetcheck.co.uk	.placement
 streetdirectory.com	#offers_splash_screen
@@ -12139,12 +12063,8 @@ sundayworld.co.za	.placeholderPlug
 sundayworld.co.za	.spnsorhome
 sundayworld.co.za	a[href*="/linkout/"]
 sundayworld.co.za	a[href*="/sponsored-content/"]
-sunderlandecho.com	.banner
-sunderlandecho.com	[data-type="AdRowBillboard"]
-sunderlandecho.com	div[class^="AdLoadingText"]
-sunderlandecho.com	div[class^="SidebarAds_"]
-sunderlandecho.com	div[class^="helper__AdContainer"]
-sunderlandecho.com	div[data-ads-params]
+sunderlandecho.com	#topBanner
+sunderlandecho.com	.exco-video-player
 sunherald.com	.zone
 sunherald.com	.zone-el
 sunporno.com	.flirt
@@ -12176,12 +12096,8 @@ surinenglish.com	.v-adv
 surreycomet.co.uk	.promoted-block
 surreynowleader.com	#leaderboard-container
 surreynowleader.com	.one_by_one_group
-surreyworld.co.uk	.banner
-surreyworld.co.uk	[data-type="AdRowBillboard"]
-surreyworld.co.uk	div[class^="AdLoadingText"]
-surreyworld.co.uk	div[class^="SidebarAds_"]
-surreyworld.co.uk	div[class^="helper__AdContainer"]
-surreyworld.co.uk	div[data-ads-params]
+surreyworld.co.uk	#topBanner
+surreyworld.co.uk	.exco-video-player
 survivopedia.com	.svp_campaign_main
 survivopedia.com	.widget_custom_html
 survivopedia.com	.wp-block-image
@@ -12209,10 +12125,12 @@ swling.com	.g
 swooon.com	.advert-holder
 swzz.xyz	.banner
 sxmislandcam.com	.horiz-banner-box-1, .info-left, .info-right
+syfy.com	.ad-block--midbanner
 syfy.com	.blog-post-section__zergnet
 symbaloo.com	div[data-test="homepageBanner"]
 symbl.cc	.ad-incontent-rectangle
 symbolab.com	.googleLeftSkyScrapper
+synthanatomy.com	.widget_block
 syracuse.com	#below-toprail
 syracuse.com	.revenue-display
 sysadminsage.com	.product-banner
@@ -12308,6 +12226,12 @@ tech.hindustantimes.com	.primeDay
 tech.hindustantimes.com	.sponsoredBox
 tech.hindustantimes.com	.topGadgetsAppend
 techaeris.com	.code-block
+techbarrista.com	#block-11
+techbarrista.com	#block-12
+techbarrista.com	#block-13
+techbarrista.com	#block-14
+techbarrista.com	#block-20
+techbarrista.com	.techb-entity-placement
 techbone.net	.mb-5.bg-light
 techbook-magazine.com	#billboard_btf_rlWr
 techbook-magazine.com	#mrec
@@ -12337,20 +12261,24 @@ techloy.com	#announcement-bar-root
 techmeme.com	#hiring
 techmeme.com	#qwdbfwh
 techmeme.com	#sponsorposts
+techmeme.com	#tdbuacdq
 techmeme.com	.ifsp
+techmeme.com	.sp_post
 technclub.com	.wbyqkx-container
 technews.tw	.AD_wrapper
 technewsworld.com	#tnavad
 technewsworld.com	.content-block-slinks
 technewsworld.com	.content-tab-slinks
+technical.city	#button_buy_single_item_before_compare_button_click
+technical.city	.not-mobile-only
 technical.city	div[class^="banner_"]
-technical.city	div[style="padding-bottom: 20px"] > div[style="min-height: 250px"]
 technicalarp.com	.Arpian-ads
 technipages.com	#text-5
 technisches-zeichnen.net	#ad-unten-01
 technisches-zeichnen.net	.bild-rechts-01
 technisches-zeichnen.net	[id^="banner-"]
 technobaboy.com	.code-block
+technobezz.com	.product-recommendations-widget
 technology.org	.techorg-banner
 technologynetworks.com	.adverts_footer_scrolling_advert
 technologynetworks.com	.inner_content_olp_on_site_landing_page
@@ -12552,6 +12480,7 @@ theartnewspaper.com	.justify-center.flex.w-full
 theasianparent.com	.ads-open-placeholder
 theaustraliatoday.com.au	.td-spot-id-content_bottom
 theaustraliatoday.com.au	.td-spot-id-content_top
+theautopian.com	.code-block
 theautopian.com	.code-block:has(.htlad-InContent)
 theautopian.com	[data-widget_type="html.default"]
 theawesomer.com	.mxyptext
@@ -12567,11 +12496,16 @@ thebeaverton.com	.code-block
 theblast.com	.tpd-incontent-ad-container
 theblast.com	.tpd-tcm-widget
 theblast.com	.widget_tpd_ad_widget
+theblast.com	ad-component
 theblaze.com	[data-category="SPONSORED"]
+theblock.co	.ad-gam-wrapper
+theblock.co	.ad-reserve
 theblock.co	.bottom-5
 theblock.co	.fixedUnit
 theblock.co	.fullWidthDisplay
+theblock.co	.home-sponsored
 theblock.co	.stickyFooter
+theblock.co	.strip-ad--top
 theblueoceansgroup.com	.av-label
 theblueoceansgroup.com	.code-block
 theblueoceansgroup.com	.ss-on-media-container
@@ -12619,13 +12553,13 @@ thecricketlounge.com	.code-block
 thecricketlounge.com	.wp-image-88221
 thecrimson.com	.advertisement
 thecrimson.com	.card-container
-thedailybeast.com	.CheatSheetList__placeholder
-thedailybeast.com	.Cheat__top-ad
-thedailybeast.com	.Footer__coupons-wrapper
-thedailybeast.com	.Sizer
-thedailybeast.com	.ad-container
-thedailybeast.com	.mobiledoc-sizer
-thedailybeast.com	.tdb-ads-block
+thedaddy.li	.site-ad
+thedailybeast.com	#ad--pre-comments
+thedailybeast.com	#header-ad__wrapper
+thedailybeast.com	#outstream-video-ad-wrap
+thedailybeast.com	.ad-slot-shell
+thedailybeast.com	.body-ad
+thedailybeast.com	.tdb-ad
 thedailydigest.com	.promocion_celda
 thedailyjagran.com	.ads
 thedailyjagran.com	.w-full:has(> .container > .webAds)
@@ -12692,8 +12626,6 @@ thefederalist.com	.general-callout
 thefileslocker.net	#hiddenLinkImg
 thefilmhq.com	.fhq-home-ad
 thefilmhq.com	.fhq-news-sidebar-ad
-thefinancialexpress.com.bd	#innerAds
-thefinancialexpress.com.bd	.ads-carousel-container
 thefintechtimes.com	.penci-widget-sidebar
 thefiscaltimes.com	div[class*="pane-dfp-"]
 thefootballnetwork.net	#billboard
@@ -12763,6 +12695,8 @@ thehansindia.com	.right_level_7
 thehansindia.com	[class*="-ad-"]:not(#inside_post_content_ad_1_before)
 thehansindia.com	section:has(> .to-be-async-loaded-ad)
 thehansindia.com	section:has(> [class*="level_ad"])
+thehawk.in	.hawk-inline-ad-render
+thehawk.in	.hk-adwrap
 thehealthy.com	#ads-container-single
 thehealthy.com	#gch-prearticle-container
 thehealthy.com	.pre-article-ad
@@ -12971,6 +12905,7 @@ therecord.com	.globalHeaderBillboard
 therecord.media	.article__adunit
 theregister.com	.wptl
 therep.co.za	img[width="300"]
+theretailbulletin.com	#leaderbar
 theretirementmanifesto.com	#text-15
 therichest.com	.ad-zone-container-sidebar-default
 therichest.com	.ad-zone-sidebar-default
@@ -12992,12 +12927,8 @@ thesaturdaypaper.com.au	.promo-banner
 thesaurus.com	.box-additional
 thesaurus.com	.box-additional-carambola
 thesaurus.com	[id^="tco"]
-thescarboroughnews.co.uk	.banner
-thescarboroughnews.co.uk	[data-type="AdRowBillboard"]
-thescarboroughnews.co.uk	div[class^="AdLoadingText"]
-thescarboroughnews.co.uk	div[class^="SidebarAds_"]
-thescarboroughnews.co.uk	div[class^="helper__AdContainer"]
-thescarboroughnews.co.uk	div[data-ads-params]
+thescarboroughnews.co.uk	#topBanner
+thescarboroughnews.co.uk	.exco-video-player
 thescore.com	.Ad__container--MeQWT
 thescore1260.com	.block-content > a[href*="sweetdealscumulus.com"]
 thescottishfarmer.co.uk	.promoted-block
@@ -13014,12 +12945,8 @@ thesimsresource.com	.crtv-bottom-wrapper
 thesimsresource.com	.pleasewaitad
 thesimsresource.com	.tsr-ad
 thesouthafrican.com	.Advertisement__AdsContainer-sc-4s7fst-0
-thesouthernreporter.co.uk	.banner
-thesouthernreporter.co.uk	[data-type="AdRowBillboard"]
-thesouthernreporter.co.uk	div[class^="AdLoadingText"]
-thesouthernreporter.co.uk	div[class^="SidebarAds_"]
-thesouthernreporter.co.uk	div[class^="helper__AdContainer"]
-thesouthernreporter.co.uk	div[data-ads-params]
+thesouthernreporter.co.uk	#topBanner
+thesouthernreporter.co.uk	.exco-video-player
 thespec.com	.adLabelWrapper
 thespec.com	.article-pe-video-wrapper
 thespec.com	.globalHeaderBillboard
@@ -13041,14 +12968,10 @@ thespun.com	.exco-player-wrapper
 thespun.com	.m-video-player
 thespun.com	.styles_headerAdSlot__f4Z0n
 thessdreview.com	.background-cover
-thestar.co.uk	.banner
+thestar.co.uk	#topBanner
 thestar.co.uk	.billboard
+thestar.co.uk	.exco-video-player
 thestar.co.uk	.gOoqzH
-thestar.co.uk	[data-type="AdRowBillboard"]
-thestar.co.uk	div[class^="AdLoadingText"]
-thestar.co.uk	div[class^="SidebarAds_"]
-thestar.co.uk	div[class^="helper__AdContainer"]
-thestar.co.uk	div[data-ads-params]
 thestar.com	#sticky-ad-2
 thestar.com	.adLabelWrapper
 thestar.com	.adLabelWrapperManual
@@ -13248,6 +13171,7 @@ timesofindia.indiatimes.com	.J7krm
 timesofindia.indiatimes.com	.Wqeee
 timesofindia.indiatimes.com	.ctn-workaround-div
 timesofindia.indiatimes.com	.d_jsH.mPws3
+timesofindia.indiatimes.com	.js_tbl_article ~ div[class]:not([id]):has(> div.wdt-taboola[onclick="stpPgtn(event)"])
 timesofindia.indiatimes.com	.l0TBl
 timesofindia.indiatimes.com	.mgid_second_mrec_parent
 timesofindia.indiatimes.com	.nonAppView > .mPws3
@@ -13255,7 +13179,6 @@ timesofindia.indiatimes.com	.paisa-wrapper
 timesofindia.indiatimes.com	.relatedVideoWrapper
 timesofindia.indiatimes.com	.sidebar_ad_fix .imageBanner
 timesofindia.indiatimes.com	.topBand_adwrapper
-timesofindia.indiatimes.com	[class]:has(> .wdt-taboola)
 timesofindia.indiatimes.com	[data-sp-click="stpPgtn(event)"]
 timesofindia.indiatimes.com	[onclick="stpPgtn(event)"]
 timesofindia.indiatimes.com	div[class*="personaliseWidgetLoader"]
@@ -13417,12 +13340,9 @@ torrentleech.org	.login-banner
 torrentmac.net	.widget_custom_html
 tossinggames.com	[href^="http://redirect.viglink.com"]
 total-croatia-news.com	.custombanner
+totallysnookered.com	#topBanner
 totallysnookered.com	.banner
-totallysnookered.com	[data-type="AdRowBillboard"]
-totallysnookered.com	div[class^="AdLoadingText"]
-totallysnookered.com	div[class^="SidebarAds_"]
-totallysnookered.com	div[class^="helper__AdContainer"]
-totallysnookered.com	div[data-ads-params]
+totallysnookered.com	.exco-video-player
 totalprosports.com	.tps-top-leaderboard
 totalprosports.com	[data-stn-player="n2psbctm"]
 totemtattoo.com	[href*="bit.ly/"]
@@ -13462,6 +13382,7 @@ tradersunion.com	.horizontal-banner
 tradersunion.com	.js-clone-1
 tradersunion.com	.news-page__terra
 tradersunion.com	.video-popup
+tradetecheye.com	.h-\[90px\]
 tradetrucks.com.au	.middle-banner-list
 tradingview.com	#charting-ad
 trafficshop.com	HTML
@@ -13729,6 +13650,7 @@ twitter.com	div[data-testid="cellInnerDiv"] a[aria-label="Follow the action"]
 twitter.com	div[data-testid="eventHero"]:has(path[d$="10H8.996V8h7v7z"])
 twitter.com	div[data-testid="placementTracking"]:has(div[data-testid$="-impression-pixel"])
 twitter.com	div[data-testid="trend"]:has(path[d$="10H8.996V8h7v7z"])
+twitter.com	div[role="article"]:has([id$="-promoted"])
 twz.com	#pw-iab-leaderboard
 twz.com	#pw-top-right-sidebar-aib
 twz.com	.recurrent-inline-leaderboard
@@ -13837,7 +13759,6 @@ unknowncheats.me	[href^="https://proxy-seller.com/"]
 unknowncheats.me	[rel^="sponsored"]
 unknowncheats.me	[style*="justify-content"]:has([rel^="sponsored"]) + [style]
 unknowncheats.me	img[width="300px"]
-unlockapk.com	ins.adsbygoogle
 unlockboot.com	.td-ads-home
 unlockboot.com	.ubhome-banner
 unlockboot.com	.ubtopheadads
@@ -13858,6 +13779,7 @@ up-4ever.net	img[width="300"]
 up-load.io	.ads
 upday.com	.AdsSolutionsSlot
 upday.com	.OutbrainSlotWidget
+upday.com	.bg-subtle
 upfivedown.com	#block-4
 upfivedown.com	#block-6
 upfivedown.com	#block-8
@@ -13887,6 +13809,7 @@ upworthy.com	.freestar-in-content
 upworthy.com	.upworthy_infinite_scroll_ad
 upworthy.com	.upworthy_infinte_scroll_outer_wrap
 upworthy.com	.wp-container-30
+uqload.vc	#uqcs-bar
 uquiz.com	.side_bar
 urbanartassociation.com	[href^="http://redirect.viglink.com"]
 urih.com	.ad193
@@ -13972,6 +13895,7 @@ vanguardngr.com	.ad-container
 vanityfair.com	[data-testid="sticky-hero-ad"]
 variety.com	#jwplayer_xH3PjHXT_plsZnDJi_div
 variety.com	#leaderboard-no-padding
+variety.com	.boomerang
 variety.com	.vip-banner
 varsity.co.uk	.AD
 varsity.co.uk	.Leaderboard-container
@@ -14031,6 +13955,7 @@ vgtimes.com	.thisad
 vgtimes.com	.vgt_orig_bg
 viamichelin.com	.ads
 viamichelin.ie	.ads
+vibe.com	.boomerang
 vibilagare.se	.banner
 vibraporn.com	.topad
 vice.com	.adph
@@ -14046,10 +13971,13 @@ vice.com	.wp-block-savage-platform-primis-video
 vice.com	[id^="htlad-"]
 vicnews.com	#leaderboard-container
 vicnews.com	.gam
+victoriabuzz.com	.vb-ad-slot
 victoriabuzz.com	.victo-billboard-desktop
 vidcloud9.me	.backdrop
 videocardz.com	.s7k2m9qx
 videocardz.com	.s7k2m9qx-adhesive
+videocardz.com	[rel*="sponsored"]
+videocardz.com	a[class][href^="https://www.amazon.com"][target]
 videocardz.com	div[aria-label="Shop"]
 videocelebs.net	.recl
 videocelts.com	.mpu
@@ -14094,6 +14022,8 @@ vinepair.com	.pre-footer-ad-container
 vintag.es	#HTML7
 vintag.es	#sticky_ads
 vintageporntubes.com	.VPT_player_ads
+vipotv.com	#hide_vip:has(> .amazon-disclosure)
+vipotv.com	#hide_vip:has(> a[href^="https://amzn.to/"])
 virginradio.co.uk	div[class^="css-"]:has(> .ad-outline)
 virtual.reality.news	#sticky-footer--container
 virtualrealitieshub.com	.g
@@ -14124,6 +14054,10 @@ vodacomsoccer.com	.widget-ad-block
 vogue.com	^script#cytokine
 vogue.com	^script#journey
 vogue.com.au	.dYmYok
+voiceoverherald.com	#text-5
+voiceoverherald.com	.ves-hdr
+voiceoverherald.com	.vesad
+voiceoverherald.com	.vrds-widget
 volksfreund.de	.park-portal
 volkswagenforum.com	#sidetilewidth
 volkswagenforum.com	aside > center
@@ -14141,6 +14075,7 @@ vox.com	[data-concert="outbrain_post_tablet_and_desktop"]
 vox.com	[data-concert="tablet_leaderboard"]
 voxelmatters.com	.rss-ads-orizontal
 vpforums.org	#master1
+vpnjantit.com	#evo-corner
 vpnmentor.com	.side-top-vendors-wrap
 vpntierlists.com	.bottom-6
 vpntierlists.com	.mt-\[500px\]
@@ -14177,12 +14112,8 @@ wach.com	div[class*="MidArticleAdUnit_"]
 wackojaco.com	.ya-slot
 wago.io	.ad-in-search
 waikatotimes.co.nz	.header-ads-block
-wakefieldexpress.co.uk	.banner
-wakefieldexpress.co.uk	[data-type="AdRowBillboard"]
-wakefieldexpress.co.uk	div[class^="AdLoadingText"]
-wakefieldexpress.co.uk	div[class^="SidebarAds_"]
-wakefieldexpress.co.uk	div[class^="helper__AdContainer"]
-wakefieldexpress.co.uk	div[data-ads-params]
+wakefieldexpress.co.uk	#topBanner
+wakefieldexpress.co.uk	.exco-video-player
 wakingtimes.com	#media_image-2
 wakingtimes.com	#text-12
 wakingtimes.com	.widget_media_image
@@ -14196,8 +14127,12 @@ walgreens.com	#searchSponsoredProductContainer
 walgreens.com	li.owned-brands:has(figure.sponsored)
 walgreens.com	li.product-grid-item:has(.sponsored-badge)
 wallaceburgcourierpress.com	.featured-video
+wallapop.com	[class*="__adSlot"]
+wallapop.com	[class*="__topSky"]
 wallapop.com	article[class^="retrieval-item-card-module_RetrievalItemCard"]:has(span[class^="retrieval-item-card-module_RetrievalItemCard__promoted"])
+wallapop.com	div:has(> article[class*="RetrievalItemCard"] [class*="RetrievalItemCard__highlighted"])
 wallapop.com	div[class^="search-page_SearchPage__topSky_"]
+wallapop.com	section:has(> article [class*="_RetrievalItemCard__highlighted"])
 wallapop.com	section[class*="_adSlot_"]
 wallethacks.com	#custom_html-18
 walletinvestor.com	#bio_ep_bg
@@ -14211,8 +14146,6 @@ wallpaperbetter.com	.dld_ad
 wallpaperflare.com	div[itemtype$="WPAdBlock"]
 wallpaperplay.com	.adsbygoogle
 wallpapers.com	.ads-unit-fts
-wallpapersmania.com	#cpa_wrap
-wallpapersmania.com	.js_disabled
 wallpaperwaifu.com	ins.adsbygoogle
 walmart.com	[data-testid="skyline-ad"]
 walterfootball.com	#top_S
@@ -14253,12 +14186,9 @@ warscrap.io	#warscrap-io_728x90
 warscrap.io	.main-menu-bottom
 warscrap.io	.squareAdContainer
 warszawawpigulce.pl	.eklama
+warwickshireworld.com	#topBanner
 warwickshireworld.com	.banner
-warwickshireworld.com	[data-type="AdRowBillboard"]
-warwickshireworld.com	div[class^="AdLoadingText"]
-warwickshireworld.com	div[class^="SidebarAds_"]
-warwickshireworld.com	div[class^="helper__AdContainer"]
-warwickshireworld.com	div[data-ads-params]
+warwickshireworld.com	.exco-video-player
 washingtonblade.com	.code-block
 washingtoncitypaper.com	.widget_newspack-ads-widget
 washingtonexaminer.com	.wex-ad-wrap
@@ -14322,6 +14252,10 @@ watoday.com.au	[class] > [class]:has(> [data-testid="ad"])
 watson.ch	.watson-ad
 watson.de	[data-ad]
 wattonandswaffhamtimes.co.uk	.advert
+watzatsong.com	.ad_container
+watzatsong.com	.right-column-why-ads
+watzatsong.com	.sidebar_lhs
+watzatsong.com	.sidebar_rhs
 wavepublication.com	#wpgtr_stickyads_textcss_container
 waves4you.com	.code-block
 waybig.com	.aff-list
@@ -14379,7 +14313,6 @@ weather.us	.kw-ad-right
 weather.us	.mdcss-desktop
 weather.us	[class^="dkpw"]
 weatherboy.com	#custom_html-6
-weatherbug.com	display-ad-widget
 weatherin.org	.banner-desktop-full-width
 weatherin.org	.banner-mobile
 weatheronline.co.uk	.banner
@@ -14451,6 +14384,7 @@ webtorrent.io	.sponsors
 webtvhd.com	[id*="ScriptRoot"]
 webtvhd.com	ins.adsbygoogle
 wedg.com	a[href*="716jobfair.com"]
+weebcentral.com	.relative:has(> a[rel~="sponsored"])
 weekand.com	.ar16-9
 weekand.com	.zone-el
 weekender.com.sg	#text-17
@@ -14548,7 +14482,9 @@ whatsmyip.com	.holidAds
 whatsondisneyplus.com	#sidebar > .widget_text.amy-widget
 whatsondisneyplus.com	.awac-wrapper
 whatsondisneyplus.com	div[class^="whats-"]
+whattomine.com	#coinzilla_popup_wrapper
 whattomine.com	.centered-image-short
+whattomine.com	div.mt-3.card:has([rel*="sponsored"])
 whdh.com	#leader_1
 whec.com	#Header_1
 wheelofnames.com	.ad-declaration
@@ -14564,6 +14500,10 @@ whiskyprijzen.be	.blocker
 whiskyprijzen.nl	.blocker
 whiskyprix.be	.blocker
 whiskyprix.fr	.blocker
+whispersinthecorridors.in	.wh-ad-slot
+whispersinthecorridors.in	.wh-after-header-ad
+whispersinthecorridors.in	.wh-rail-ad
+whispersinthecorridors.in	.wh-slider-banner-ad
 whistleout.com.au	.has-hover
 whitecoatinvestor.com	.abc
 whitecoatinvestor.com	.widget_abc
@@ -14592,12 +14532,9 @@ wideopencountry.com	#sv-video-container
 wideopencountry.com	#video-header
 wien.info	.promotion-footer
 wifinetnews.com	table[height="260"]
+wigantoday.net	#topBanner
 wigantoday.net	.banner
-wigantoday.net	[data-type="AdRowBillboard"]
-wigantoday.net	div[class^="AdLoadingText"]
-wigantoday.net	div[class^="SidebarAds_"]
-wigantoday.net	div[class^="helper__AdContainer"]
-wigantoday.net	div[data-ads-params]
+wigantoday.net	.exco-video-player
 wiki-topia.com	.widget_block
 wiki.gg	#wikigg-sl-footer
 wiki.gg	#wikigg-sl-header
@@ -14610,6 +14547,10 @@ wikihow.com	.al_method
 wikihow.com	.rrdoublewrap
 wikikeep.com	.widget-area
 wikily.gg	#right-rail
+wikily.gg	.wiki-top-takeover
+wikily.gg	.wiki-venatus-sticky
+wikily.gg	[aria-label="Advertisement"]
+wikily.gg	[data-venatus-placement]
 wikitechy.com	div[id^="bsa-zone_"]
 wikiwand.com	.ad-between-sections
 wikiwand.com	.ad-header
@@ -14620,6 +14561,7 @@ wikiwand.com	.article_footerStickyAd__wvdui
 wikiwand.com	.article_sectionAd__rMyBc
 wikiwand.com	.content_headerAd__USjzd
 wikiwand.com	.video-ad
+wikiwand.com	.ww-ad-space
 wikiwand.com	div[class^="footer_wrapper"]:has(> div[class^="wrapper_wrapper"] > div[class^="wrapper_cta"])
 wikiwand.com	div[class^="wrapper_wrapper"]:has(> div[class^="wrapper_cta"])
 wikiwand.com	div[class^="wrapper_wrapper"]:has(> div[id^="ezoic-pub-ad"])
@@ -14671,7 +14613,6 @@ windowsreport.com	div[class^="refmedprod"]
 windowsreport.com	section.hide-mbl:has(a[href^="https://out.reflectormedia.com/"])
 windsorite.ca	div[style*="width:300px"]
 windsorstar.com	.featured-video
-wings.io	div > [href="https://mechazilla.io"]
 winit.heatworld.com	.sticky-ad-unit-default
 winit.heatworld.com	.sticky-ad-unit-spacer-default
 winnipegsun.com	.featured-video
@@ -14681,6 +14622,7 @@ winteriscoming.net	.mosaic-banner
 winteriscoming.net	.style_k8mr7b-o_O-style_1ts1q2h
 wionews.com	.ads_adsBlock__8hCp1
 wionews.com	^link[rel="canonical"]:not([href^="https://www.wionews.com/videos/"]) ~ script#pwt_script
+wionews.com	div[class*="_adsBlock"]
 wired.com	.MobileProductCardOuter-kMqsSf
 wired.com	.ad-container
 wired.com	.should-hold-space
@@ -14736,6 +14678,7 @@ wogx.com	.vendor-unit
 wohnungsboerse.net	[href*=".php"]
 wolfsgamingblog.com	.inline
 wolfsgamingblog.com	.wpa-about
+wolt.com	.wolt-sponsored
 wolt.com	div[data-test-id="MainDiscoveryContent"] li:has(> div.cb-elevated:has(button[data-test-id="AdvertisingLabel"]))
 wolt.com	div[data-test-id="SearchResultVenueSection"] li:has(> div.cb-elevated button[data-test-id="AdvertisingLabel"])
 wolt.com	ul[data-test-id="VenueVerticalListGrid"] > li:has( > div.cb-elevated button[data-test-id="AdvertisingLabel"])
@@ -14784,16 +14727,13 @@ wordtojpeg.com	.header__right
 work.ink	[href^="https://www.buff.game/buff-download/"]
 workawesome.com	#banner_wrap
 workhouses.org.uk	#inner-top-ad
-worksopguardian.co.uk	.banner
-worksopguardian.co.uk	[data-type="AdRowBillboard"]
-worksopguardian.co.uk	div[class^="AdLoadingText"]
-worksopguardian.co.uk	div[class^="SidebarAds_"]
-worksopguardian.co.uk	div[class^="helper__AdContainer"]
-worksopguardian.co.uk	div[data-ads-params]
+worksopguardian.co.uk	#topBanner
+worksopguardian.co.uk	.exco-video-player
 world-nuclear-news.org	.Advert
 worldaide.fr	ins.adsbygoogle
 worldarchitecture.org	.adv1WA1440
 worldarchitecture.org	.adv2WA1440
+worldcam.eu	.adv-webcam-wrapper
 worldcrunch.com	#wc_leaderboard
 worldcrunch.com	.newspack-placeholder
 worldhistory.org	.adcontainer
@@ -14820,6 +14760,7 @@ worldtimezone.com	.spon-menu
 worldtimezone.com	table[width="472"]
 worldtribune.com	#text-101
 wormate.io	#loa831pibur0w4gv
+wowcalc.net	.ad-slot:not([data-ad-position$="-sidebar"])
 wowcher.co.uk	.two-by-two-deal:has(a[href*="src=sponsored_search_"])
 wowescape.com	#preroll
 wowescape.com	.col-12:has(> .adsbygoogle)
@@ -14883,6 +14824,7 @@ wuxiaworld.site	[id^="wuxia-"]
 wvnews.com	.automatic-ad
 wvtm13.com	[class]:has(>[data-type])
 wvtm13.com	[data-testid="ad-label"]
+wwd.com	.boomerang
 wwe.com	.l-hybrid-col-frame_rail-wrap
 wweek.com	.pb-f-phanzu-phanzu-ad-code
 wwfoldschool.com	.wwfol-entity-placement
@@ -14911,7 +14853,9 @@ x.com	.promoted-account
 x.com	.promotion
 x.com	.stream-item-group-start[label="promoted"]
 x.com	.tweet:has(.promo)
-x.com	[id^="urt"]>ul>li:has([class*="data-ad-disclosure"])
+x.com	[id^="urt"] > ul > li:has([class*="data-ad-disclosure"])
+x.com	[id^="urt"] > ul > li:has([target="_blank"][href*="?twclid="])
+x.com	[id^="urt"] > ul > li[data-index]:has(.x-link+button [href="#icon-more-dots-hor"])
 x.com	a[href*="src=promoted_trend_click"]
 x.com	a[href*="src=promoted_trend_click"] + div
 x.com	div[data-testid="UserCell"]:has(path[d$="10H8.996V8h7v7z"])
@@ -14920,6 +14864,7 @@ x.com	div[data-testid="cellInnerDiv"] a[aria-label="Follow the action"]
 x.com	div[data-testid="eventHero"]:has(path[d$="10H8.996V8h7v7z"])
 x.com	div[data-testid="placementTracking"]:has(div[data-testid$="-impression-pixel"])
 x.com	div[data-testid="trend"]:has(path[d$="10H8.996V8h7v7z"])
+x.com	div[role="article"]:has([id$="-promoted"])
 x.facebook.com	article:has(footer > div > div > a[href^="/friends/center/?fb_ref="])
 x.facebookwkhpilnemxj7asaniu7vnjjbiltxjqhye3mhbshg7kx5tfyd.onion	article:has(footer > div > div > a[href^="/friends/center/?fb_ref="])
 x1337x.eu	[href^="https://limeiptv.to"]
@@ -14945,6 +14890,9 @@ xdaforums.com	#xdaforums_leaderboard_btf
 xdaforums.com	#xdaforums_right_1
 xdaforums.com	#xdaforums_right_2
 xe.com	.h-\[90px\]
+ximitimes.com	.ads_ads
+ximitimes.com	.bottom_fixad
+ximitimes.com	.featuredb_ad
 xing.com	article[data-qa="disco-updates-video-ad"]
 xing.com	article[data-qa="disco-updates-website-ad"]
 xing.com	div[data-qa="jobs-inline-ad"]
@@ -14959,17 +14907,15 @@ xmilf.com	article > section
 xmplaylist.com	.adsbygoogle
 xrares.com	#linkedblok
 xrares.com	.absd-body:not(.row + .well)
+xrpscan.com	[data-testid="banner-ad"]
 xtapes.porn	.spot:has(> iframe[src="https://xtapes.porn/adapt.html"])
 xtra.com.my	div[style*="width:300px"]
 xvideo.party	.pride.dump
 xxmovz.com	.ad
 xxx-image.com	.footer-container
-xxxlargeporn.com	.imbar
 xxxparodyhd.net	.btn-lg.btn-block.btn
 xxxporn.tube	#watch_sidevide
 xxxporn.tube	#watch_undervideo
-xxxpussyclips.com	.imbar
-xxxpussysextube.com	.imbar
 xxxstream.me	.btn-lg.btn-block.btn
 y2down.cc	.text-center > a[href="https://loader.to/loader.apk"]
 y2mate.nu	#i
@@ -15105,18 +15051,10 @@ yopmail.com	.pindexhautctn
 yopmail.fr	.pindexhautctn
 yopmail.net	.pindexhautctn
 yorkpress.co.uk	.promoted-block
-yorkshireeveningpost.co.uk	.banner
-yorkshireeveningpost.co.uk	[data-type="AdRowBillboard"]
-yorkshireeveningpost.co.uk	div[class^="AdLoadingText"]
-yorkshireeveningpost.co.uk	div[class^="SidebarAds_"]
-yorkshireeveningpost.co.uk	div[class^="helper__AdContainer"]
-yorkshireeveningpost.co.uk	div[data-ads-params]
-yorkshirepost.co.uk	.banner
-yorkshirepost.co.uk	[data-type="AdRowBillboard"]
-yorkshirepost.co.uk	div[class^="AdLoadingText"]
-yorkshirepost.co.uk	div[class^="SidebarAds_"]
-yorkshirepost.co.uk	div[class^="helper__AdContainer"]
-yorkshirepost.co.uk	div[data-ads-params]
+yorkshireeveningpost.co.uk	#topBanner
+yorkshireeveningpost.co.uk	.exco-video-player
+yorkshirepost.co.uk	#topBanner
+yorkshirepost.co.uk	.exco-video-player
 you-porn.com	#pb_template
 you-porn.com	.pc.video-box:has(.adsbytrafficjunky)
 you-porn.com	[id^="adblock"]
@@ -15154,13 +15092,13 @@ youtube.com	#shopping-timely-shelf
 youtube.com	#shorts-inner-container > .ytd-shorts:has(> .ytd-reel-video-renderer > ytd-ad-slot-renderer)
 youtube.com	#sticker-layer
 youtube.com	.grid.ytd-browse > #primary > .style-scope > .ytd-rich-grid-renderer > .ytd-rich-grid-renderer > .ytd-ad-slot-renderer
-youtube.com	.ytReelMetapanelViewModelHost > .ytReelMetapanelViewModelMetapanelItem > .ytShortsSuggestedActionViewModelStaticHost
 youtube.com	.ytd-rich-item-renderer.style-scope > .ytd-rich-item-renderer > .ytd-ad-slot-renderer.style-scope
 youtube.com	.ytd-section-list-renderer > .ytd-item-section-renderer > ytd-search-pyv-renderer.ytd-item-section-renderer
 youtube.com	.ytd-two-column-browse-results-renderer > ytd-rich-grid-renderer > #masthead-ad.ytd-rich-grid-renderer
 youtube.com	.ytd-watch-flexy > .ytd-watch-next-secondary-results-renderer > ytd-ad-slot-renderer.ytd-watch-next-secondary-results-renderer
 youtube.com	.ytd-watch-flexy > ytd-merch-shelf-renderer > #main.ytd-merch-shelf-renderer
 youtube.com	.ytp-suggested-action > .ytp-suggested-action-badge
+youtube.com	.ytp-timely-shelf-overlay
 youtube.com	yt-overlay-product-sticker
 youtube.com	ytd-item-section-renderer > .ytd-item-section-renderer > ytd-ad-slot-renderer.style-scope
 youtube.com	ytd-rich-item-renderer:has(> #content > ytd-ad-slot-renderer)
@@ -15178,7 +15116,6 @@ yugatech.com	a[href^="https://yugatech.ph/"]
 yugioh.com	.cookie-policy-container-invisible.cookie-policy-container
 yukon-news.com	.one_by_one_group
 yummy.ph	.ads
-yummysextubes.com	.block-a
 yuntrack.com	.banner
 yusepjaelani.blogspot.com	#showadblock, .modal-backdrop
 za.gl	#ww
@@ -15198,7 +15135,7 @@ zeenews.india.com	.ads-placeholder-internal
 zeenews.india.com	.first-ad
 zeenews.india.com	[class^="ads-box"]
 zehrs.ca	.block-wrapper:has(.element-header__sponsoredLabel)
-zemporn.com	.player-aside-banners
+zemail.me	div[wire\:name="ad-banner"]
 zenradio.com	.sidewall-ad-component
 zerochan.net	#skyscraper
 zerohanger.com	.code-block
