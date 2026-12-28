@@ -85,11 +85,11 @@ aaxdetect.com
 abcompteur.com
 ablecdp.com
 ablsrv.com
-ablyft.com
 abmr.net
 abnad.net
 aboutads.quantcast.com
 absentwhack.com
+absmartly.io
 absolstats.co.za
 abtshield.com
 acc-hd.de
@@ -165,6 +165,7 @@ adblade.com
 adblockrelief.com
 adc-serv.net
 adcalm.com
+adcanvas.com
 adcell.com
 adclear.net
 adclickafrica.com
@@ -185,6 +186,7 @@ ademails.com
 adenc.co.kr
 adengage.com
 adentifi.com
+adeptmind.ai
 adespresso.com
 adf01.net
 adfenix.com
@@ -200,6 +202,7 @@ adgainersolutions.com
 adgatemedia.com
 adgear.com
 adgebra.in
+adgentek.ai
 adgitize.com
 adgocoo.com
 adgreed.com
@@ -402,6 +405,7 @@ adswizz.com
 adtarget.com.tr
 adtarget.market
 adtarget.me
+adtasukaru.com
 adtdp.com
 adtear.com
 adtech.de
@@ -442,6 +446,7 @@ adverge.ai
 adversal.com
 adverticum.net
 advertise.com
+advertise.sh
 advertisespace.com
 advertising.com
 advertising365.com
@@ -620,6 +625,7 @@ anigo.to
 aniview.com
 anonm.io
 anonymised.io
+anonymousdemographics.com
 anormal-tracker.de
 anrdoezrs.net
 answerbook.com
@@ -696,6 +702,7 @@ artefact.is
 artfut.com
 artsai.com
 ascend.ai
+asiafilm.org
 aspservice.jp
 assets.sheetmusicplus.com
 assoc-amazon.ca
@@ -714,7 +721,6 @@ at-o.net
 atatus.com
 atendimen.to
 athenainstitute.biz
-atom-ds.com
 atp.io
 atraxio.com
 atsfi.de
@@ -773,7 +779,6 @@ b1js.com
 b2c.com
 ba.afl.rakuten.co.jp
 babator.com
-backbeatmedia.com
 backlink-test.de
 backlinkdino.de
 backlinks.com
@@ -793,6 +798,7 @@ bannersmall.com
 bannerweb.com
 bannieres-a-gogo.com
 baptisttop1000.com
+baqend.com
 baremetrics.com
 barilliance.net
 basicstat.com
@@ -855,6 +861,7 @@ betrad.com
 betsmart.media
 bettercollective.rocks
 bettermeter.com
+betterstack.net
 beusable.net
 beyondsecurity.com
 bf-tools.net
@@ -1094,6 +1101,7 @@ cdn.b2.ai
 cdn.debugbear.com
 cdn.mcnn.pl
 cdn.pushcrew.com
+cdnaffs.com
 cdnlibjs.com
 cdnmaster.cn
 cdnmaster.com
@@ -1327,6 +1335,7 @@ copperegg.com
 copush.com
 coralogix.com
 core-cen-54.com
+coreads.net
 coremetrics.com
 coremotives.com
 corported.com
@@ -1381,7 +1390,6 @@ cpagrip.com
 cpalead.com
 cpcmanager.com
 cpfclassifieds.com
-cpm.media
 cpmktg.com
 cpmleader.com
 cpmstar.com
@@ -1524,6 +1532,7 @@ dep-x.com
 departapp.com
 deprecated-custom-domains.b-cdn.net
 deqwas.net
+derbysoftsec.com
 descargaloaca.com
 desipearl.com
 deteql.net
@@ -1622,6 +1631,7 @@ dt07.net
 dtc-v6t.com
 dti-ranker.com
 dtxngr.com
+dubcdn.com
 dunhilltraveldeals.com
 durationmedia.net
 dvnfo.com
@@ -1733,6 +1743,7 @@ eresmas.net
 eroterest.net
 escalated.io
 esearchvision.com
+eskimi.com
 esm1.net
 esomniture.com
 esputnik.com
@@ -1841,10 +1852,10 @@ feedcat.net
 feedify.net
 feedjit.com
 feedperfect.com
-fegortius.com
 feraciumus.com
 ferank.fr
 fernomius.com
+fidia-ads.com
 figpii.com
 fiksu.com
 filesenzu.com
@@ -1876,6 +1887,7 @@ flixsyndication.net
 flockrocket.io
 flocktory.com
 flower-ads.com
+floxis.tech
 fluencymedia.com
 fluidsurveys.com
 flurry.com
@@ -1973,6 +1985,7 @@ fusestats.com
 futurehybrid.tech
 fuziontech.net
 fw-ad.jp
+fw-cdn.com
 fwpixel.com
 fyreball.com
 ga-analytics.com
@@ -2033,6 +2046,7 @@ getpushmonkey.com
 getrockerbox.com
 getsmartcontent.com
 getsmartlook.com
+getsquirrel.co
 getstat.net
 getstatistics.se
 getstats.org
@@ -2056,6 +2070,7 @@ glassboxdigital.io
 glbtracker.com
 gleam.io
 globalsiteanalytics.com
+globalsun.io
 globalwebindex.net
 globase.com
 globel.co.uk
@@ -2375,6 +2390,7 @@ inside-graph.com
 insideall.com
 insight.mintel.com
 insight.rapid7.com
+insightech.com
 insightera.com
 insightgrit.com
 insitemetrics.com
@@ -2395,7 +2411,6 @@ intelli-direct.com
 intelliad.de
 intelligencefocus.com
 intellimize.co
-intenthq.com
 intentiq.com
 interact-analytics.com
 interactive-circle.jp
@@ -2502,9 +2517,9 @@ jiankongbao.com
 jirafe.com
 jivox.com
 jixie.io
-jobbio.com
 jobs.sciencecareers.org
 join.megaphonetv.com
+joingroovy.com
 journera.com
 journeymv.com
 journity.com
@@ -2555,6 +2570,7 @@ kiwihk.net
 klakus.com
 klangoo.com
 klclick1.com
+kleekr.com
 klert.com
 klickly.com
 klldabck.com
@@ -2572,6 +2588,7 @@ komoona.com
 komtrack.com
 kopsil.com
 kostenlose-counter.com
+krushmedia.com
 ksyrium0014.com
 kupona.de
 kurzycz.care
@@ -2699,6 +2716,7 @@ loginfra.com
 logly.co.jp
 logmatic.io
 lognormal.net
+logr-in.com
 logr-ingest.com
 logrocket.com
 logrocket.io
@@ -2734,6 +2752,7 @@ lucidel.com
 luckyorange.com
 luckyorange.net
 lugansk-info.ru
+luigisbox.tech
 lumatag.co.uk
 luminate.com
 lumitos.com
@@ -3060,7 +3079,6 @@ net-tracker.notolytix.com
 netaffiliation.com
 netagent.cz
 netapplications.com
-netavenir.com
 netbiscuits.net
 netclickstats.com
 netcore.co.in
@@ -3145,7 +3163,6 @@ npario-inc.net
 nprove.com
 nr-data.net
 nr7.us
-nresystems.com
 nrich.ai
 nsaudience.pl
 nsg.symantec.com
@@ -3252,6 +3269,7 @@ oranges88.com
 orcapia.com
 oribi.io
 oriel.io
+origami-web-visitors.com
 orts.wixawin.com
 osiaffiliate.com
 ositracker.com
@@ -3313,7 +3331,6 @@ parameter.dk
 parametre.online
 parking.godaddy.com
 parkingcrew.net
-parklogic.com
 parrable.com
 parsec.media
 parsely.com
@@ -3528,6 +3545,7 @@ pubcircle.ai
 pubdirecte.com
 pubdream.com
 pubexchange.com
+pubfluencers.com
 pubfuture.com
 pubgears.com
 pubgenius.io
@@ -3577,6 +3595,7 @@ pushwoosh.com
 pushy.ai
 putlockertv.com
 pvd.to
+pvdpix.com
 pvmax.net
 pxaction.com
 pxf.io
@@ -3651,6 +3670,7 @@ reactx.com
 readertracking.com
 readnotify.com
 readpeak.com
+readtargeting.com
 realbig.media
 realclick.co.kr
 realcounter.eu
@@ -3682,7 +3702,6 @@ reedbusiness.net
 reelup.io
 referer.org
 referforex.com
-refericon.pl
 referralrock.com
 refersion.com
 refinedads.com
@@ -3802,7 +3821,6 @@ rudderlabs.com
 rumanalytics.com
 rumpelstiltskinhead.com
 runconverge.com
-rusexclips.com
 rutarget.ru
 rybbit.com
 rztrkr.com
@@ -3959,7 +3977,6 @@ shopmyshelf.us
 shopnetic.com
 shoptarget.com.br
 shoptimally.com
-short.pe
 showcasead.com
 showheroes.com
 showyoursite.com
@@ -3993,7 +4010,6 @@ simplyhired.com
 simplymeasured.com
 singlefeed.com
 singular.net
-sinogamepeck.com
 sirdata.eu
 site-submit.com.ua
 site24x7rum.com
@@ -4002,6 +4018,7 @@ siteapps.com
 sitebro.com
 sitebro.de
 sitebro.net
+sitebuilderanalytics.com
 sitecompass.com
 siteimprove.com
 siteimproveanalytics.com
@@ -4095,7 +4112,6 @@ sodoit.com
 soflopxl.com
 softonic-analytics.net
 soicos.com
-sojern.com
 soko.ai
 sokrati.com
 sol-data.com
@@ -4137,8 +4153,6 @@ splittag.com
 splyt.com
 spokeoaffiliates.com
 sponsorcounter.de
-sponsored.com
-sports-streams-online.club
 spotx.tv
 sprig.com
 spring-tns.net
@@ -4157,10 +4171,10 @@ srcip.com
 srmdata-us.com
 srmdata.com
 srpx.net
+stackup-ai.com
 stape.io
 stapecdn.com
 star-cntr-5.com
-starti.pl
 stat-track.com
 stat.4u.pl
 stat.media
@@ -4473,6 +4487,7 @@ trackconsole.com
 trackeame.com
 trackedlink.net
 trackedweb.net
+tracker-ec-force.com
 tracker.stats.in.th
 trackertest.org
 trackfeed.com
@@ -4702,6 +4717,7 @@ verticalscope.com
 verticalsearchworks.com
 vertismedia.co.uk
 vertster.com
+vettafi.com
 viadata.store
 viads.com
 viads.net
@@ -4784,6 +4800,7 @@ walmeric.com
 wandzcdn.com
 wap4dollar.com
 waplog.net
+wargamings.net
 warlog.ru
 waudit.cz
 way2traffic.com
@@ -4800,6 +4817,7 @@ web-visor.com
 web3ads.net
 webads.eu
 webads.nl
+webalyse.org
 webanalytic.info
 webclicktracker.com
 webcompteur.com
