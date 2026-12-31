@@ -1,33 +1,35 @@
 # Orbit website
 
-Static product website for Orbit.
+Static multi-page product website for Orbit. The site lives on the `site` branch and is served without a build step.
 
-## Identity and visual direction
+## Pages
 
-The site takes its visual language from alpine landscapes: six distinct mountain photographs, a quiet stone-and-spruce palette, Orbit blue as a restrained accent, editorial serif headings and the topographic contour drawing in the hero. The photographs establish atmosphere, while readable overlays, aligned content edges and simple separators keep the information clear.
+- `index.html` is the overview and entry point.
+- `features.html` describes browsing, reading, utilities, privacy controls and autofill.
+- `explore.html` hosts the interactive local preview.
+- `privacy.html` explains local data, private windows, permissions and blocker limitations.
+- `platforms.html` describes the system web engines used on each platform.
+- `source.html` collects the license, repository, documentation and build links.
 
-This is a product site rather than a generic software template. Decorative numbering and redundant platform labels are omitted. Links read as links, the browser preview is clearly labelled as local, and the page describes the system web engines and preview limitations directly.
+Primary navigation uses real HTML page links. The only fragment links are in-page utility links such as the skip link and feature-page contents.
 
-Motion stays connected to the landscape identity: the contour lines draw in once, nearby mountain backgrounds shift by a few pixels while scrolling, and section content appears in reading order. Updates are grouped through requestAnimationFrame, active backgrounds are limited to sections near the viewport, and reduced-motion preferences disable these effects.
+## Shared files
 
-## Files
-
-- `index.html` is the product site and interactive browser preview.
-- `styles.css` contains the responsive layouts, alpine field-guide identity, six mountain backgrounds and motion rules.
-- `script.js` handles mobile navigation, active section indication, demo tabs, history, bookmarks, Undo, menu focus and preview feedback.
+- `styles.css` contains the shared layout, alpine visual identity, responsive rules and motion.
+- `script.js` handles shared navigation and accessible scroll reveals.
+- `explore.js` runs the interactive browser preview on `explore.html`.
 - `assets/orbit.svg` is Orbit's repository logo.
-- `previews/newtab.html` is based on Orbit's actual `src/pages/newtab.html`.
-- `previews/settings.html` is based on Orbit's actual `src/pages/settings.html`.
+- `previews/newtab.html` is based on Orbit's actual New Tab page.
+- `previews/settings.html` is based on Orbit's actual Settings page.
 
 ## Interactive preview
 
-The preview loads Orbit's actual New Tab and Settings page markup and styles. The calculator, to-do list, new-tab customization and Settings controls work in local preview mode. The surrounding browser shell simulates tabs, history, bookmarks and address/search navigation. Closing a tab and changing a bookmark can be undone. The preview is not connected to an installed Orbit process, native profile, password vault or operating-system features.
+The preview loads the actual New Tab and Settings page markup in local iframes. The calculator, to-do list, new-tab customization and demo settings can be tried locally. The browser shell simulates tabs, history, bookmarks and address/search navigation. It is not connected to an installed Orbit process, native profile, password vault or operating-system features.
 
 External destinations are shown in a restricted iframe. Some sites refuse embedded pages; the preview offers a separate open action.
 
-## Development
+## Design and development
 
-The site has no build step, framework, web font or third-party JavaScript dependency. Open `index.html` directly or serve this folder as a static website.
+The site's visual identity uses alpine photography, a quiet stone-and-spruce palette, Orbit blue as a restrained accent, editorial serif headings and topographic linework. Each main page has its own landscape image. Motion is limited to entrances, restrained interaction feedback and the contour illustration; reduced-motion preferences are respected.
 
-
-Descriptions of Orbit's features and platform support are based on the repository README and `docs/FEATURES.md`. Check those documents when updating this site.
+The site has no build step, framework, web font or third-party JavaScript dependency. Open `index.html` directly or serve the `site/` folder as a static website. Product information should be checked against the repository README, `docs/FEATURES.md` and `SECURITY.md` before updates.

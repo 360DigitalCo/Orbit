@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#eef1ed">
+  <meta name="description" content="Try Orbit's actual New Tab and Settings pages in an interactive local browser preview.">
+  <title>Explore Orbit · Orbit Browser</title>
+  <link rel="icon" href="assets/orbit.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <script src="explore.js" defer></script>
+</head>
+<body class="page-explore">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="nav-shell">
+      <a class="brand" href="index.html" aria-label="Orbit home"><img src="assets/orbit.svg" alt="" width="32" height="32"><span>Orbit</span></a>
+      <button class="nav-toggle" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="site-nav"><span></span><span></span></button>
+      <nav class="site-nav" id="site-nav" aria-label="Main navigation">
+        <a href="index.html">Overview</a><a href="features.html">Features</a><a href="explore.html" aria-current="page">Explore</a><a href="privacy.html">Privacy</a><a href="platforms.html">Platforms</a><a href="source.html">Source</a>
+      </nav>
+      <a class="nav-source" href="https://github.com/360DigitalCo/Orbit" target="_blank" rel="noreferrer">GitHub <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="page-hero inner-hero explore-hero">
+      <div class="hero-inner content-width">
+        <div class="hero-copy">
+          <p class="eyebrow"><span class="eyebrow-mark"></span> A closer look</p>
+          <h1>Step inside<br><em>the browser.</em></h1>
+          <p class="hero-lede">This preview loads Orbit’s actual New Tab and Settings HTML pages. Use the local browser controls to move between them and try the controls that work in a browser preview.</p>
+        </div>
+        <div class="hero-caption"><span>Real page markup</span><span>Local preview mode</span><span>No installed profile connected</span></div>
+      </div>
+    </section>
+
+    <section class="explore-intro content-width">
+      <div>
+        <p class="section-kicker">Interactive preview</p>
+        <h2>The actual pages,<br><em>not a static mockup.</em></h2>
+      </div>
+      <p>The New Tab and Settings views below are based on Orbit’s own page files. Their controls run locally in this preview; actions that need the installed browser or operating system are not connected.</p>
+    </section>
+
+    <section class="demo-section content-width">
+      <div class="browser-window" id="demo-browser" data-theme="blue">
+        <div class="browser-tab-strip">
+          <div class="browser-mark" title="Orbit"><img src="assets/orbit.svg" alt="" width="21" height="21"></div>
+          <div class="browser-tabs" id="demo-tabs" role="tablist" aria-label="Demo browser tabs"></div>
+          <button class="new-tab-button" id="demo-new-tab" type="button" title="New tab" aria-label="New tab">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg>
+          </button>
+          <span class="preview-label">Local preview</span>
+        </div>
+        <div class="browser-toolbar">
+          <div class="browser-nav">
+            <button class="browser-icon-button" id="demo-back" type="button" title="Back" aria-label="Back" disabled><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg></button>
+            <button class="browser-icon-button" id="demo-forward" type="button" title="Forward" aria-label="Forward" disabled><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg></button>
+            <button class="browser-icon-button" id="demo-reload" type="button" title="Reload" aria-label="Reload"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.8-3.8"/><path d="M13 2.5v3h-3"/></svg></button>
+            <button class="browser-icon-button" id="demo-home" type="button" title="Home" aria-label="Home"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 8 8 3l5.5 5M4 7v6h8V7"/></svg></button>
+          </div>
+          <form class="address-form" id="demo-address-form" autocomplete="off">
+            <span class="address-indicator" aria-hidden="true"><svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3.5 3.5"/></svg></span>
+            <input id="demo-address" type="text" spellcheck="false" autocomplete="off" aria-label="Address or search" value="orbit://newtab">
+            <button class="address-bookmark" id="demo-bookmark" type="button" title="Bookmark this page" aria-label="Bookmark this page" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.8 9.9 5.7l4.3.6-3.1 3 .7 4.3L8 11.6l-3.8 2 .7-4.3-3.1-3 4.3-.6z"/></svg></button>
+          </form>
+          <button class="browser-icon-button browser-settings-button" id="demo-settings" type="button" title="Settings" aria-label="Open Settings"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6.5 2.2h3l.4 1.4a4.8 4.8 0 0 1 1 .6l1.4-.4 1.5 2.6-1 1.1v1.1l1 1.1-1.5 2.6-1.4-.4a4.8 4.8 0 0 1-1 .6l-.4 1.4h-3l-.4-1.4a4.8 4.8 0 0 1-1-.6l-1.4.4-1.5-2.6 1-1.1V7.5l-1-1.1 1.5-2.6 1.4.4a4.8 4.8 0 0 1 1-.6z"/><circle cx="8" cy="8" r="2.1"/></svg></button>
+          <button class="browser-icon-button" id="demo-menu-button" type="button" title="Menu" aria-label="Open menu" aria-haspopup="true" aria-expanded="false" aria-controls="demo-menu"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="3.2" r="1" fill="currentColor" stroke="none"/><circle cx="8" cy="8" r="1" fill="currentColor" stroke="none"/><circle cx="8" cy="12.8" r="1" fill="currentColor" stroke="none"/></svg></button>
+          <div class="browser-menu" id="demo-menu" hidden>
+            <button type="button" data-demo-action="new-tab">New tab</button>
+            <button type="button" data-demo-action="settings">Settings</button>
+            <a href="https://github.com/360DigitalCo/Orbit/blob/master/src/ui.html" target="_blank" rel="noreferrer">Browser interface source ↗</a>
+          </div>
+        </div>
+        <div class="browser-viewport">
+          <iframe id="interface-preview" src="previews/newtab.html" title="Orbit's actual New Tab page" loading="eager"></iframe>
+          <iframe id="external-preview" title="External website preview" sandbox="allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer" hidden></iframe>
+          <div class="external-note" id="external-note" hidden><span>This preview is sandboxed. Some sites do not allow embedded pages.</span><button type="button" id="demo-open-external">Open this address ↗</button></div>
+        </div>
+        <div class="browser-status"><span class="status-indicator" aria-hidden="true"></span><span id="demo-status" aria-live="polite">Interactive New Tab preview</span><button class="status-undo" id="demo-undo" type="button" hidden>Undo</button><span class="status-explainer">Runs in this page. No installed browser or profile is connected.</span></div>
+      </div>
+      <div class="demo-tools" aria-label="Try an Orbit feature">
+        <span class="demo-tools-label">Jump to</span>
+        <button type="button" data-demo-hint="calculator">Calculator</button>
+        <button type="button" data-demo-hint="todo">To-do list</button>
+        <button type="button" data-demo-hint="customize">New Tab settings</button>
+        <button type="button" data-demo-hint="settings">Browser settings</button>
+        <a class="demo-source" href="https://github.com/360DigitalCo/Orbit/tree/master/src/pages" target="_blank" rel="noreferrer">Browse page source ↗</a>
+      </div>
+    </section>
+
+    <section class="demo-explainer content-width">
+      <div><p class="section-kicker">What works here</p><h2>A preview, with the boundaries made clear.</h2></div>
+      <div class="explainer-columns">
+        <p>The New Tab calculator, to-do list and customization controls can be tried locally. The Settings page can be explored, and some values are saved in this browser’s local storage for the demo.</p>
+        <p>This is not an installed copy of Orbit. It is not connected to a real profile, password vault, native menus, operating-system permissions, download folder or browser process. External pages open inside a restricted frame when they allow embedding.</p>
+      </div>
+    </section>
+
+    <section class="page-close content-width">
+      <div><p class="section-kicker">Want the full picture?</p><h2>See what Orbit includes.</h2></div>
+      <a class="button button-primary" href="features.html">Browse the features <span aria-hidden="true">→</span></a>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="content-width footer-main"><a class="footer-brand" href="index.html"><img src="assets/orbit.svg" alt="" width="28" height="28"><span>Orbit</span></a><p>Browser software built in the open by 360Digital, Co.</p><nav aria-label="Footer navigation"><a href="features.html">Features</a><a href="privacy.html">Privacy</a><a href="source.html">Source</a></nav></div>
+    <div class="content-width footer-bottom"><span>GNU AGPL v3.0 only</span><span>Powered by your system web engine.</span><a href="https://github.com/360DigitalCo/Orbit" target="_blank" rel="noreferrer">GitHub ↗</a></div>
+  </footer>
+</body>
+</html>
