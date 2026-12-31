@@ -1,18 +1,24 @@
 # Orbit website
 
-This folder contains the static Orbit product site.
+Static product website for Orbit.
 
 ## Files
 
-- `index.html` contains the product information and interactive browser showcase.
-- `styles.css` contains the responsive site and browser-demo styling.
-- `script.js` handles navigation, demo tabs, address/search routing and browser-preview controls.
-- `previews/newtab.html` is built from Orbit's actual `src/pages/newtab.html`.
-- `previews/settings.html` is built from Orbit's actual `src/pages/settings.html`.
+- `index.html` is the complete product site, including the embedded browser demo.
+- `styles.css` contains the responsive design system, browser chrome and motion rules.
+- `script.js` handles the mobile navigation, local demo tabs, address/search routing and preview controls.
+- `previews/newtab.html` is based on Orbit's actual `src/pages/newtab.html`.
+- `previews/settings.html` is based on Orbit's actual `src/pages/settings.html`.
 - `assets/orbit.svg` is Orbit's repository logo.
 
-The showcase embeds Orbit's actual new-tab and Settings pages, with their shared styles. Its calculator, to-do list, new-tab customization and Settings controls are interactive and save preview-only state locally. The surrounding browser controls provide local demo tabs, history, bookmarks and address/search routing. They are not connected to an installed Orbit process, native profile or password vault. External sites are loaded in a restricted frame and may refuse embedding.
+## Interactive preview
 
-The site has no build step, framework, third-party JavaScript, web font or external image dependency. Open `index.html` directly or serve this folder as a static site.
+The preview loads Orbit's actual new-tab and Settings page markup and styles. The calculator, to-do list, new-tab customization and Settings controls work in local preview mode. The surrounding browser frame simulates tabs, history, bookmarks and address/search navigation. It is not connected to an installed Orbit process, native profile, password vault or operating-system features.
 
-Product details are checked against the root README and `docs/FEATURES.md`. Check those documents when updating feature descriptions or platform support.
+External destinations are shown in a restricted iframe. Some sites refuse embedded pages; the preview then offers to open the address separately.
+
+## Site
+
+The site has no build step, framework, web font, third-party JavaScript or external image dependency. Open `index.html` directly or serve this folder as a static website.
+
+Descriptions of Orbit's features and platform support are based on the repository README and `docs/FEATURES.md`. Check those documents when updating this site.

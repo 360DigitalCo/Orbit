@@ -30,18 +30,13 @@ const bookmarkButton = document.querySelector("#demo-bookmark");
 const menuButton = document.querySelector("#demo-menu-button");
 const menu = document.querySelector("#demo-menu");
 const statusText = document.querySelector("#demo-status");
-const previewSource = document.querySelector("#preview-source");
-const sourceLinks = {
-  newtab: "https://github.com/360DigitalCo/Orbit/blob/master/src/pages/newtab.html",
-  settings: "https://github.com/360DigitalCo/Orbit/blob/master/src/pages/settings.html"
-};
 
 let nextTabId = 2;
 let activeTabId = 1;
 let lastInternalTabId = null;
 let lastInternalPage = "";
 let pendingHint = "";
-const bookmarks = loadBookmarks();
+const bookmarks = readBookmarks();
 const tabs = [{
   id: 1,
   title: "New tab",
@@ -52,7 +47,7 @@ const tabs = [{
   historyIndex: 0
 }];
 
-function loadBookmarks() {
+function readBookmarks() {
   try {
     const value = JSON.parse(localStorage.getItem("orbit-demo-bookmarks") || "[]");
     return Array.isArray(value) ? value.filter(function (item) { return typeof item === "string"; }) : [];
@@ -69,7 +64,7 @@ function saveBookmarks() {
   }
 }
 
-function currentTab() {
+function activeTab() {
   return tabs.find(function (tab) { return tab.id === activeTabId; }) || tabs[0];
 }
 
@@ -77,12 +72,12 @@ function setStatus(message) {
   statusText.textContent = message;
 }
 
-function toast(message) {
+function showFeedback(message) {
   setStatus(message);
-  const bar = document.querySelector(".browser-status");
-  bar.classList.remove("status-pulse");
-  void bar.offsetWidth;
-  bar.classList.add("status-pulse");
+  const statusBar = document.querySelector(".browser-status");
+  statusBar.classList.remove("status-pulse");
+  void statusBar.offsetWidth;
+  statusBar.classList.add("status-pulse");
 }
 
 function parseAddress(text) {
@@ -109,7 +104,7 @@ function parseAddress(text) {
       return { url: parsed.href, kind: "external", page: "" };
     }
   } catch (error) {
-    // Search text is handled below.
+    // Search terms are handled below.
   }
 
   return {
@@ -137,7 +132,6 @@ function renderTabs() {
       activeTabId = tab.id;
       renderActiveTab(false);
     });
-
     wrap.appendChild(select);
 
     if (tabs.length > 1) {
@@ -158,7 +152,7 @@ function renderTabs() {
   });
 }
 
-function newTab() {
+function createTab() {
   const tab = {
     id: nextTabId++,
     title: "New tab",
@@ -173,32 +167,32 @@ function newTab() {
   renderActiveTab(false);
 }
 
-function closeTab(id) {
-  const index = tabs.findIndex(function (tab) { return tab.id === id; });
+function closeTab(tabId) {
+  const index = tabs.findIndex(function (tab) { return tab.id === tabId; });
   if (index < 0) return;
 
   tabs.splice(index, 1);
   if (!tabs.length) {
-    newTab();
+    createTab();
     return;
   }
 
-  if (activeTabId === id) {
+  if (activeTabId === tabId) {
     activeTabId = tabs[Math.max(0, index - 1)].id;
   }
   renderActiveTab(false);
 }
 
-function navigate(tab, value, pushState) {
+function navigate(tab, value, addToHistory) {
   const route = parseAddress(value);
   if (!route) return false;
 
   if (route.kind === "unsupported") {
-    toast("That internal page is not included in this website preview.");
+    showFeedback("That internal page is not included in this website preview.");
     return false;
   }
 
-  if (pushState) {
+  if (addToHistory) {
     tab.history = tab.history.slice(0, tab.historyIndex + 1);
     if (tab.history[tab.history.length - 1] !== route.url) {
       tab.history.push(route.url);
@@ -225,7 +219,7 @@ function navigate(tab, value, pushState) {
 }
 
 function renderActiveTab(forceReload) {
-  const tab = currentTab();
+  const tab = activeTab();
   if (!tab) return;
 
   addressInput.value = tab.url;
@@ -239,83 +233,99 @@ function renderActiveTab(forceReload) {
     internalFrame.hidden = false;
 
     const page = tab.page === "settings" ? "settings" : "newtab";
-    const needsLoad = forceReload || tab.id !== lastInternalTabId || page !== lastInternalPage;
-    if (needsLoad) {
+    const shouldLoad = forceReload || tab.id !== lastInternalTabId || page !== lastInternalPage;
+    if (shouldLoad) {
       const suffix = forceReload ? "?preview-reload=" + Date.now() : "";
       internalFrame.src = "previews/" + page + ".html" + suffix;
-      internalFrame.title = page === "settings" ? "Orbit's actual Settings page" : "Orbit's actual new tab page";
+      internalFrame.title = page === "settings" ? "Orbit's actual Settings page" : "Orbit's actual new-tab page";
       lastInternalTabId = tab.id;
       lastInternalPage = page;
     }
 
     try {
-      const theme = localStorage.getItem("orbit-demo:theme") || "blue";
-      browser.dataset.theme = /^(blue|teal|violet|rose|amber|graphite)$/.test(theme) ? theme : "blue";
+      const storedTheme = localStorage.getItem("orbit-demo:theme") || "blue";
+      browser.dataset.theme = /^(blue|teal|violet|rose|amber|graphite)$/.test(storedTheme) ? storedTheme : "blue";
     } catch (error) {
       browser.dataset.theme = "blue";
     }
+
     setStatus((page === "settings" ? "Settings" : "New tab") + " · Interactive preview");
   } else {
     internalFrame.hidden = true;
     externalFrame.hidden = false;
     externalNote.hidden = false;
+
     if (externalFrame.dataset.currentUrl !== tab.url || forceReload) {
       externalFrame.src = tab.url;
       externalFrame.dataset.currentUrl = tab.url;
     }
-    setStatus("Website preview · Some websites block embedded pages");
+
+    externalFrame.title = "Website preview for " + tab.url;
+    setStatus("Website preview · Some sites block embedded pages");
   }
 
   renderTabs();
 }
 
-function goHistory(step) {
-  const tab = currentTab();
-  const index = tab.historyIndex + step;
-  if (index < 0 || index >= tab.history.length) return;
+function moveHistory(step) {
+  const tab = activeTab();
+  const nextIndex = tab.historyIndex + step;
+  if (nextIndex < 0 || nextIndex >= tab.history.length) return;
 
-  const route = parseAddress(tab.history[index]);
+  const route = parseAddress(tab.history[nextIndex]);
   if (!route || route.kind === "unsupported") return;
-  tab.historyIndex = index;
+
+  tab.historyIndex = nextIndex;
   tab.url = route.url;
   tab.kind = route.kind;
   tab.page = route.page;
-  if (route.kind === "internal") tab.title = route.page === "settings" ? "Settings" : "New tab";
-  else tab.title = new URL(route.url).hostname.replace(/^www\./, "");
+  if (route.kind === "internal") {
+    tab.title = route.page === "settings" ? "Settings" : "New tab";
+  } else {
+    tab.title = new URL(route.url).hostname.replace(/^www\./, "");
+  }
   renderActiveTab(false);
 }
 
 addressForm.addEventListener("submit", function (event) {
   event.preventDefault();
-  navigate(currentTab(), addressInput.value, true);
+  navigate(activeTab(), addressInput.value, true);
   addressInput.blur();
 });
-addressInput.addEventListener("focus", function () { addressInput.select(); });
+addressInput.addEventListener("focus", function () {
+  addressInput.select();
+});
 
-document.querySelector("#demo-new-tab").addEventListener("click", newTab);
+document.querySelector("#demo-new-tab").addEventListener("click", createTab);
 document.querySelector("#demo-home").addEventListener("click", function () {
-  navigate(currentTab(), "orbit://newtab", true);
+  navigate(activeTab(), "orbit://newtab", true);
 });
 document.querySelector("#demo-settings").addEventListener("click", function () {
-  navigate(currentTab(), "orbit://settings", true);
+  navigate(activeTab(), "orbit://settings", true);
 });
-document.querySelector("#demo-back").addEventListener("click", function () { goHistory(-1); });
-document.querySelector("#demo-forward").addEventListener("click", function () { goHistory(1); });
+document.querySelector("#demo-back").addEventListener("click", function () {
+  moveHistory(-1);
+});
+document.querySelector("#demo-forward").addEventListener("click", function () {
+  moveHistory(1);
+});
 document.querySelector("#demo-reload").addEventListener("click", function () {
   renderActiveTab(true);
-  toast("Preview reloaded");
+  showFeedback("Preview reloaded");
 });
 
 bookmarkButton.addEventListener("click", function () {
-  const tab = currentTab();
+  const tab = activeTab();
   const index = bookmarks.indexOf(tab.url);
+
   if (index === -1) {
     bookmarks.push(tab.url);
-    toast("Added to demo bookmarks");
+    showFeedback("Added to demo bookmarks");
   } else {
     bookmarks.splice(index, 1);
-    toast("Removed from demo bookmarks");
+    showFeedback("Removed from demo bookmarks");
   }
+
   saveBookmarks();
   bookmarkButton.setAttribute("aria-pressed", String(bookmarks.indexOf(tab.url) !== -1));
 });
@@ -330,17 +340,22 @@ menuButton.addEventListener("click", function () {
 menu.addEventListener("click", function (event) {
   const action = event.target.closest("[data-demo-action]");
   if (!action) return;
+
   setMenu(false);
-  if (action.dataset.demoAction === "new-tab") newTab();
-  if (action.dataset.demoAction === "settings") navigate(currentTab(), "orbit://settings", true);
+  if (action.dataset.demoAction === "new-tab") createTab();
+  if (action.dataset.demoAction === "settings") navigate(activeTab(), "orbit://settings", true);
 });
 document.addEventListener("click", function (event) {
-  if (!menu.hidden && !menu.contains(event.target) && !menuButton.contains(event.target)) setMenu(false);
+  if (!menu.hidden && !menu.contains(event.target) && !menuButton.contains(event.target)) {
+    setMenu(false);
+  }
 });
 
 document.querySelector("#demo-open-external").addEventListener("click", function () {
-  const tab = currentTab();
-  if (tab.kind === "external") window.open(tab.url, "_blank", "noopener,noreferrer");
+  const tab = activeTab();
+  if (tab && tab.kind === "external") {
+    window.open(tab.url, "_blank", "noopener,noreferrer");
+  }
 });
 
 window.addEventListener("message", function (event) {
@@ -350,30 +365,31 @@ window.addEventListener("message", function (event) {
 
   const command = message.command;
   if (command.cmd === "go" && command.text) {
-    navigate(currentTab(), command.text, true);
+    navigate(activeTab(), command.text, true);
   } else if (command.cmd === "theme") {
     try {
-      const theme = localStorage.getItem("orbit-demo:theme") || "blue";
-      browser.dataset.theme = theme;
+      const storedTheme = localStorage.getItem("orbit-demo:theme") || "blue";
+      browser.dataset.theme = /^(blue|teal|violet|rose|amber|graphite)$/.test(storedTheme) ? storedTheme : "blue";
     } catch (error) {}
-    toast("Theme updated in the local preview");
+    showFeedback("Theme updated in the local preview");
   } else if (command.cmd === "pref" || command.cmd === "feature") {
-    toast("Setting saved in the local preview");
+    showFeedback("Setting saved in the local preview");
   } else {
-    toast("This action requires the installed Orbit browser.");
+    showFeedback("This action requires the installed Orbit browser.");
   }
 });
 
 function runHint(action) {
   try {
-    const doc = internalFrame.contentDocument;
-    if (action === "calculator") doc.querySelector("#val").scrollIntoView({ block: "center" });
-    if (action === "todo") doc.querySelector("#todo").focus();
-    if (action === "customize") doc.querySelector("#cust").click();
+    const previewDocument = internalFrame.contentDocument;
+    if (action === "calculator") previewDocument.querySelector("#val").scrollIntoView({ block: "center" });
+    if (action === "todo") previewDocument.querySelector("#todo").focus();
+    if (action === "customize") previewDocument.querySelector("#cust").click();
   } catch (error) {
-    toast("Use the controls inside the new-tab preview.");
+    showFeedback("Use the controls inside the new-tab preview.");
   }
 }
+
 internalFrame.addEventListener("load", function () {
   if (!pendingHint) return;
   const action = pendingHint;
@@ -385,16 +401,25 @@ document.querySelectorAll("[data-demo-hint]").forEach(function (button) {
   button.addEventListener("click", function () {
     const action = button.dataset.demoHint;
     if (action === "settings") {
-      navigate(currentTab(), "orbit://settings", true);
+      navigate(activeTab(), "orbit://settings", true);
       return;
     }
-    if (currentTab().page !== "newtab" || currentTab().kind !== "internal") {
+
+    if (activeTab().kind !== "internal" || activeTab().page !== "newtab") {
       pendingHint = action;
-      navigate(currentTab(), "orbit://newtab", true);
+      navigate(activeTab(), "orbit://newtab", true);
       return;
     }
+
     runHint(action);
   });
+});
+
+document.addEventListener("keydown", function (event) {
+  if (event.key === "Escape" && !menu.hidden) {
+    setMenu(false);
+    menuButton.focus();
+  }
 });
 
 renderTabs();
@@ -410,7 +435,8 @@ if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches && "Intersect
     });
   }, { threshold: 0.08 });
 
-  document.querySelectorAll(".feature, .privacy-grid, .platform-grid article, .intro-grid").forEach(function (element) {
+  document.querySelectorAll("[data-reveal]").forEach(function (element, index) {
+    element.style.transitionDelay = Math.min(index % 6, 5) * 45 + "ms";
     element.classList.add("reveal");
     observer.observe(element);
   });

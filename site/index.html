@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f5f7fa">
-  <meta name="description" content="Orbit is an open-source web browser written in Rust. It uses the web engine already provided by your system.">
+  <meta name="theme-color" content="#f7f8fb">
+  <meta name="description" content="Orbit is an open-source web browser written in Rust, using the web engine supplied by your operating system.">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Orbit Browser">
-  <meta property="og:description" content="A small, open-source browser with useful tools built in.">
+  <meta property="og:description" content="An open-source browser with privacy controls and useful tools built in.">
   <meta property="og:image" content="assets/orbit.svg">
   <title>Orbit Browser</title>
   <link rel="icon" href="assets/orbit.svg" type="image/svg+xml">
@@ -31,31 +31,57 @@
         <a href="#features">Features</a>
         <a href="#privacy">Privacy</a>
         <a href="#platforms">Platforms</a>
-        <a href="#get-orbit">Get Orbit</a>
-        <a href="https://github.com/360DigitalCo/Orbit" target="_blank" rel="noreferrer">Source <span aria-hidden="true">↗</span></a>
+        <a href="#project">Source</a>
       </nav>
+      <a class="nav-source" href="https://github.com/360DigitalCo/Orbit" target="_blank" rel="noreferrer">GitHub <span aria-hidden="true">↗</span></a>
     </div>
   </header>
 
   <main id="main">
     <section class="hero section-wrap" id="top">
       <div class="hero-copy">
-        <p class="eyebrow">An open-source web browser</p>
-        <h1>Browse the web.<br><span>Keep the rest simple.</span></h1>
-        <p class="hero-lede">Orbit is a browser written in Rust. It uses the web engine already provided by your operating system, with browsing, privacy and everyday tools built in.</p>
+        <p class="eyebrow"><span></span> Open-source web browser</p>
+        <h1>The web, in a browser that <em>stays out of the way.</em></h1>
+        <p class="hero-lede">Orbit is written in Rust and uses the web engine your system already provides. Tabs, privacy controls and useful tools come together in one straightforward browser.</p>
         <div class="hero-actions">
-          <a class="button" href="#try-orbit">Try Orbit <span aria-hidden="true">↓</span></a>
-          <a class="button" href="#get-orbit">Get Orbit <span aria-hidden="true">↗</span></a>
-          <a class="text-link" href="https://github.com/360DigitalCo/Orbit" target="_blank" rel="noreferrer">Explore the source</a>
+          <a class="button button-primary" href="#try-orbit">Explore the browser <span aria-hidden="true">↓</span></a>
+          <a class="button button-secondary" href="https://github.com/360DigitalCo/Orbit" target="_blank" rel="noreferrer">Read the source <span aria-hidden="true">↗</span></a>
         </div>
-        <div class="hero-facts">
+        <div class="hero-meta" aria-label="Project details">
           <span>Rust</span>
-          <span>WebView2 / WebKit</span>
+          <span>Windows, macOS, Linux and Android</span>
           <span>GNU AGPL v3.0</span>
         </div>
       </div>
+      <aside class="hero-note">
+        <div class="orbit-mark" aria-hidden="true">
+          <svg viewBox="-2 -2 28 28">
+            <g transform="rotate(-24 12 12)">
+              <ellipse cx="12" cy="12" rx="10.5" ry="3.7" fill="none" stroke="currentColor" stroke-width="1.1" opacity=".42"/>
+              <circle cx="12" cy="12" r="5.8" fill="currentColor"/>
+              <path d="M1.5 12 A10.5 3.7 0 0 0 22.5 12" fill="none" stroke="currentColor" stroke-width="1.1" opacity=".55"/>
+              <circle r="1.9" fill="currentColor">
+                <animateMotion dur="5s" repeatCount="indefinite" path="M22.5 12 A10.5 3.7 0 1 1 1.5 12 A10.5 3.7 0 1 1 22.5 12"/>
+              </circle>
+            </g>
+          </svg>
+        </div>
+        <p class="hero-note-title">The engine is already there.</p>
+        <p>Orbit uses WebView2 on Windows, WebKit on macOS, WebKitGTK on Linux and Android System WebView on Android.</p>
+        <a class="inline-link" href="https://github.com/360DigitalCo/Orbit/blob/master/docs/FEATURES.md#web-platform" target="_blank" rel="noreferrer">About the web platform ↗</a>
+      </aside>
+    </section>
 
-      <div class="interface" id="try-orbit">
+    <section class="demo-section" id="try-orbit">
+      <div class="section-wrap">
+        <div class="section-heading demo-heading">
+          <div>
+            <p class="section-label">Explore Orbit</p>
+            <h2>Try the actual browser pages.</h2>
+          </div>
+          <p>This preview loads Orbit's own new-tab and Settings pages. Use the controls, open a tab, change a setting or try a search.</p>
+        </div>
+
         <div class="browser-window" id="demo-browser" data-theme="blue">
           <div class="browser-tab-strip">
             <div class="browser-mark" title="Orbit"><img src="assets/orbit.svg" alt="" width="21" height="21"></div>
@@ -63,176 +89,230 @@
             <button class="new-tab-button" id="demo-new-tab" type="button" title="New tab" aria-label="New tab">
               <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg>
             </button>
-            <span class="preview-label">PREVIEW</span>
+            <span class="preview-label">LIVE PREVIEW</span>
           </div>
+
           <div class="browser-toolbar">
             <div class="browser-nav">
-              <button class="browser-icon-button" id="demo-back" type="button" title="Back" aria-label="Back" disabled><svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg></button>
-              <button class="browser-icon-button" id="demo-forward" type="button" title="Forward" aria-label="Forward" disabled><svg viewBox="0 0 16 16"><path d="m6 3 5 5-5 5"/></svg></button>
-              <button class="browser-icon-button" id="demo-reload" type="button" title="Reload" aria-label="Reload"><svg viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.8-3.8"/><path d="M13 2.5v3h-3"/></svg></button>
-              <button class="browser-icon-button" id="demo-home" type="button" title="Home" aria-label="Home"><svg viewBox="0 0 16 16"><path d="M2.5 8 8 3l5.5 5M4 7v6h8V7"/></svg></button>
+              <button class="browser-icon-button" id="demo-back" type="button" title="Back" aria-label="Back" disabled>
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg>
+              </button>
+              <button class="browser-icon-button" id="demo-forward" type="button" title="Forward" aria-label="Forward" disabled>
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg>
+              </button>
+              <button class="browser-icon-button" id="demo-reload" type="button" title="Reload" aria-label="Reload">
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.8-3.8"/><path d="M13 2.5v3h-3"/></svg>
+              </button>
+              <button class="browser-icon-button" id="demo-home" type="button" title="Home" aria-label="Home">
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 8 8 3l5.5 5M4 7v6h8V7"/></svg>
+              </button>
             </div>
             <form class="address-form" id="demo-address-form" autocomplete="off">
-              <span class="address-indicator" aria-hidden="true"><svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3.5 3.5"/></svg></span>
+              <span class="address-indicator" aria-hidden="true">
+                <svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3.5 3.5"/></svg>
+              </span>
               <input id="demo-address" type="text" spellcheck="false" autocomplete="off" aria-label="Address or search" value="orbit://newtab">
-              <button class="address-bookmark" id="demo-bookmark" type="button" title="Bookmark this page" aria-label="Bookmark this page" aria-pressed="false"><svg viewBox="0 0 16 16"><path d="M8 1.8 9.9 5.7l4.3.6-3.1 3 .7 4.3L8 11.6l-3.8 2 .7-4.3-3.1-3 4.3-.6z"/></svg></button>
+              <button class="address-bookmark" id="demo-bookmark" type="button" title="Bookmark this page" aria-label="Bookmark this page" aria-pressed="false">
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.8 9.9 5.7l4.3.6-3.1 3 .7 4.3L8 11.6l-3.8 2 .7-4.3-3.1-3 4.3-.6z"/></svg>
+              </button>
             </form>
-            <button class="browser-icon-button" id="demo-settings" type="button" title="Settings" aria-label="Open Settings"><svg viewBox="0 0 16 16"><path d="M6.5 2.2h3l.4 1.4a4.8 4.8 0 0 1 1 .6l1.4-.4 1.5 2.6-1 1.1v1.1l1 1.1-1.5 2.6-1.4-.4a4.8 4.8 0 0 1-1 .6l-.4 1.4h-3l-.4-1.4a4.8 4.8 0 0 1-1-.6l-1.4.4-1.5-2.6 1-1.1V7.5l-1-1.1 1.5-2.6 1.4.4a4.8 4.8 0 0 1 1-.6z"/><circle cx="8" cy="8" r="2.1"/></svg></button>
-            <button class="browser-icon-button" id="demo-menu-button" type="button" title="Menu" aria-label="Open menu" aria-expanded="false"><svg viewBox="0 0 16 16"><circle cx="8" cy="3.2" r="1" fill="currentColor" stroke="none"/><circle cx="8" cy="8" r="1" fill="currentColor" stroke="none"/><circle cx="8" cy="12.8" r="1" fill="currentColor" stroke="none"/></svg></button>
+            <button class="browser-icon-button browser-settings-button" id="demo-settings" type="button" title="Settings" aria-label="Open Settings">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6.5 2.2h3l.4 1.4a4.8 4.8 0 0 1 1 .6l1.4-.4 1.5 2.6-1 1.1v1.1l1 1.1-1.5 2.6-1.4-.4a4.8 4.8 0 0 1-1 .6l-.4 1.4h-3l-.4-1.4a4.8 4.8 0 0 1-1-.6l-1.4.4-1.5-2.6 1-1.1V7.5l-1-1.1 1.5-2.6 1.4.4a4.8 4.8 0 0 1 1-.6z"/><circle cx="8" cy="8" r="2.1"/></svg>
+            </button>
+            <button class="browser-icon-button" id="demo-menu-button" type="button" title="Menu" aria-label="Open menu" aria-expanded="false" aria-controls="demo-menu">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="3.2" r="1" fill="currentColor" stroke="none"/><circle cx="8" cy="8" r="1" fill="currentColor" stroke="none"/><circle cx="8" cy="12.8" r="1" fill="currentColor" stroke="none"/></svg>
+            </button>
           </div>
+
           <div class="browser-menu" id="demo-menu" hidden>
             <button type="button" data-demo-action="new-tab">New tab</button>
             <button type="button" data-demo-action="settings">Settings</button>
             <a href="https://github.com/360DigitalCo/Orbit/blob/master/src/ui.html" target="_blank" rel="noreferrer">Browser interface source ↗</a>
           </div>
+
           <div class="browser-viewport">
-            <iframe id="interface-preview" src="previews/newtab.html" title="Orbit's actual new tab page" loading="eager"></iframe>
+            <iframe id="interface-preview" src="previews/newtab.html" title="Orbit's actual new-tab page" loading="eager"></iframe>
             <iframe id="external-preview" title="External website preview" sandbox="allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer" hidden></iframe>
             <div class="external-note" id="external-note" hidden>
-              <span>Some websites do not allow embedded previews.</span>
-              <button type="button" id="demo-open-external">Open this page separately ↗</button>
+              <span>This site may block embedded previews.</span>
+              <button type="button" id="demo-open-external">Open in a new tab ↗</button>
             </div>
           </div>
+
           <div class="browser-status">
             <span class="status-indicator" aria-hidden="true"></span>
             <span id="demo-status" aria-live="polite">New tab · Interactive preview</span>
-            <span class="status-explainer">Preview state is local. No native Orbit process or profile is connected.</span>
+            <span class="status-explainer">Local demo only. No Orbit process or browser profile is connected.</span>
           </div>
         </div>
-        <div class="demo-hints" aria-label="Things to try">
-          <span>Try it:</span>
-          <button type="button" data-demo-hint="calculator">Use the calculator</button>
-          <button type="button" data-demo-hint="todo">Add a task</button>
-          <button type="button" data-demo-hint="customize">Customize the new tab</button>
-          <button type="button" data-demo-hint="settings">Change a setting</button>
-        </div>
-        <p class="preview-caption">The browser preview uses Orbit's real internal HTML. Local tabs, bookmarks and page navigation are simulated; website loading is restricted to a sandboxed frame.</p>
-      </div>
-    </section>
 
-    <section class="intro-band">
-      <div class="section-wrap intro-grid">
-        <h2>A browser shell,<br><span>not another engine.</span></h2>
-        <div>
-          <p>Orbit does not ship a separate browser engine. On Windows it uses Microsoft Edge WebView2. On macOS it uses the system WebKit, and on Linux it uses WebKitGTK.</p>
-          <p>The system engine handles web standards and page rendering. Orbit adds the browser interface, privacy controls and its own internal pages.</p>
-          <a class="inline-link" href="https://github.com/360DigitalCo/Orbit/blob/master/docs/FEATURES.md#web-platform" target="_blank" rel="noreferrer">How the web platform works ↗</a>
+        <div class="demo-tools" aria-label="Try an Orbit feature">
+          <span class="demo-tools-label">Jump to</span>
+          <button type="button" data-demo-hint="calculator">Calculator</button>
+          <button type="button" data-demo-hint="todo">To-do list</button>
+          <button type="button" data-demo-hint="customize">New-tab settings</button>
+          <button type="button" data-demo-hint="settings">Browser settings</button>
+          <a class="demo-source" href="https://github.com/360DigitalCo/Orbit/tree/master/src/pages" target="_blank" rel="noreferrer">Browse page source ↗</a>
         </div>
       </div>
     </section>
 
-    <section class="section-wrap feature-section" id="features">
+    <section class="feature-section section-wrap" id="features">
       <div class="section-heading">
         <div>
           <p class="section-label">Built into Orbit</p>
-          <h2>The tools you need,<br><span>where you need them.</span></h2>
+          <h2>The everyday tools are already here.</h2>
         </div>
-        <p>These are features documented in the repository. Platform-specific limits are called out rather than hidden.</p>
+        <p>Orbit brings browsing, reading, privacy and utility features together. Details and limitations are documented in the repository.</p>
       </div>
 
       <div class="feature-grid">
-        <article class="feature">
-          <h3>Tabs and workspaces</h3>
-          <p>Pin tabs, group related pages, switch between workspaces, use vertical tabs or split view, and let background tabs sleep when you are not using them.</p>
-          <a href="https://github.com/360DigitalCo/Orbit/blob/master/docs/FEATURES.md#tabs-and-windows" target="_blank" rel="noreferrer">Tab features ↗</a>
+        <article class="feature-card" data-reveal>
+          <span class="feature-number">01</span>
+          <h3>Tabs that fit your work</h3>
+          <p>Pin tabs, group related pages and keep separate workspaces. Use vertical tabs or split view, and let background tabs sleep after a period of inactivity.</p>
+          <a data-reveal href="https://github.com/360DigitalCo/Orbit/blob/master/docs/FEATURES.md#tabs-and-windows" target="_blank" rel="noreferrer">Tabs and windows ↗</a>
         </article>
-        <article class="feature">
-          <h3>Search and navigation</h3>
-          <p>Use one address field for websites and searches. Choose a search engine, use shortcuts for individual engines, or add your own search URL.</p>
-          <a href="https://github.com/360DigitalCo/Orbit/blob/master/docs/SEARCH-ENGINES.md" target="_blank" rel="noreferrer">Search engine setup ↗</a>
+        <article class="feature-card" data-reveal>
+          <span class="feature-number">02</span>
+          <h3>One place to search</h3>
+          <p>Enter a website or search terms in the address bar. 360 Search is the default, and other search engines can be configured with their own shortcuts.</p>
+          <a data-reveal href="https://github.com/360DigitalCo/Orbit/blob/master/docs/SEARCH-ENGINES.md" target="_blank" rel="noreferrer">Search engine setup ↗</a>
         </article>
-        <article class="feature">
-          <h3>Blocking and privacy</h3>
-          <p>Block known ads and trackers, hide supported cookie banners, clean tracking parameters from links, and use fingerprint protection and per-site permissions.</p>
-          <a href="https://github.com/360DigitalCo/Orbit/blob/master/docs/FEATURES.md#privacy-and-security" target="_blank" rel="noreferrer">Privacy details ↗</a>
+        <article class="feature-card" data-reveal>
+          <span class="feature-number">03</span>
+          <h3>Protection built in</h3>
+          <p>Block known ad and tracker hosts, hide supported consent banners, clean tracking parameters from links and reduce fingerprinting signals.</p>
+          <a data-reveal href="https://github.com/360DigitalCo/Orbit/blob/master/docs/FEATURES.md#blocking-and-filters" target="_blank" rel="noreferrer">Blocking and filters ↗</a>
         </article>
-        <article class="feature">
-          <h3>Reading and capture</h3>
-          <p>Use reader mode, picture-in-picture, page translation, PDF viewing, print preview, and screenshot markup without installing separate tools.</p>
-          <a href="https://github.com/360DigitalCo/Orbit/blob/master/docs/FEATURES.md#pages-and-reading" target="_blank" rel="noreferrer">Reading tools ↗</a>
+        <article class="feature-card" data-reveal>
+          <span class="feature-number">04</span>
+          <h3>Read and capture</h3>
+          <p>Use reader mode, picture-in-picture, page translation, a built-in PDF viewer and screenshot markup. Print and save pages from the browser menu.</p>
+          <a data-reveal href="https://github.com/360DigitalCo/Orbit/blob/master/docs/FEATURES.md#pages-and-reading" target="_blank" rel="noreferrer">Pages and reading ↗</a>
         </article>
-        <article class="feature">
-          <h3>Passwords and autofill</h3>
-          <p>Keep logins encrypted on your device. Orbit offers saved logins only for their matching site while the vault is unlocked. Addresses and cards require your approval.</p>
-          <a href="https://github.com/360DigitalCo/Orbit/blob/master/docs/FEATURES.md#passwords-and-autofill" target="_blank" rel="noreferrer">Vault and autofill ↗</a>
+        <article class="feature-card" data-reveal>
+          <span class="feature-number">05</span>
+          <h3>Your own passwords</h3>
+          <p>Orbit includes an encrypted password vault and autofill. Saved logins are offered for matching sites while the vault is unlocked; addresses and cards require your approval.</p>
+          <a data-reveal href="https://github.com/360DigitalCo/Orbit/blob/master/docs/FEATURES.md#passwords-and-autofill" target="_blank" rel="noreferrer">Passwords and autofill ↗</a>
         </article>
-        <article class="feature">
-          <h3>Pages and utilities</h3>
-          <p>Bookmarks, history, downloads, notes, reading list, games, music, a command palette and developer tools are available from Orbit's own pages and menus.</p>
-          <a href="https://github.com/360DigitalCo/Orbit/blob/master/docs/FEATURES.md#built-in-pages-and-apps" target="_blank" rel="noreferrer">Built-in pages ↗</a>
+        <article class="feature-card" data-reveal>
+          <span class="feature-number">06</span>
+          <h3>Pages and small utilities</h3>
+          <p>Bookmarks, history, downloads, reading list, notes, music and 45 built-in games are available from Orbit's own pages. Games can run offline.</p>
+          <a data-reveal href="https://github.com/360DigitalCo/Orbit/blob/master/docs/FEATURES.md#built-in-pages-and-apps" target="_blank" rel="noreferrer">Built-in pages and apps ↗</a>
         </article>
+      </div>
+
+      <div class="feature-footnote">
+        <span>Worth knowing</span>
+        <p>The built-in blocker is a practical baseline, not a full replacement for uBlock Origin. Orbit documents what its filter engine can and cannot enforce.</p>
+        <a data-reveal href="https://github.com/360DigitalCo/Orbit#what-the-blocker-is-and-is-not" target="_blank" rel="noreferrer">Read the limitations ↗</a>
       </div>
     </section>
 
     <section class="privacy-section" id="privacy">
-      <div class="section-wrap privacy-grid">
-        <div>
-          <p class="section-label">Privacy, specifically</p>
-          <h2>Your browsing data<br><span>stays yours.</span></h2>
+      <div class="section-wrap privacy-layout">
+        <div class="privacy-heading">
+          <p class="section-label">Privacy, in concrete terms</p>
+          <h2>Your browsing is not a product feed.</h2>
+          <p>Orbit keeps its own background activity limited and puts control of everyday browser data on your device.</p>
+          <a class="privacy-link" href="https://github.com/360DigitalCo/Orbit/blob/master/SECURITY.md" target="_blank" rel="noreferrer">Security policy ↗</a>
         </div>
-        <div class="privacy-copy">
-          <p>Orbit does not send telemetry, analytics or crash reports. Your browsing history is stored locally unless you choose to enable history sync. Private windows run separately and do not keep history, cookies or site data.</p>
-          <p>The built-in password vault encrypts logins on your computer. The browser's blocking and link-cleaning features use filter rules and do not require an account.</p>
-          <a class="inline-link" href="https://github.com/360DigitalCo/Orbit/blob/master/SECURITY.md" target="_blank" rel="noreferrer">Security policy ↗</a>
+        <div class="privacy-details">
+          <div class="privacy-row" data-reveal>
+            <span>01</span>
+            <div><h3>No telemetry</h3><p>No analytics, crash reports or usage pings are sent by Orbit.</p></div>
+          </div>
+          <div class="privacy-row" data-reveal>
+            <span>02</span>
+            <div><h3>Local browser data</h3><p>Bookmarks, history, downloads and new-tab tasks are stored in Orbit's local data files.</p></div>
+          </div>
+          <div class="privacy-row" data-reveal>
+            <span>03</span>
+            <div><h3>Private windows</h3><p>A separate Orbit process uses the web engine's private mode for cookies and cache, and does not save its own browsing data to disk.</p></div>
+          </div>
+          <div class="privacy-row" data-reveal>
+            <span>04</span>
+            <div><h3>Permissions start closed</h3><p>Requests for camera, microphone, location, notifications, clipboard reading and screen capture are denied without a system prompt.</p></div>
+          </div>
         </div>
       </div>
     </section>
 
-    <section class="section-wrap platform-section" id="platforms">
+    <section class="platform-section section-wrap" id="platforms">
       <div class="section-heading">
         <div>
-          <p class="section-label">Platforms</p>
-          <h2>One browser project.<br><span>System-native engines.</span></h2>
+          <p class="section-label">The web platform</p>
+          <h2>One browser. The engine your system provides.</h2>
         </div>
-        <p>Orbit uses the web engine provided by each platform. Those engines can differ, so some capabilities are platform-specific.</p>
+        <p>Orbit does not bundle a separate web engine. Rendering and web standards come from the platform, so capabilities can vary by system.</p>
       </div>
       <div class="platform-grid">
-        <article>
+        <article class="platform-item" data-reveal>
+          <span class="platform-number">01</span>
           <h3>Windows</h3>
-          <p>Uses Microsoft Edge WebView2. The Windows build also includes the WeBlock and ManyTweaks extensions.</p>
-          <span class="platform-engine">WebView2</span>
+          <p>Microsoft Edge WebView2</p>
+          <span class="platform-detail">WebView2 runtime</span>
         </article>
-        <article>
+        <article class="platform-item" data-reveal>
+          <span class="platform-number">02</span>
           <h3>macOS</h3>
-          <p>Uses the system WebKit engine supplied with macOS.</p>
-          <span class="platform-engine">WebKit</span>
+          <p>The system WebKit engine</p>
+          <span class="platform-detail">Apple WebKit</span>
         </article>
-        <article>
+        <article class="platform-item" data-reveal>
+          <span class="platform-number">03</span>
           <h3>Linux</h3>
-          <p>Uses WebKitGTK supplied by your Linux distribution.</p>
-          <span class="platform-engine">WebKitGTK</span>
+          <p>WebKitGTK from your distribution</p>
+          <span class="platform-detail">WebKitGTK 4.1</span>
         </article>
-        <article>
+        <article class="platform-item" data-reveal>
+          <span class="platform-number">04</span>
           <h3>Android</h3>
-          <p>The Android implementation uses native screens and Android System WebView. See the repository for its current state.</p>
-          <a href="https://github.com/360DigitalCo/Orbit/tree/master/android" target="_blank" rel="noreferrer">Android source ↗</a>
+          <p>Android System WebView</p>
+          <span class="platform-detail">Native Android app</span>
+          <a data-reveal href="https://github.com/360DigitalCo/Orbit/tree/master/android" target="_blank" rel="noreferrer">Android source ↗</a>
         </article>
       </div>
     </section>
 
-    <section class="get-section" id="get-orbit">
-      <div class="section-wrap get-inner">
-        <div>
-          <p class="section-label">Get Orbit</p>
-          <h2>Open source.<br><span>Built in the open.</span></h2>
-          <p>Orbit is licensed under GNU AGPL v3.0. The repository contains the browser source, build instructions and feature documentation.</p>
+    <section class="project-section" id="project">
+      <div class="section-wrap project-layout">
+        <div class="project-copy">
+          <p class="section-label">An open project</p>
+          <h2>Read it. Build it. Improve it.</h2>
+          <p>Orbit is licensed under the GNU Affero General Public License v3.0 only. The source includes the browser, platform implementations, bundled rules and build instructions.</p>
         </div>
-        <div class="release-panel">
-          <p class="release-status">No published releases yet</p>
-          <p>The GitHub Releases page is currently empty. There are no verified installer downloads to link to yet.</p>
-          <a class="button" href="https://github.com/360DigitalCo/Orbit/releases" target="_blank" rel="noreferrer">Check releases ↗</a>
-          <a class="inline-link" href="https://github.com/360DigitalCo/Orbit#building" target="_blank" rel="noreferrer">Build from source ↗</a>
-          <a class="inline-link" href="https://github.com/360DigitalCo/Orbit" target="_blank" rel="noreferrer">View repository ↗</a>
+        <div class="project-links">
+          <a href="https://github.com/360DigitalCo/Orbit" target="_blank" rel="noreferrer">
+            <span><strong>Source code</strong><small>Browse the repository on GitHub</small></span><b aria-hidden="true">↗</b>
+          </a>
+          <a data-reveal href="https://github.com/360DigitalCo/Orbit/blob/master/docs/FEATURES.md" target="_blank" rel="noreferrer">
+            <span><strong>Feature documentation</strong><small>What each part does and how it works</small></span><b aria-hidden="true">↗</b>
+          </a>
+          <a href="https://github.com/360DigitalCo/Orbit#building" target="_blank" rel="noreferrer">
+            <span><strong>Build from source</strong><small>Instructions for each supported platform</small></span><b aria-hidden="true">↗</b>
+          </a>
+          <a href="https://github.com/360DigitalCo/Orbit/releases" target="_blank" rel="noreferrer">
+            <span><strong>GitHub Releases</strong><small>Published builds, when available</small></span><b aria-hidden="true">↗</b>
+          </a>
         </div>
       </div>
     </section>
   </main>
 
   <footer class="site-footer">
-    <div class="section-wrap footer-inner">
-      <a class="footer-brand" href="#top"><img src="assets/orbit.svg" alt="" width="24" height="24"> Orbit</a>
-      <p>Free and open-source software under GNU AGPL v3.0.</p>
+    <div class="section-wrap footer-main">
+      <a class="footer-brand" href="#top"><img src="assets/orbit.svg" alt="" width="27" height="27"><span>Orbit</span></a>
+      <p>Open-source browser software, made by 360Digital, Co.</p>
       <a href="https://github.com/360DigitalCo/Orbit" target="_blank" rel="noreferrer">GitHub ↗</a>
+    </div>
+    <div class="section-wrap footer-bottom">
+      <span>GNU AGPL v3.0 only</span>
+      <span>Built with the system web engine.</span>
+      <a href="#top">Back to top ↑</a>
     </div>
   </footer>
 </body>
