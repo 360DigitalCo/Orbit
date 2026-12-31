@@ -1116,3 +1116,102 @@ body {
     animation: none;
   }
 }
+
+
+/* Layout and contrast refinements for the mountain-led identity. */
+.hero.section-wrap,
+.feature-section.section-wrap,
+.platform-section.section-wrap {
+  width: 100%;
+  margin-inline: 0;
+  padding-right: max(28px, calc((100% - 1180px) / 2));
+  padding-left: max(28px, calc((100% - 1180px) / 2));
+}
+
+.feature-card:hover,
+.platform-item:hover {
+  background: transparent;
+}
+
+.feature-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: 34px;
+}
+
+.privacy-row {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.feature-footnote > strong {
+  color: #3e6b63;
+  font-size: 11px;
+  font-weight: 680;
+  letter-spacing: .015em;
+  text-transform: none;
+}
+
+.browser-toolbar {
+  position: relative;
+}
+
+.browser-menu {
+  top: calc(100% + 7px);
+  right: 8px;
+}
+
+.browser-menu button,
+.browser-menu a {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+}
+
+.browser-menu button:focus-visible,
+.browser-menu a:focus-visible {
+  outline: 2px solid #386b66;
+  outline-offset: -2px;
+}
+
+.browser-icon-button:focus-visible,
+.new-tab-button:focus-visible,
+.address-bookmark:focus-visible,
+.demo-tools button:focus-visible,
+.status-undo:focus-visible {
+  outline-offset: 2px;
+}
+
+@media (max-width: 1050px) {
+  .hero.section-wrap,
+  .feature-section.section-wrap,
+  .platform-section.section-wrap {
+    padding-right: 28px;
+    padding-left: 28px;
+  }
+  .feature-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 30px;
+  }
+}
+
+@media (max-width: 760px) {
+  .hero.section-wrap,
+  .feature-section.section-wrap,
+  .platform-section.section-wrap {
+    padding-right: 18px;
+    padding-left: 18px;
+  }
+  .feature-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 25px;
+  }
+  .browser-menu {
+    right: 5px;
+  }
+}
+
+@media (max-width: 480px) {
+  .feature-grid {
+    grid-template-columns: 1fr;
+    column-gap: 0;
+  }
+}
