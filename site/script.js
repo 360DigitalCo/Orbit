@@ -500,7 +500,7 @@ if ("IntersectionObserver" in window) {
 
     document.querySelectorAll(".feature-card, .privacy-row, .platform-item, .project-links > a, .feature-footnote").forEach(function (element, index) {
       const siblingIndex = Array.prototype.indexOf.call(element.parentElement.children, element);
-      element.style.transitionDelay = Math.min(siblingIndex % 3, 2) * 35 + "ms";
+      element.style.transitionDelay = Math.min(siblingIndex % 3, 2) * 85 + "ms";
       element.classList.add("reveal");
       revealObserver.observe(element);
     });
@@ -526,4 +526,99 @@ if ("IntersectionObserver" in window) {
 
     sections.forEach(function (section) { sectionObserver.observe(section); });
   }
+}
+
+// A small scroll-linked landscape shift gives the mountain photography depth.
+// Only nearby sections are measured, and all updates are grouped into one animation frame.
+const landscapeSections = Array.from(document.querySelectorAll(
+  ".hero, .demo-section, .feature-section, .privacy-section, .platform-section, .project-section"
+));
+const heroContours = document.querySelector(".hero-contours");
+const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+if (heroContours) {
+  if (motionPreference.matches) {
+    heroContours.classList.add("is-drawn");
+  } else {
+    document.documentElement.classList.add("has-motion");
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () {
+        heroContours.classList.add("is-drawn");
+      });
+    });
+  }
+}
+
+if (landscapeSections.length && "IntersectionObserver" in window) {
+  const activeLandscapeSections = new Set();
+  let landscapeFrame = 0;
+
+  function updateLandscapeDepth() {
+    landscapeFrame = 0;
+
+    if (motionPreference.matches) {
+      activeLandscapeSections.forEach(function (section) {
+        section.style.setProperty("--landscape-shift", "0px");
+      });
+      return;
+    }
+
+    const viewportHeight = window.innerHeight || document.documentElement.clientHeight;
+
+    activeLandscapeSections.forEach(function (section) {
+      const rect = section.getBoundingClientRect();
+      const midpoint = rect.top + rect.height / 2;
+      const range = (viewportHeight + rect.height) / 2;
+      const progress = Math.max(-1, Math.min(1, (midpoint - viewportHeight / 2) / range));
+      const shift = -progress * 9;
+
+      section.style.setProperty("--landscape-shift", shift.toFixed(2) + "px");
+    });
+  }
+
+  function scheduleLandscapeDepth() {
+    if (!landscapeFrame) {
+      landscapeFrame = requestAnimationFrame(updateLandscapeDepth);
+    }
+  }
+
+  const landscapeObserver = new IntersectionObserver(function (entries) {
+    entries.forEach(function (entry) {
+      if (entry.isIntersecting) {
+        activeLandscapeSections.add(entry.target);
+        entry.target.classList.add("is-landscape-active");
+      } else {
+        activeLandscapeSections.delete(entry.target);
+        entry.target.classList.remove("is-landscape-active");
+        entry.target.style.setProperty("--landscape-shift", "0px");
+      }
+    });
+
+    scheduleLandscapeDepth();
+  }, { rootMargin: "140px 0px" });
+
+  landscapeSections.forEach(function (section) {
+    landscapeObserver.observe(section);
+  });
+
+  window.addEventListener("scroll", scheduleLandscapeDepth, { passive: true });
+  window.addEventListener("resize", scheduleLandscapeDepth);
+
+  function handleMotionPreferenceChange() {
+    if (motionPreference.matches) {
+      activeLandscapeSections.forEach(function (section) {
+        section.style.setProperty("--landscape-shift", "0px");
+      });
+    } else {
+      scheduleLandscapeDepth();
+    }
+  }
+
+  if (typeof motionPreference.addEventListener === "function") {
+    motionPreference.addEventListener("change", handleMotionPreferenceChange);
+  } else if (typeof motionPreference.addListener === "function") {
+    motionPreference.addListener(handleMotionPreferenceChange);
+  }
+
+  scheduleLandscapeDepth();
 }

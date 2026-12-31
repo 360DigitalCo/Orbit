@@ -1328,3 +1328,102 @@ body {
     transition: none !important;
   }
 }
+
+/* Orbit motion: contour drawing, quiet depth and deliberate entrances. */
+@keyframes alpine-enter {
+  from {
+    opacity: 0;
+    filter: blur(5px);
+    transform: translate3d(0, 16px, 0);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: none;
+  }
+}
+
+.hero-copy {
+  animation: alpine-enter .88s cubic-bezier(.22, 1, .36, 1) both;
+}
+
+.hero-note {
+  animation: alpine-enter .88s .16s cubic-bezier(.22, 1, .36, 1) both;
+}
+
+.hero-contours g path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+}
+
+.has-motion .hero-contours g path {
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 1.35s cubic-bezier(.22, 1, .36, 1);
+}
+
+.has-motion .hero-contours.is-drawn g path {
+  stroke-dashoffset: 0;
+}
+
+.has-motion .hero-contours g path:nth-child(2) { transition-delay: .06s; }
+.has-motion .hero-contours g path:nth-child(3) { transition-delay: .12s; }
+.has-motion .hero-contours g path:nth-child(4) { transition-delay: .18s; }
+.has-motion .hero-contours g path:nth-child(5) { transition-delay: .24s; }
+.has-motion .hero-contours g path:nth-child(6) { transition-delay: .30s; }
+.has-motion .hero-contours g path:nth-child(7) { transition-delay: .36s; }
+.has-motion .hero-contours g path:nth-child(8) { transition-delay: .42s; }
+
+/* Only the section close to the reader gets its own moving landscape layer. */
+.hero.is-landscape-active::before,
+.demo-section.is-landscape-active::before,
+.feature-section.is-landscape-active::before,
+.privacy-section.is-landscape-active::before,
+.platform-section.is-landscape-active::before,
+.project-section.is-landscape-active::before {
+  transform: translate3d(0, var(--landscape-shift, 0px), 0) scale(1.035);
+  transform-origin: center;
+  will-change: transform;
+}
+
+/* Reveals follow the reading order rather than appearing as a single batch. */
+.reveal {
+  transform: translate3d(0, 16px, 0);
+  transition:
+    opacity .68s cubic-bezier(.25, .1, .25, 1),
+    transform .68s cubic-bezier(.22, 1, .36, 1);
+}
+
+.reveal.is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-copy,
+  .hero-note {
+    animation: none !important;
+  }
+
+  .has-motion .hero-contours g path {
+    stroke-dashoffset: 0;
+    transition: none;
+  }
+
+  .reveal,
+  .reveal.is-visible {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+
+  .hero.is-landscape-active::before,
+  .demo-section.is-landscape-active::before,
+  .feature-section.is-landscape-active::before,
+  .privacy-section.is-landscape-active::before,
+  .platform-section.is-landscape-active::before,
+  .project-section.is-landscape-active::before {
+    transform: none;
+    will-change: auto;
+  }
+}
+
