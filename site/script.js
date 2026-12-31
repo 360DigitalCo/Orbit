@@ -2,18 +2,35 @@ const navToggle = document.querySelector(".nav-toggle");
 const siteNav = document.querySelector(".site-nav");
 
 if (navToggle && siteNav) {
-  navToggle.addEventListener("click", function () {
-    const open = siteNav.classList.toggle("is-open");
+  function setNavigation(open) {
+    siteNav.classList.toggle("is-open", open);
     navToggle.setAttribute("aria-expanded", String(open));
     navToggle.setAttribute("aria-label", open ? "Close navigation" : "Open navigation");
+  }
+
+  navToggle.addEventListener("click", function () {
+    setNavigation(!siteNav.classList.contains("is-open"));
   });
 
   siteNav.querySelectorAll("a").forEach(function (link) {
     link.addEventListener("click", function () {
-      siteNav.classList.remove("is-open");
-      navToggle.setAttribute("aria-expanded", "false");
-      navToggle.setAttribute("aria-label", "Open navigation");
+      setNavigation(false);
     });
+  });
+
+  document.addEventListener("pointerdown", function (event) {
+    if (siteNav.classList.contains("is-open") &&
+        !siteNav.contains(event.target) &&
+        !navToggle.contains(event.target)) {
+      setNavigation(false);
+    }
+  });
+
+  document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape" && siteNav.classList.contains("is-open")) {
+      setNavigation(false);
+      navToggle.focus();
+    }
   });
 }
 
@@ -391,6 +408,11 @@ function runHint(action) {
 }
 
 internalFrame.addEventListener("load", function () {
+  const tab = activeTab();
+  if (tab && tab.kind === "internal" && !internalFrame.hidden) {
+    setStatus((tab.page === "settings" ? "Settings" : "New tab") + " · Local preview ready");
+  }
+
   if (!pendingHint) return;
   const action = pendingHint;
   pendingHint = "";
@@ -435,8 +457,10 @@ if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches && "Intersect
     });
   }, { threshold: 0.08 });
 
-  document.querySelectorAll("[data-reveal]").forEach(function (element, index) {
-    element.style.transitionDelay = Math.min(index % 6, 5) * 45 + "ms";
+  document.querySelectorAll("[data-reveal]").forEach(function (element) {
+    const siblings = element.parentElement ? Array.from(element.parentElement.children) : [];
+    const siblingIndex = Math.max(0, siblings.indexOf(element));
+    element.style.transitionDelay = Math.min(siblingIndex, 4) * 55 + "ms";
     element.classList.add("reveal");
     observer.observe(element);
   });
