@@ -2436,6 +2436,8 @@ main > section[data-scroll-scene]:not(.page-hero) {
 
 .page-hero {
   background-position: center calc(48% + var(--scene-shift, 0px));
+  transform: translate3d(0, var(--hero-lift, 0px), 0) scale(var(--hero-scale, 1));
+  transform-origin: 50% 0;
   transition: background-position .08s linear;
 }
 
@@ -2470,8 +2472,8 @@ main > section:not(.page-hero) > .platform-note-grid {
 }
 
 [data-scroll-item] {
-  opacity: 0;
-  transform: translate3d(0, 58px, 0) scale(.985);
+  opacity: 1;
+  transform: none;
   transform-origin: 50% 100%;
   transition:
     opacity .85s cubic-bezier(.2,.72,.2,1),
@@ -2485,11 +2487,16 @@ main > section:not(.page-hero) > .platform-note-grid {
   transform: translate3d(0, 0, 0) scale(1);
 }
 
-.feature-line[data-scroll-item] {
+.has-scroll-effects [data-scroll-item] {
+  opacity: 0;
+  transform: translate3d(0, 58px, 0) scale(.985);
+}
+
+.has-scroll-effects .feature-line[data-scroll-item] {
   transform: translate3d(0, 48px, 0);
 }
 
-.feature-line[data-scroll-item].is-visible {
+.has-scroll-effects .feature-line[data-scroll-item].is-visible {
   transform: translate3d(0, 0, 0);
 }
 
@@ -2554,7 +2561,7 @@ main > section:not(.page-hero) > .platform-note-grid {
 }
 
 @media (max-width: 760px) {
-  [data-scroll-item] {
+  .has-scroll-effects [data-scroll-item] {
     transform: translate3d(0, 34px, 0);
     transition-duration: .7s;
   }

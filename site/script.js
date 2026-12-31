@@ -61,9 +61,13 @@ function updateScrollScenes() {
     const progress = Math.max(0, Math.min(1, (viewportHeight - rect.top) / travel));
     const centered = (rect.top + rect.height * .5 - viewportHeight * .5) / viewportHeight;
     scene.style.setProperty("--scene-progress", progress.toFixed(4));
-    scene.style.setProperty("--scene-shift", (centered * -22).toFixed(2) + "px");
+    scene.style.setProperty("--scene-shift", (centered * -34).toFixed(2) + "px");
     if (scene.classList.contains("page-hero")) {
       scene.style.setProperty("--hero-depth", (progress * 1.8).toFixed(3));
+      scene.style.setProperty("--hero-lift", (progress * -28).toFixed(2) + "px");
+      scene.style.setProperty("--hero-scale", (1 - progress * .055).toFixed(4));
+    } else {
+      scene.style.setProperty("--section-rise", (Math.sin(progress * Math.PI) * -32).toFixed(2) + "px");
     }
   });
 
@@ -89,6 +93,10 @@ function scheduleScrollUpdate() {
   if (!scrollFrame) {
     scrollFrame = requestAnimationFrame(updateScrollScenes);
   }
+}
+
+if (!reduceMotion.matches) {
+  document.documentElement.classList.add("has-scroll-effects");
 }
 
 if (!reduceMotion.matches && "IntersectionObserver" in window) {
