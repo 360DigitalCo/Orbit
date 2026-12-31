@@ -29,6 +29,5 @@ External destinations are shown in a restricted iframe. Some sites refuse embedd
 
 The site has no build step, framework, web font or third-party JavaScript dependency. Open `index.html` directly or serve this folder as a static website.
 
-The repository includes a scoped Claude Code design skill at `../.claude/skills/orbit-site-design/SKILL.md`. It records the site's design tokens, product constraints, motion approach, review checklist and guidance for using external component references selectively. It is scoped to the website and does not change the Rust application's architecture.
 
 Descriptions of Orbit's features and platform support are based on the repository README and `docs/FEATURES.md`. Check those documents when updating this site.
