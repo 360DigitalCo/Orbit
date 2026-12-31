@@ -2515,7 +2515,7 @@ body {
 .story-copy {
   max-width: 650px;
   opacity: calc(.78 + var(--story-progress, 0) * .22);
-  transform: translate3d(0, calc((1 - var(--story-progress, 0)) * 24px), 0);
+  transform: translate3d(0, var(--story-copy-y, 24px), 0);
 }
 
 .story-copy h2 {
@@ -2557,7 +2557,7 @@ body {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transform: translate3d(0, calc((.5 - var(--story-progress, 0)) * 42px), 0) scale(calc(1.12 - var(--story-progress, 0) * .055));
+  transform: translate3d(0, var(--story-image-y, 21px), 0) scale(var(--story-image-scale, 1.12));
   transform-origin: center;
   will-change: transform;
 }
@@ -2650,7 +2650,7 @@ body {
   border: 1px solid rgba(235, 244, 236, .28);
   background: #f5f7f3;
   box-shadow: 0 34px 90px rgba(0, 0, 0, .32);
-  transform: translate3d(0, calc((.5 - var(--story-progress, 0)) * 26px), 0);
+  transform: translate3d(0, var(--story-frame-y, 13px), 0);
 }
 
 .browser-story-bar {

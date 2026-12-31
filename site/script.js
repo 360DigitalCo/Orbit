@@ -89,6 +89,10 @@ function updateStoryScenes() {
     const travel = Math.max(1, rect.height - panelHeight + viewportHeight - headerHeight);
     const progress = Math.max(0, Math.min(1, (viewportHeight - rect.top - headerHeight) / travel));
     scene.style.setProperty("--story-progress", progress.toFixed(4));
+    scene.style.setProperty("--story-image-y", ((.5 - progress) * 42).toFixed(2) + "px");
+    scene.style.setProperty("--story-image-scale", (1.12 - progress * .055).toFixed(4));
+    scene.style.setProperty("--story-copy-y", ((1 - progress) * 24).toFixed(2) + "px");
+    scene.style.setProperty("--story-frame-y", ((.5 - progress) * 26).toFixed(2) + "px");
   });
 }
 
