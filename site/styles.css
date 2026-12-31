@@ -270,3 +270,144 @@ img { display: block; max-width: 100%; }
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
   .reveal { opacity: 1; transform: none; }
 }
+
+/* Mountain identity: one distinct landscape for each major section. */
+.hero,
+.demo-section,
+.feature-section,
+.privacy-section,
+.platform-section,
+.project-section {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.hero::before,
+.demo-section::before,
+.feature-section::before,
+.privacy-section::before,
+.platform-section::before,
+.project-section::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  background-repeat: no-repeat;
+  background-size: cover;
+}
+
+.hero {
+  background-color: #e8edf2;
+}
+.hero::before {
+  background-image:
+    linear-gradient(90deg, rgba(247,248,251,.99) 0%, rgba(247,248,251,.96) 38%, rgba(247,248,251,.72) 68%, rgba(247,248,251,.34) 100%),
+    url("https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQd6GB52axN3V0j3pX-q1j1be3HV2caAQ6oRj0dH7gc-w&s=10");
+  background-position: center, 58% 48%;
+}
+
+.demo-section {
+  background-color: #e8edf2;
+}
+.demo-section::before {
+  background-image:
+    linear-gradient(180deg, rgba(238,242,247,.82) 0%, rgba(238,242,247,.9) 100%),
+    url("https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR-IjNjGgc1mXIZA093lNnZ981sOx22au9XXAlGp4nWyQ&s=10");
+  background-position: center, 50% 56%;
+}
+
+.feature-section {
+  background-color: #edf1f5;
+}
+.feature-section::before {
+  background-image:
+    linear-gradient(180deg, rgba(247,248,251,.84) 0%, rgba(247,248,251,.91) 100%),
+    url("https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQVDzJWD4ZypQdJfljd4iPqef6HXDShBWr3HLsbnIK91w&s=10");
+  background-position: center, 50% 58%;
+}
+.feature-card,
+.feature-footnote {
+  background-color: rgba(255,255,255,.72);
+}
+.feature-card:hover {
+  background-color: rgba(255,255,255,.9);
+}
+
+.privacy-section {
+  background-color: #182437;
+}
+.privacy-section::before {
+  background-image:
+    linear-gradient(105deg, rgba(18,36,55,.87) 0%, rgba(18,36,55,.79) 52%, rgba(18,36,55,.68) 100%),
+    url("https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcScUhEuEmj69BbNfQS_q87g3FeviD7r3FNuiWnknwhR-A&s=10");
+  background-position: center, 50% 52%;
+}
+
+.platform-section {
+  background-color: #e9eef3;
+}
+.platform-section::before {
+  background-image:
+    linear-gradient(180deg, rgba(247,248,251,.84) 0%, rgba(247,248,251,.9) 100%),
+    url("https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ6Iunncx9wltRv5OLLiYP0YtuiIwh0V3g7HU1HxSABrA&s=10");
+  background-position: center, 50% 50%;
+}
+.platform-item {
+  background-color: rgba(255,255,255,.48);
+}
+.platform-item:hover {
+  background-color: rgba(255,255,255,.9);
+}
+
+.project-section {
+  color: #eef3fb;
+  border-color: rgba(226,235,247,.18);
+  background-color: #15283e;
+}
+.project-section::before {
+  background-image:
+    linear-gradient(105deg, rgba(17,34,53,.91) 0%, rgba(17,34,53,.82) 55%, rgba(17,34,53,.68) 100%),
+    url("https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSNeok1K9fZr9Yd1X6dnjDTCLKOsZfIr0oWTaollwxNtA&s=10");
+  background-position: center, 50% 55%;
+}
+.project-copy h2 {
+  color: #fff;
+}
+.project-copy > p:last-child {
+  color: #c2cede;
+}
+.project-links {
+  border-color: rgba(223,233,246,.28);
+}
+.project-links a {
+  border-color: rgba(223,233,246,.28);
+  color: #f3f6fb;
+}
+.project-links strong {
+  color: inherit;
+}
+.project-links small,
+.project-links b {
+  color: #c2cede;
+}
+.project-links a:hover {
+  color: #c7d9f8;
+}
+
+@media (max-width: 760px) {
+  .hero::before {
+    background-image:
+      linear-gradient(180deg, rgba(247,248,251,.95) 0%, rgba(247,248,251,.88) 57%, rgba(247,248,251,.62) 100%),
+      url("https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQd6GB52axN3V0j3pX-q1j1be3HV2caAQ6oRj0dH7gc-w&s=10");
+    background-position: center, 64% center;
+  }
+  .demo-section::before,
+  .feature-section::before,
+  .privacy-section::before,
+  .platform-section::before,
+  .project-section::before {
+    background-position: center, 60% center;
+  }
+}
