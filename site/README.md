@@ -2,22 +2,26 @@
 
 Static product website for Orbit.
 
+## Identity and visual direction
+
+The site takes its visual language from alpine landscapes: six distinct mountain photographs, a quiet stone-and-spruce palette, Orbit blue as a restrained accent, editorial serif headings and the topographic contour drawing in the hero. The photographs establish atmosphere, while readable overlays, aligned content edges and simple separators keep the information clear.
+
+This is a product site rather than a generic software template. Decorative numbering and redundant platform labels are omitted. Links read as links, the browser preview is clearly labelled as local, and the page describes the system web engines and preview limitations directly.
+
+Motion is deliberately restrained: brief hero entry and section reveals provide orientation without competing with the content. Reduced-motion preferences are respected.
+
 ## Files
 
 - `index.html` is the product site and interactive browser preview.
-- `styles.css` contains the responsive layouts, alpine field-guide identity and motion rules.
-- `script.js` handles mobile navigation, active section indication, demo tabs, history, bookmarks and Undo.
+- `styles.css` contains the responsive layouts, alpine field-guide identity, six mountain backgrounds and motion rules.
+- `script.js` handles mobile navigation, active section indication, demo tabs, history, bookmarks, Undo, menu focus and preview feedback.
+- `assets/orbit.svg` is Orbit's repository logo.
 - `previews/newtab.html` is based on Orbit's actual `src/pages/newtab.html`.
 - `previews/settings.html` is based on Orbit's actual `src/pages/settings.html`.
-- `assets/orbit.svg` is Orbit's repository logo.
-
-## Visual identity
-
-Six different mountain photographs are used across the six main sections. A restrained alpine palette, contour-line artwork and editorial typography connect the imagery without turning the page into a generic template. The light sections use individual overlays for legibility; Privacy and the source section use darker treatments. Background colors remain in place as image-loading fallbacks.
 
 ## Interactive preview
 
-The preview loads Orbit's actual new-tab and Settings page markup and styles. The calculator, to-do list, new-tab customization and Settings controls work in local preview mode. The surrounding browser frame simulates tabs, history, bookmarks and address/search navigation. Closing a tab and changing a bookmark can be undone. The preview is not connected to an installed Orbit process, native profile, password vault or operating-system features.
+The preview loads Orbit's actual New Tab and Settings page markup and styles. The calculator, to-do list, new-tab customization and Settings controls work in local preview mode. The surrounding browser shell simulates tabs, history, bookmarks and address/search navigation. Closing a tab and changing a bookmark can be undone. The preview is not connected to an installed Orbit process, native profile, password vault or operating-system features.
 
 External destinations are shown in a restricted iframe. Some sites refuse embedded pages; the preview offers a separate open action.
 
