@@ -1,19 +1,27 @@
 const navToggle = document.querySelector(".nav-toggle");
 const siteNav = document.querySelector(".site-nav");
 
+function setNavigation(open) {
+  if (!navToggle || !siteNav) return;
+  siteNav.classList.toggle("is-open", open);
+  navToggle.setAttribute("aria-expanded", String(open));
+  navToggle.setAttribute("aria-label", open ? "Close navigation" : "Open navigation");
+}
 if (navToggle && siteNav) {
   navToggle.addEventListener("click", function () {
-    const open = siteNav.classList.toggle("is-open");
-    navToggle.setAttribute("aria-expanded", String(open));
-    navToggle.setAttribute("aria-label", open ? "Close navigation" : "Open navigation");
+    setNavigation(!siteNav.classList.contains("is-open"));
   });
-
   siteNav.querySelectorAll("a").forEach(function (link) {
     link.addEventListener("click", function () {
-      siteNav.classList.remove("is-open");
-      navToggle.setAttribute("aria-expanded", "false");
-      navToggle.setAttribute("aria-label", "Open navigation");
+      setNavigation(false);
     });
+  });
+  document.addEventListener("pointerdown", function (event) {
+    if (siteNav.classList.contains("is-open") &&
+        !siteNav.contains(event.target) &&
+        !navToggle.contains(event.target)) {
+      setNavigation(false);
+    }
   });
 }
 
@@ -372,6 +380,12 @@ bookmarkButton.addEventListener("click", function () {
 function setMenu(open) {
   menu.hidden = !open;
   menuButton.setAttribute("aria-expanded", String(open));
+  if (open) {
+    const firstAction = menu.querySelector("button, a");
+    if (firstAction) firstAction.focus();
+  } else if (menu.contains(document.activeElement)) {
+    menuButton.focus();
+  }
 }
 menuButton.addEventListener("click", function () {
   setMenu(menu.hidden);
@@ -379,12 +393,12 @@ menuButton.addEventListener("click", function () {
 menu.addEventListener("click", function (event) {
   const action = event.target.closest("[data-demo-action]");
   if (!action) return;
-
   setMenu(false);
+  menuButton.focus();
   if (action.dataset.demoAction === "new-tab") createTab();
   if (action.dataset.demoAction === "settings") navigate(activeTab(), "orbit://settings", true);
 });
-document.addEventListener("click", function (event) {
+document.addEventListener("pointerdown", function (event) {
   if (!menu.hidden && !menu.contains(event.target) && !menuButton.contains(event.target)) {
     setMenu(false);
   }
@@ -430,6 +444,10 @@ function runHint(action) {
 }
 
 internalFrame.addEventListener("load", function () {
+  const tab = activeTab();
+  if (tab && tab.kind === "internal" && !internalFrame.hidden) {
+    setStatus((tab.page === "settings" ? "Settings" : "New tab") + " · Local preview ready");
+  }
   if (!pendingHint) return;
   const action = pendingHint;
   pendingHint = "";
@@ -456,31 +474,17 @@ document.querySelectorAll("[data-demo-hint]").forEach(function (button) {
 
 document.addEventListener("keydown", function (event) {
   if (event.key !== "Escape") return;
-
   if (!menu.hidden) {
     setMenu(false);
     menuButton.focus();
   }
-
-  if (siteNav.classList.contains("is-open")) {
-    siteNav.classList.remove("is-open");
-    navToggle.setAttribute("aria-expanded", "false");
-    navToggle.setAttribute("aria-label", "Open navigation");
+  if (siteNav && siteNav.classList.contains("is-open")) {
+    setNavigation(false);
     navToggle.focus();
   }
 });
 
-document.addEventListener("click", function (event) {
-  if (
-    siteNav.classList.contains("is-open") &&
-    !siteNav.contains(event.target) &&
-    !navToggle.contains(event.target)
-  ) {
-    siteNav.classList.remove("is-open");
-    navToggle.setAttribute("aria-expanded", "false");
-    navToggle.setAttribute("aria-label", "Open navigation");
-  }
-});
+
 
 renderTabs();
 renderActiveTab(false);
