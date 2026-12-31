@@ -454,6 +454,13 @@ img {
   box-shadow: 0 22px 56px rgba(30,49,44,.15), 0 2px 4px rgba(30,49,44,.05);
 }
 
+.browser-window[data-theme="blue"] { --demo-accent: #356bff; }
+.browser-window[data-theme="teal"] { --demo-accent: #049a8b; }
+.browser-window[data-theme="violet"] { --demo-accent: #6e2fda; }
+.browser-window[data-theme="rose"] { --demo-accent: #d11a57; }
+.browser-window[data-theme="amber"] { --demo-accent: #c26c0a; }
+.browser-window[data-theme="graphite"] { --demo-accent: #4c5361; }
+
 .browser-tab-strip {
   display: flex;
   align-items: flex-end;
