@@ -37,6 +37,21 @@ if (navToggle && siteNav) {
 
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 const storyScenes = Array.from(document.querySelectorAll("[data-story-scene]"));
+const heroContours = document.querySelector(".hero-contours");
+
+if (heroContours) {
+  if (reducedMotion.matches) {
+    heroContours.classList.add("is-drawn");
+  } else {
+    document.documentElement.classList.add("has-motion");
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () {
+        heroContours.classList.add("is-drawn");
+      });
+    });
+  }
+}
+
 const revealTargets = Array.from(document.querySelectorAll(
   "[data-scroll-item], [data-reveal], .detail-rows article, .platform-engine, " +
   ".privacy-ledger-row, .resource-list a, .build-steps > p, .explore-intro > *, " +
