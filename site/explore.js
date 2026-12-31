@@ -294,3 +294,170 @@ function moveHistory(step) {
     tab.title = new URL(route.url).hostname.replace(/^www\./, "");
   }
   renderActiveTab(false);
+}
+
+addressForm.addEventListener("submit", function (event) {
+  event.preventDefault();
+  navigate(activeTab(), addressInput.value, true);
+  addressInput.blur();
+});
+addressInput.addEventListener("focus", function () {
+  addressInput.select();
+});
+
+document.querySelector("#demo-new-tab").addEventListener("click", createTab);
+document.querySelector("#demo-home").addEventListener("click", function () {
+  navigate(activeTab(), "orbit://newtab", true);
+});
+document.querySelector("#demo-settings").addEventListener("click", function () {
+  navigate(activeTab(), "orbit://settings", true);
+});
+document.querySelector("#demo-back").addEventListener("click", function () {
+  moveHistory(-1);
+});
+document.querySelector("#demo-forward").addEventListener("click", function () {
+  moveHistory(1);
+});
+document.querySelector("#demo-reload").addEventListener("click", function () {
+  renderActiveTab(true);
+  showFeedback("Preview reloaded");
+});
+
+bookmarkButton.addEventListener("click", function () {
+  const tab = activeTab();
+  const index = bookmarks.indexOf(tab.url);
+
+  const wasBookmarked = index !== -1;
+
+  if (!wasBookmarked) {
+    bookmarks.push(tab.url);
+  } else {
+    bookmarks.splice(index, 1);
+  }
+
+  saveBookmarks();
+  bookmarkButton.setAttribute("aria-pressed", String(bookmarks.indexOf(tab.url) !== -1));
+  showFeedback(
+    wasBookmarked ? "Removed from demo bookmarks" : "Added to demo bookmarks",
+    function () {
+      const currentIndex = bookmarks.indexOf(tab.url);
+      if (wasBookmarked && currentIndex === -1) bookmarks.push(tab.url);
+      if (!wasBookmarked && currentIndex !== -1) bookmarks.splice(currentIndex, 1);
+      saveBookmarks();
+      bookmarkButton.setAttribute("aria-pressed", String(bookmarks.indexOf(tab.url) !== -1));
+      setStatus("Bookmark change undone");
+    }
+  );
+});
+
+function setMenu(open) {
+  menu.hidden = !open;
+  menuButton.setAttribute("aria-expanded", String(open));
+  if (open) {
+    const firstAction = menu.querySelector("button, a");
+    if (firstAction) firstAction.focus();
+  } else if (menu.contains(document.activeElement)) {
+    menuButton.focus();
+  }
+}
+menuButton.addEventListener("click", function () {
+  setMenu(menu.hidden);
+});
+menu.addEventListener("click", function (event) {
+  const action = event.target.closest("[data-demo-action]");
+  if (!action) return;
+  setMenu(false);
+  menuButton.focus();
+  if (action.dataset.demoAction === "new-tab") createTab();
+  if (action.dataset.demoAction === "settings") navigate(activeTab(), "orbit://settings", true);
+});
+document.addEventListener("pointerdown", function (event) {
+  if (!menu.hidden && !menu.contains(event.target) && !menuButton.contains(event.target)) {
+    setMenu(false);
+  }
+});
+
+document.querySelector("#demo-open-external").addEventListener("click", function () {
+  const tab = activeTab();
+  if (tab && tab.kind === "external") {
+    window.open(tab.url, "_blank", "noopener,noreferrer");
+  }
+});
+
+window.addEventListener("message", function (event) {
+  if (event.source !== internalFrame.contentWindow || event.origin !== window.location.origin) return;
+  const message = event.data;
+  if (!message || message.source !== "orbit-preview" || !message.command) return;
+
+  const command = message.command;
+  if (command.cmd === "go" && command.text) {
+    navigate(activeTab(), command.text, true);
+  } else if (command.cmd === "theme") {
+    try {
+      const storedTheme = localStorage.getItem("orbit-demo:theme") || "blue";
+      browser.dataset.theme = /^(blue|teal|violet|rose|amber|graphite)$/.test(storedTheme) ? storedTheme : "blue";
+    } catch (error) {}
+    showFeedback("Theme updated in the local preview");
+  } else if (command.cmd === "pref" || command.cmd === "feature") {
+    showFeedback("Setting saved in the local preview");
+  } else {
+    showFeedback("This action requires the installed Orbit browser.");
+  }
+});
+
+function runHint(action) {
+  try {
+    const previewDocument = internalFrame.contentDocument;
+    if (action === "calculator") previewDocument.querySelector("#val").scrollIntoView({ block: "center" });
+    if (action === "todo") previewDocument.querySelector("#todo").focus();
+    if (action === "customize") previewDocument.querySelector("#cust").click();
+  } catch (error) {
+    showFeedback("Use the controls inside the new-tab preview.");
+  }
+}
+
+internalFrame.addEventListener("load", function () {
+  const tab = activeTab();
+  if (tab && tab.kind === "internal" && !internalFrame.hidden) {
+    setStatus((tab.page === "settings" ? "Settings" : "New tab") + " · Local preview ready");
+  }
+  if (!pendingHint) return;
+  const action = pendingHint;
+  pendingHint = "";
+  runHint(action);
+});
+
+document.querySelectorAll("[data-demo-hint]").forEach(function (button) {
+  button.addEventListener("click", function () {
+    const action = button.dataset.demoHint;
+    if (action === "settings") {
+      navigate(activeTab(), "orbit://settings", true);
+      return;
+    }
+
+    if (activeTab().kind !== "internal" || activeTab().page !== "newtab") {
+      pendingHint = action;
+      navigate(activeTab(), "orbit://newtab", true);
+      return;
+    }
+
+    runHint(action);
+  });
+});
+
+document.addEventListener("keydown", function (event) {
+  if (event.key !== "Escape") return;
+  if (!menu.hidden) {
+    setMenu(false);
+    menuButton.focus();
+  }
+  if (siteNav && siteNav.classList.contains("is-open")) {
+    setNavigation(false);
+    navToggle.focus();
+  }
+});
+
+
+
+renderTabs();
+renderActiveTab(false);
