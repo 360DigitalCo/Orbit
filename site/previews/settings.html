@@ -582,14 +582,8 @@ html{overflow:hidden}body{overflow:hidden;overflow:clip}
 @media (max-width:700px){.shell{grid-template-columns:1fr}.side{display:none}}
 </style>
 
-<style>
-.preview-readonly input,
-.preview-readonly button,
-.preview-readonly select { pointer-events: none; }
-</style>
-
 </head>
-<body class="preview-readonly">
+<body>
 <div class="shell">
   <nav class="side" id="nav"><h1>Settings</h1></nav>
   <div class="main" id="main">
@@ -606,7 +600,69 @@ html{overflow:hidden}body{overflow:hidden;overflow:clip}
   </div>
 </div>
 <script>
-var send = function () {};
+var demoData;
+var demoDefaults;
+var send = function (command) {
+  if (!command || typeof command !== 'object') return;
+  if (command.cmd === 'go') {
+    window.parent.postMessage({ source: 'orbit-preview', command: command }, '*');
+    return;
+  }
+  if (!demoData) {
+    window.parent.postMessage({ source: 'orbit-preview', command: command }, '*');
+    return;
+  }
+
+  if (command.cmd === 'theme') {
+    if (/^(blue|teal|violet|rose|amber|graphite)$/.test(command.text || '')) demoData.theme = command.text;
+  } else if (command.cmd === 'pref') {
+    var key = command.text;
+    var value = command.value;
+    var lookKeys = ['accent', 'background', 'scheme', 'motion', 'page_style', 'switch_style', 'page_shape', 'vertical_tabs', 'bookmarks_bar'];
+    var booleanKeys = ['block_trackers', 'hide_cookie_banners', 'strip_tracking_params', 'https_only', 'clear_data_on_exit', 'save_history', 'fingerprint_protection', 'preload', 'keep_ready', 'devtools', 'force_dark', 'ublock'];
+
+    if (lookKeys.indexOf(key) !== -1) {
+      demoData.look[key] = value;
+    } else if (booleanKeys.indexOf(key) !== -1) {
+      demoData.settings[key] = value === '1' || value === 'true';
+    } else if (key === 'sleep_after_minutes') {
+      var minutes = parseInt(value, 10);
+      if (isFinite(minutes) && minutes >= 0 && minutes <= 1440) demoData.settings[key] = minutes;
+    } else if (key === 'startup') {
+      demoData.startup = value;
+    } else if (key) {
+      demoData.settings[key] = value;
+    }
+  } else if (command.cmd === 'feature') {
+    demoData.settings[command.text] = !!command.open;
+  } else if (command.cmd === 'settings_reset') {
+    demoData = JSON.parse(JSON.stringify(demoDefaults));
+  } else {
+    window.parent.postMessage({ source: 'orbit-preview', command: command }, '*');
+    return;
+  }
+
+  saveDemoData();
+  renderDemoData();
+  window.parent.postMessage({ source: 'orbit-preview', command: command }, '*');
+};
+
+function saveDemoData() {
+  try {
+    localStorage.setItem('orbit-demo:theme', demoData.theme);
+    localStorage.setItem('orbit-demo:look', JSON.stringify(demoData.look));
+    localStorage.setItem('orbit-demo:settings', JSON.stringify(demoData.settings));
+    localStorage.setItem('orbit-demo:startup', demoData.startup || 'restore');
+  } catch (error) {}
+}
+
+function renderDemoData() {
+  if (!window.render) return;
+  var scrollTop = mainEl.scrollTop;
+  document.documentElement.dataset.theme = demoData.theme;
+  window.render(demoData);
+  mainEl.scrollTop = scrollTop;
+};
 var $ = function (id) { return document.getElementById(id); };
 function el(tag, cls, text) {
   var node = document.createElement(tag);
@@ -858,8 +914,7 @@ window.render = function (d) {
 };
 </script>
 <script>
-document.documentElement.dataset.theme = 'blue';
-if (window.render) window.render({
+demoData = {
   theme: 'blue',
   private: false,
   startup: 'restore',
@@ -887,7 +942,21 @@ if (window.render) window.render({
     download_dir: 'Downloads',
     version: '0.1.0'
   }
-});
+};
+demoDefaults = JSON.parse(JSON.stringify(demoData));
+try {
+  var savedTheme = localStorage.getItem('orbit-demo:theme');
+  var savedLook = JSON.parse(localStorage.getItem('orbit-demo:look') || '{}');
+  var savedSettings = JSON.parse(localStorage.getItem('orbit-demo:settings') || '{}');
+  var savedStartup = localStorage.getItem('orbit-demo:startup');
+  if (/^(blue|teal|violet|rose|amber|graphite)$/.test(savedTheme || '')) demoData.theme = savedTheme;
+  if (savedLook && typeof savedLook === 'object') demoData.look = Object.assign(demoData.look || {}, savedLook);
+  if (savedSettings && typeof savedSettings === 'object') demoData.settings = Object.assign(demoData.settings || {}, savedSettings);
+  if (savedStartup) demoData.startup = savedStartup;
+} catch (error) {}
+saveDemoData();
+document.documentElement.dataset.theme = demoData.theme;
+if (window.render) window.render(demoData);
 </script>
 </body>
 </html>

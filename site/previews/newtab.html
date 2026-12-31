@@ -786,7 +786,14 @@ body.hasbg .brand b, body.hasbg .brand { text-shadow: 0 1px 8px rgba(0,0,0,.35);
 </div>
 
 <script>
-var send = function () {};
+var send = function (command) {
+  if (!command || typeof command !== 'object') return;
+  if (command.cmd === 'kv_set' && typeof command.text === 'string') {
+    try { localStorage.setItem('orbit-demo:' + command.text, String(command.value || '')); } catch (error) {}
+    return;
+  }
+  window.parent.postMessage({ source: 'orbit-preview', command: command }, '*');
+};
 var $ = function (id) { return document.getElementById(id); };
 function el(tag, cls, text) {
   var node = document.createElement(tag);
@@ -1056,8 +1063,17 @@ window.render = function (d) {
 };
 </script>
 <script>
-document.documentElement.dataset.theme = 'blue';
-if (window.render) window.render({ theme: 'blue', engine: '360', kv: { todos: '[]', ntcfg: null } });
+var demoTodos = '[]';
+var demoConfig = null;
+var demoTheme = 'blue';
+try {
+  demoTodos = localStorage.getItem('orbit-demo:todos') || '[]';
+  demoConfig = localStorage.getItem('orbit-demo:ntcfg');
+  demoTheme = localStorage.getItem('orbit-demo:theme') || 'blue';
+} catch (error) {}
+if (!/^(blue|teal|violet|rose|amber|graphite)$/.test(demoTheme)) demoTheme = 'blue';
+document.documentElement.dataset.theme = demoTheme;
+if (window.render) window.render({ theme: demoTheme, engine: '360', kv: { todos: demoTodos, ntcfg: demoConfig } });
 </script>
 </body>
 </html>

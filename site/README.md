@@ -4,14 +4,14 @@ This folder contains the static Orbit product site.
 
 ## Files
 
-- `index.html` contains the product information and layout.
-- `styles.css` contains the responsive site styling.
-- `script.js` handles navigation and the real-page preview switcher.
-- `previews/newtab.html` is rendered from Orbit's `src/pages/newtab.html`.
-- `previews/settings.html` is rendered from Orbit's `src/pages/settings.html`.
+- `index.html` contains the product information and interactive browser showcase.
+- `styles.css` contains the responsive site and browser-demo styling.
+- `script.js` handles navigation, demo tabs, address/search routing and browser-preview controls.
+- `previews/newtab.html` is built from Orbit's actual `src/pages/newtab.html`.
+- `previews/settings.html` is built from Orbit's actual `src/pages/settings.html`.
 - `assets/orbit.svg` is Orbit's repository logo.
 
-The two page previews use Orbit's actual internal HTML and `src/pages/common.css`, with the theme CSS included. Their native browser bridge is intentionally inactive because these pages are being shown outside the browser. The settings preview is read-only.
+The showcase embeds Orbit's actual new-tab and Settings pages, with their shared styles. Its calculator, to-do list, new-tab customization and Settings controls are interactive and save preview-only state locally. The surrounding browser controls provide local demo tabs, history, bookmarks and address/search routing. They are not connected to an installed Orbit process, native profile or password vault. External sites are loaded in a restricted frame and may refuse embedding.
 
 The site has no build step, framework, third-party JavaScript, web font or external image dependency. Open `index.html` directly or serve this folder as a static site.
 
