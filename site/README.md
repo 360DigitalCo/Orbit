@@ -17,6 +17,7 @@ The site uses plain HTML, CSS and JavaScript. There is no build step and no thir
 
 - `styles.css` holds the shared layout and page styling.
 - `motion.css` holds the separate homepage story and scroll-reveal styling.
+- `home-ending.css` styles the rebuilt feature, platform and source sections at the end of the homepage with isolated class names.
 - `script.js` handles navigation and scroll motion.
 - `explore.js` handles the interactive browser demonstration.
 
