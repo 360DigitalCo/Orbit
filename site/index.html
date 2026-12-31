@@ -1,0 +1,676 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f6f8">
+  <meta name="description" content="Orbit is a fast, private browser from 360Digital Co. Built in Rust, powered by your system's web engine, and packed with tools that stay out of your way.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Orbit — A browser for the way you browse">
+  <meta property="og:description" content="A fast, private browser with useful tools built in. No telemetry, no sponsored content.">
+  <meta property="og:image" content="assets/orbit.svg">
+  <title>Orbit — A browser for the way you browse</title>
+  <link rel="icon" href="assets/orbit.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="nav-shell">
+      <a class="brand" href="#top" aria-label="Orbit home">
+        <img src="assets/orbit.svg" alt="" width="34" height="34">
+        <span>orbit</span>
+      </a>
+      <button class="nav-toggle" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="site-nav">
+        <span></span><span></span>
+      </button>
+      <nav class="site-nav" id="site-nav" aria-label="Main navigation">
+        <a href="#features">Features</a>
+        <a href="#privacy">Privacy</a>
+        <a href="#platforms">Platforms</a>
+        <a href="#android">Android</a>
+        <a href="#faq">Questions</a>
+        <a class="nav-github" href="https://github.com/360DigitalCo/Orbit" target="_blank" rel="noreferrer">Source on GitHub <span aria-hidden="true">↗</span></a>
+        <a class="button button-small" href="#get-orbit">Get Orbit <span aria-hidden="true">↗</span></a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero section-wrap" id="top">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="eyebrow-mark"></span> A browser by 360Digital Co.</p>
+        <h1>The web is the point.</h1>
+        <p class="hero-lede">Orbit is a fast, private browser with the tools you need already built in. No sponsored tiles. No telemetry. Just a better place to get things done.</p>
+        <div class="hero-actions">
+          <a class="button" href="#get-orbit">Explore Orbit <span aria-hidden="true">↗</span></a>
+          <a class="text-link" href="https://github.com/360DigitalCo/Orbit" target="_blank" rel="noreferrer">Read the source <span aria-hidden="true">↗</span></a>
+        </div>
+        <div class="hero-meta">
+          <span>Windows</span><i></i><span>macOS</span><i></i><span>Linux</span><i></i><span>Android</span>
+        </div>
+      </div>
+
+      <div class="hero-art" aria-label="Illustration of the Orbit browser showing its new tab page">
+        <div class="orbit-window">
+          <div class="window-top">
+            <div class="window-controls"><b></b><b></b><b></b></div>
+            <div class="window-tabs">
+              <span class="window-tab active"><span class="mini-dot"></span> New tab</span>
+              <span class="window-tab">Docs</span>
+              <span class="window-tab">GitHub</span>
+            </div>
+            <span class="window-menu">•••</span>
+          </div>
+          <div class="window-toolbar">
+            <span class="toolbar-arrow">‹</span><span class="toolbar-arrow">›</span><span class="toolbar-arrow">↻</span>
+            <div class="address-field"><span class="address-lock">◈</span><span>Search or enter an address</span><kbd>Ctrl L</kbd></div>
+            <span class="toolbar-star">☆</span><span class="toolbar-menu">⋮</span>
+          </div>
+          <div class="window-bookmarks"><span>Apps</span><span>Work</span><span>Reading</span><span>Saved</span><span class="bookmarks-more">››</span></div>
+          <div class="window-page">
+            <div class="page-date">THURSDAY, 10:24 AM</div>
+            <div class="page-title">Good morning.</div>
+            <div class="page-subtitle">What would you like to find?</div>
+            <div class="page-search"><span>⌕</span><span>Search with 360</span><kbd>↵</kbd></div>
+            <div class="app-row">
+              <div><span class="app-icon app-blue">S</span><small>Search</small></div>
+              <div><span class="app-icon app-violet">N</span><small>News</small></div>
+              <div><span class="app-icon app-cyan">W</span><small>Weather</small></div>
+              <div><span class="app-icon app-orange">G</span><small>Games</small></div>
+              <div><span class="app-icon app-dark">+</span><small>Add</small></div>
+            </div>
+            <div class="widget-row">
+              <div class="mini-widget"><span>TO DO</span><strong>Make space for focus.</strong><small>2 tasks left</small></div>
+              <div class="mini-widget"><span>QUICK NOTE</span><strong>Ideas for later</strong><small>Saved on this device</small></div>
+            </div>
+          </div>
+          <div class="window-side-note"><span class="side-note-icon">◉</span><span>Made to feel at home on your desktop.</span></div>
+        </div>
+        <div class="art-caption"><span>01</span> Your space, before the web gets in.</div>
+      </div>
+    </section>
+
+    <section class="principles-band">
+      <div class="section-wrap principles-grid">
+        <div><span class="principle-number">01</span><strong>Built in Rust</strong><small>A small browser shell.</small></div>
+        <div><span class="principle-number">02</span><strong>Your system's engine</strong><small>WebView2 or WebKit.</small></div>
+        <div><span class="principle-number">03</span><strong>Private by default</strong><small>No analytics or usage pings.</small></div>
+        <div><span class="principle-number">04</span><strong>Open source</strong><small>GNU AGPL v3.0.</small></div>
+      </div>
+    </section>
+
+    <section class="section-wrap intro-section">
+      <div class="section-kicker">A browser, not a billboard</div>
+      <div class="intro-grid">
+        <h2>Everything useful.<br><em>Nothing clamouring.</em></h2>
+        <div class="intro-copy">
+          <p>Orbit brings your everyday tools into one place: private browsing, a real password vault, reading tools, workspaces, notes, games, music and developer tools.</p>
+          <p>It does not come with sponsored content, shopping panels, an assistant that gets in the way or an account you must create to browse.</p>
+          <a class="arrow-link" href="#feature-catalog">See what is built in <span>↘</span></a>
+        </div>
+      </div>
+    </section>
+
+    <section class="showcase-section" aria-labelledby="showcase-title">
+      <div class="section-wrap showcase-wrap">
+        <div class="showcase-heading">
+          <div>
+            <div class="section-kicker">A closer look</div>
+            <h2 id="showcase-title">A little more room<br><em>to think.</em></h2>
+          </div>
+          <p>Switch between a few of the things Orbit puts within reach. The details are part of the browser, not another download.</p>
+        </div>
+        <div class="showcase-layout">
+          <div class="showcase-tabs" role="group" aria-label="Orbit feature previews">
+            <button class="showcase-tab is-active" type="button" data-showcase="work" aria-pressed="true">
+              <span class="tab-index">01</span><span><strong>Make room for work</strong><small>Tabs, groups and workspaces</small></span><span class="tab-arrow">↗</span>
+            </button>
+            <button class="showcase-tab" type="button" data-showcase="privacy" aria-pressed="false">
+              <span class="tab-index">02</span><span><strong>Quiet the noise</strong><small>Blocking and privacy controls</small></span><span class="tab-arrow">↗</span>
+            </button>
+            <button class="showcase-tab" type="button" data-showcase="tools" aria-pressed="false">
+              <span class="tab-index">03</span><span><strong>Keep the useful close</strong><small>Reading, capture and notes</small></span><span class="tab-arrow">↗</span>
+            </button>
+          </div>
+          <div class="showcase-screen" id="showcase-screen" data-state="work">
+            <div class="demo-chrome">
+              <div class="demo-dots"><i></i><i></i><i></i></div>
+              <div class="demo-address"><span>◈</span> orbit://newtab</div>
+              <span class="demo-menu">•••</span>
+            </div>
+            <div class="demo-body">
+              <div class="demo-sidebar">
+                <div class="demo-sidebar-logo"><img src="assets/orbit.svg" alt=""> <span>Orbit</span></div>
+                <div class="demo-space active"><b>W</b><span>Work</span></div>
+                <div class="demo-space"><b>P</b><span>Personal</span></div>
+                <div class="demo-space"><b>S</b><span>Study</span></div>
+                <div class="demo-sidebar-bottom">＋ New workspace</div>
+              </div>
+              <div class="demo-content">
+                <div class="demo-content-top"><span class="demo-label" id="demo-label">WORKSPACE · 3 TABS</span><span class="demo-time">10:24</span></div>
+                <h3 id="demo-title">Your work, in its own space.</h3>
+                <p id="demo-description">Keep separate sets of tabs for projects, study and everything else. Switch without losing your place.</p>
+                <div class="demo-cards" id="demo-cards">
+                  <div class="demo-card demo-card-large"><span class="demo-card-icon">G</span><strong>Project notes</strong><small>docs.example.com</small><div class="demo-lines"></div></div>
+                  <div class="demo-card"><span class="demo-card-icon violet">F</span><strong>Design file</strong><small>figma.com</small></div>
+                  <div class="demo-card"><span class="demo-card-icon green">C</span><strong>Calendar</strong><small>calendar.example</small></div>
+                </div>
+                <div class="demo-status"><span class="status-dot"></span><span id="demo-status">Work workspace selected</span><span class="demo-status-right">Saved locally</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section-wrap feature-section" id="features">
+      <div class="section-heading">
+        <div>
+          <div class="section-kicker">What Orbit can do</div>
+          <h2>More than a window<br><em>onto the web.</em></h2>
+        </div>
+        <p>Browse the full feature set. Some capabilities depend on the operating system or are marked experimental, and those limits are called out as you go.</p>
+      </div>
+      <div class="feature-toolbar" id="feature-catalog">
+        <label class="feature-search">
+          <span aria-hidden="true">⌕</span>
+          <input id="feature-search" type="search" placeholder="Find a feature…" autocomplete="off" aria-label="Search Orbit features">
+          <kbd>/</kbd>
+        </label>
+        <div class="feature-filters" role="group" aria-label="Filter features">
+          <button class="filter-button is-active" type="button" data-filter="all" aria-pressed="true">All</button>
+          <button class="filter-button" type="button" data-filter="browse" aria-pressed="false">Browsing</button>
+          <button class="filter-button" type="button" data-filter="privacy" aria-pressed="false">Privacy</button>
+          <button class="filter-button" type="button" data-filter="tools" aria-pressed="false">Tools</button>
+          <button class="filter-button" type="button" data-filter="power" aria-pressed="false">Power users</button>
+          <button class="filter-button" type="button" data-filter="sync" aria-pressed="false">Accounts & sync</button>
+        </div>
+      </div>
+      <div class="feature-result-line"><span id="feature-count">All features</span><button type="button" id="clear-feature-search">Clear filters</button></div>
+
+      <div class="feature-grid" id="feature-grid">
+        <article class="feature-card" data-category="browse" data-search="tabs tab strip pinned tabs tab groups colours color drag reorder hover preview memory">
+          <span class="feature-icon">▤</span><span class="feature-tag">Browsing</span>
+          <h3>Tabs that make sense</h3><p>Pin important tabs, group related pages, give groups one of eight colours, collapse them and drag tabs into the order you want. Hover cards show a page title, address, icon, preview image and an approximate script-memory figure.</p>
+        </article>
+        <article class="feature-card" data-category="browse" data-search="vertical tabs side rail horizontal tabs tab layout">
+          <span class="feature-icon">☷</span><span class="feature-tag">Browsing</span>
+          <h3>Tabs on the side or top</h3><p>Keep the familiar horizontal strip or move tabs into a vertical side rail. Pick the layout that suits your screen and how you work.</p>
+        </article>
+        <article class="feature-card" data-category="browse" data-search="workspaces 12 named sets tabs project study personal">
+          <span class="feature-icon">▦</span><span class="feature-tag">Browsing</span>
+          <h3>Workspaces</h3><p>Keep up to 12 named sets of tabs. Work, school and personal browsing stay in their own spaces, with each workspace saved with your session.</p>
+        </article>
+        <article class="feature-card" data-category="browse" data-search="split view side by side two pages">
+          <span class="feature-icon">◫</span><span class="feature-tag">Browsing</span>
+          <h3>Split view</h3><p>Put two pages side by side and switch between them without juggling windows.</p><span class="feature-shortcut">Ctrl + Shift + S</span>
+        </article>
+        <article class="feature-card" data-category="browse" data-search="sleeping tabs memory idle background pinned audible keep orbit ready performance">
+          <span class="feature-icon">◌</span><span class="feature-tag">Browsing</span>
+          <h3>Give background tabs a rest</h3><p>Choose when idle tabs sleep and reload when selected. Pinned and audible tabs stay awake. On desktop, you can also keep Orbit ready in the background after closing its window.</p>
+        </article>
+        <article class="feature-card" data-category="browse" data-search="private window private browsing guest profile profiles separate process cookies history">
+          <span class="feature-icon">◐</span><span class="feature-tag">Browsing</span>
+          <h3>Private browsing and profiles</h3><p>Desktop private windows run separately and keep no browsing data of their own; Android offers a separate private-tab view. On desktop, create profiles for different people or browse as a Guest. Cookie and sign-in separation depends on the platform's web engine.</p>
+        </article>
+        <article class="feature-card" data-category="browse" data-search="new tab page widgets clock calculator to do tasks backgrounds gradient image customize shortcuts">
+          <span class="feature-icon">⌂</span><span class="feature-tag">Browsing</span>
+          <h3>A new tab that is yours</h3><p>Search, shortcuts, a clock, calculator and a to-do list. Choose the widgets and their positions, page colour scheme, accent and a solid, gradient or personal image background.</p>
+        </article>
+        <article class="feature-card" data-category="browse" data-search="address bar omnibox local suggestions history bookmarks open tabs search engines custom">
+          <span class="feature-icon">⌕</span><span class="feature-tag">Browsing</span>
+          <h3>One place to search or go</h3><p>Type a web address or search terms. Suggestions from your history, bookmarks and open tabs are matched on your device. Choose 360 Search, another included engine or your own search URL.</p>
+        </article>
+        <article class="feature-card" data-category="browse" data-search="search engines 360 Search Acadia DuckDuckGo Brave Startpage Ecosia TraceBreak Kagi Arlen shortcuts">
+          <span class="feature-icon">◎</span><span class="feature-tag">Browsing</span>
+          <h3>Your choice of search engine</h3><p>360 Search is the default. DuckDuckGo, Brave, Startpage, Ecosia, TraceBreak, Kagi, Arlen and 360 Acadia are included too. Add a custom engine with a search shortcut.</p>
+        </article>
+        <article class="feature-card" data-category="browse" data-search="command palette keyboard search tabs commands actions">
+          <span class="feature-icon">⌘</span><span class="feature-tag">Browsing</span>
+          <h3>Command palette</h3><p>Find an open tab, jump to a built-in page, open an address or run a browser command from one searchable palette.</p><span class="feature-shortcut">Ctrl + Shift + A</span>
+        </article>
+        <article class="feature-card" data-category="browse" data-search="page preload speculation rules hover link prefetch">
+          <span class="feature-icon">↗</span><span class="feature-tag">Browsing</span>
+          <h3>Prepare the next page</h3><p>Orbit can fetch eligible pages ahead when you pause over a link. It avoids pre-rendering pages, so a site's scripts do not run before you choose to visit.</p>
+        </article>
+        <article class="feature-card" data-category="browse" data-search="site information https lock certificate cookies site data permissions">
+          <span class="feature-icon">♢</span><span class="feature-tag">Browsing</span>
+          <h3>Know what a site is doing</h3><p>The site chip shows connection status. Its panel includes certificate information, cookie and site data controls, and per-site permission choices.</p>
+        </article>
+        <article class="feature-card" data-category="browse" data-search="certificate viewer manager chain issuer validity serial sha256 fingerprint alternative names PEM">
+          <span class="feature-icon">▣</span><span class="feature-tag">Browsing</span>
+          <h3>Certificate viewer</h3><p>Inspect a site's certificate chain, issuer, validity, serial, key and SHA-256 fingerprint. Save certificates as PEM files and open your system's certificate manager for trusted authorities.</p>
+        </article>
+        <article class="feature-card" data-category="browse" data-search="error pages offline dns connection refused timeout certificate errors invalid secure">
+          <span class="feature-icon">⌁</span><span class="feature-tag">Browsing</span>
+          <h3>Clear, useful error pages</h3><p>Orbit explains common connection and certificate failures with its own pages. Invalid certificate warnings do not offer a bypass to continue anyway.</p>
+        </article>
+        <article class="feature-card" data-category="browse" data-search="install website app standalone window Web Install API navigator.install">
+          <span class="feature-icon">↗</span><span class="feature-tag">Browsing</span>
+          <h3>Websites as apps</h3><p>Open a site in its own window without the tab strip or toolbar. Orbit also adds the Web Install API where the engine does not provide it.</p>
+        </article>
+
+        <article class="feature-card" data-category="tools" data-search="reader mode article reading themes light sepia dark font width">
+          <span class="feature-icon">¶</span><span class="feature-tag">Tools</span>
+          <h3>Reader mode</h3><p>Turn supported articles into clean text. Adjust the theme, type size and reading width, then get back to the page when you're done.</p><span class="feature-shortcut">Ctrl + Alt + R</span>
+        </article>
+        <article class="feature-card" data-category="tools" data-search="page translator translate page selected text 360 translator">
+          <span class="feature-icon">文</span><span class="feature-tag">Tools</span>
+          <h3>Translate pages and selections</h3><p>Translate a whole page or just selected text through 360 Translator. When another language is detected, Orbit can offer a translation bar.</p>
+        </article>
+        <article class="feature-card" data-category="tools" data-search="dark pages dark mode invert website images video keep normal">
+          <span class="feature-icon">◐</span><span class="feature-tag">Tools</span>
+          <h3>Darken bright pages</h3><p>Apply a dark treatment to light websites while keeping images and video normal. Switch it from the menu, Settings or a shortcut.</p><span class="feature-shortcut">Ctrl + Alt + D</span>
+        </article>
+        <article class="feature-card" data-category="tools" data-search="screenshot markup crop pen highlighter arrow line rectangle ellipse text blur copy png">
+          <span class="feature-icon">▧</span><span class="feature-tag">Tools</span>
+          <h3>Screenshot and markup</h3><p>Capture a page and crop, draw, highlight, add arrows or text, and blur details. Copy the result or save it as a PNG. Desktop can capture the whole page; Android captures the visible screen.</p><span class="feature-shortcut">Ctrl + Shift + X</span>
+        </article>
+        <article class="feature-card" data-category="tools" data-search="pdf viewer pages thumbnails navigation light dark">
+          <span class="feature-icon">▤</span><span class="feature-tag">Tools</span>
+          <h3>A built-in PDF viewer</h3><p>Open PDFs in Orbit's viewer with page navigation and a thumbnail strip. The viewer follows the browser's light or dark appearance.</p>
+        </article>
+        <article class="feature-card" data-category="tools" data-search="print preview save PDF page">
+          <span class="feature-icon">▧</span><span class="feature-tag">Tools</span>
+          <h3>Print preview</h3><p>Print through Orbit's preview or choose Save as PDF from your system's printer options.</p><span class="feature-shortcut">Ctrl + P</span>
+        </article>
+        <article class="feature-card" data-category="tools" data-search="picture in picture floating video always on top">
+          <span class="feature-icon">▣</span><span class="feature-tag">Tools</span>
+          <h3>Picture in picture</h3><p>Keep a video in a floating window while you move to another tab or application.</p>
+        </article>
+        <article class="feature-card" data-category="tools" data-search="read aloud text speech selected text">
+          <span class="feature-icon">◖</span><span class="feature-tag">Tools</span>
+          <h3>Read aloud</h3><p>Ask Orbit to read selected text aloud from the page's right-click menu. Choose the same action to stop playback.</p>
+        </article>
+        <article class="feature-card" data-category="tools" data-search="zoom per site 25 500 find page match full screen view source save as">
+          <span class="feature-icon">⌕</span><span class="feature-tag">Tools</span>
+          <h3>The everyday essentials</h3><p>Find text in a page, remember zoom per site from 25% to 500%, save pages, view source and switch to full screen.</p><span class="feature-shortcut">Ctrl + F · Ctrl + U · F11</span>
+        </article>
+        <article class="feature-card" data-category="tools" data-search="right click context menu links images videos audio selected text text fields qr code copy save">
+          <span class="feature-icon">⋯</span><span class="feature-tag">Tools</span>
+          <h3>Context menus that know the target</h3><p>Right-click links, images, media, selected text, fields, tabs or the address bar for relevant actions: open, save, copy, search, translate, play, inspect and more.</p>
+        </article>
+        <article class="feature-card" data-category="tools" data-search="media controls toolbar play pause skip mute seek 10 seconds download progress">
+          <span class="feature-icon">♫</span><span class="feature-tag">Tools</span>
+          <h3>Media and downloads at hand</h3><p>Control media from the toolbar: play, pause, skip, mute and move ten seconds. The download button shows progress and opens completed files in their folder.</p>
+        </article>
+        <article class="feature-card" data-category="tools" data-search="bookmarks folders bookmarks bar search import">
+          <span class="feature-icon">☆</span><span class="feature-tag">Tools</span>
+          <h3>Bookmarks and folders</h3><p>Save pages, search and organise bookmarks into folders. Keep favourites in the bookmarks bar and import bookmarks from supported browsers or an HTML export.</p>
+        </article>
+        <article class="feature-card" data-category="tools" data-search="history search title address grouped by date local">
+          <span class="feature-icon">◷</span><span class="feature-tag">Tools</span>
+          <h3>Searchable history</h3><p>Find pages by title or address, grouped by day. Remove individual entries, clear history or turn history saving off.</p>
+        </article>
+        <article class="feature-card" data-category="tools" data-search="downloads manager file folder progress never overwrite">
+          <span class="feature-icon">↓</span><span class="feature-tag">Tools</span>
+          <h3>Downloads manager</h3><p>See progress, search downloads, open files and reveal them in their folder. Orbit avoids overwriting an existing download.</p>
+        </article>
+        <article class="feature-card" data-category="tools" data-search="reading list save later read">
+          <span class="feature-icon">▤</span><span class="feature-tag">Tools</span>
+          <h3>Reading list</h3><p>Save pages to come back to when you have time.</p>
+        </article>
+        <article class="feature-card" data-category="tools" data-search="notes plain text search local profile">
+          <span class="feature-icon">✎</span><span class="feature-tag">Tools</span>
+          <h3>Notes, ready when you are</h3><p>Keep searchable plain-text notes with your local profile.</p>
+        </article>
+        <article class="feature-card" data-category="tools" data-search="45 offline games bundled internet no connection">
+          <span class="feature-icon">◇</span><span class="feature-tag">Tools</span>
+          <h3>45 games, even offline</h3><p>Orbit bundles 45 games from 360, so the games themselves work without an internet connection. Online leaderboards and cloud features still need the web.</p>
+        </article>
+        <article class="feature-card" data-category="tools" data-search="music Audius radio browser streaming internet">
+          <span class="feature-icon">♫</span><span class="feature-tag">Tools</span>
+          <h3>Music and internet radio</h3><p>Stream tracks through the Audius public API and stations from the Radio Browser directory. Nothing is stored by Orbit; a connection is required.</p>
+        </article>
+        <article class="feature-card" data-category="tools" data-search="welcome tour setup region import appearance privacy search startup">
+          <span class="feature-icon">✧</span><span class="feature-tag">Tools</span>
+          <h3>A guided first run</h3><p>The welcome tour helps set your region, import bookmarks, choose your look, configure privacy and pick how Orbit starts. You can run it again from Settings.</p>
+        </article>
+
+        <article class="feature-card" data-category="privacy" data-search="ad blocker tracker blocking filter lists EasyList EasyPrivacy uBlock rules network host rules">
+          <span class="feature-icon">⛨</span><span class="feature-tag">Privacy</span>
+          <h3>Ads and trackers blocked</h3><p>Orbit includes its own filter engine and bundled community lists. Matching host requests are blocked before they load, with controls to switch blocking on or off.</p>
+        </article>
+        <article class="feature-card" data-category="privacy" data-search="uBlock Origin syntax filter engine procedural filters scriptlets subscriptions my filters">
+          <span class="feature-icon">⌁</span><span class="feature-tag">Privacy</span>
+          <h3>A filter engine you can tune</h3><p>The built-in engine reads a substantial part of uBlock Origin's filter syntax, including list subscriptions, custom filters, element hiding, procedural filters and scriptlets. It is a baseline, not a full replacement for uBlock Origin's network layer.</p>
+        </article>
+        <article class="feature-card" data-category="privacy" data-search="cookie banner consent pop up hiding filter lists annoyance">
+          <span class="feature-icon">▱</span><span class="feature-tag">Privacy</span>
+          <h3>Fewer cookie interruptions</h3><p>Community rules hide many cookie-consent and annoyance banners on supported sites.</p>
+        </article>
+        <article class="feature-card" data-category="privacy" data-search="tracking parameter remove ClearURLs utm fbclid gclid links">
+          <span class="feature-icon">↗</span><span class="feature-tag">Privacy</span>
+          <h3>Cleaner links</h3><p>ClearURLs rules remove many tracking parameters such as utm tags, fbclid and gclid from links and addresses.</p>
+        </article>
+        <article class="feature-card" data-category="privacy" data-search="fingerprint protection canvas audio font hardware entropy noise">
+          <span class="feature-icon">◉</span><span class="feature-tag">Privacy</span>
+          <h3>Fingerprint protection</h3><p>Add small variations to canvas, audio and font measurements, and trim identifying device details to make passive browser fingerprinting harder.</p>
+        </article>
+        <article class="feature-card" data-category="privacy" data-search="secure DNS DNS over HTTPS Cloudflare Quad9 Mullvad AdGuard Windows only">
+          <span class="feature-icon">⌑</span><span class="feature-tag">Privacy · Windows</span>
+          <h3>Secure DNS</h3><p>On Windows, choose DNS over HTTPS providers including Cloudflare, Quad9, Mullvad, AdGuard or a custom endpoint. macOS and Linux use the system's DNS; Android uses the phone's Private DNS setting.</p>
+        </article>
+        <article class="feature-card" data-category="privacy" data-search="HTTPS only upgrade HTTP secure connection first">
+          <span class="feature-icon">♢</span><span class="feature-tag">Privacy</span>
+          <h3>Try HTTPS first</h3><p>Orbit attempts the secure version of an HTTP address before falling back to the original address when it does not answer.</p>
+        </article>
+        <article class="feature-card" data-category="privacy" data-search="site permissions camera microphone location notifications clipboard popups ask allow block">
+          <span class="feature-icon">◈</span><span class="feature-tag">Privacy</span>
+          <h3>Per-site permission controls</h3><p>Camera, microphone, location, notifications and clipboard access are handled through Orbit's own permission questions. Review or change a site's answer at any time.</p>
+        </article>
+        <article class="feature-card" data-category="privacy" data-search="clear data browsing cookies cache downloads history last hour day week all time">
+          <span class="feature-icon">⌫</span><span class="feature-tag">Privacy</span>
+          <h3>Clear data on your terms</h3><p>Clear history, downloads, cookies and cache for the last hour, day, week or all time. You can also ask Orbit to clear history and site data when it closes.</p>
+        </article>
+        <article class="feature-card" data-category="privacy" data-search="site data cookies local storage session storage delete certificate secure connection">
+          <span class="feature-icon">▣</span><span class="feature-tag">Privacy</span>
+          <h3>Remove a site's stored data</h3><p>See how many cookies a site has set and clear its cookies, local storage and session storage without wiping everything else.</p>
+        </article>
+        <article class="feature-card" data-category="privacy" data-search="no telemetry analytics crash reporter usage ping ads sponsored content shopping">
+          <span class="feature-icon">—</span><span class="feature-tag">Privacy</span>
+          <h3>No telemetry or sponsored content</h3><p>Orbit does not include telemetry, analytics, crash reporting or usage pings. No sponsored tiles, shopping tools or built-in assistant are waiting on the new tab page.</p>
+        </article>
+
+        <article class="feature-card" data-category="privacy" data-search="password vault Argon2id ChaCha20 Poly1305 master password idle lock encrypted">
+          <span class="feature-icon">▣</span><span class="feature-tag">Privacy</span>
+          <h3>An encrypted password vault</h3><p>Store logins locally in a vault protected by your master password. Orbit derives its key with Argon2id and encrypts entries with ChaCha20-Poly1305. The vault locks after 30 minutes idle.</p>
+        </article>
+        <article class="feature-card" data-category="privacy" data-search="password checkup breach reused weak Pwned Passwords SHA1 first five characters range">
+          <span class="feature-icon">✓</span><span class="feature-tag">Privacy</span>
+          <h3>Password checkup</h3><p>Check for weak, reused or breached passwords. For breach lookups, only the first five characters of a password's SHA-1 hash are sent to the range-search service.</p>
+        </article>
+        <article class="feature-card" data-category="privacy" data-search="autofill password domain only vault open address payment cards consent">
+          <span class="feature-icon">⌑</span><span class="feature-tag">Privacy</span>
+          <h3>Careful autofill</h3><p>Offer saved logins only to their matching site and only while the vault is open. Addresses and payment cards are filled only after you approve it.</p>
+        </article>
+        <article class="feature-card" data-category="privacy" data-search="passkeys security keys system browser never sees">
+          <span class="feature-icon">⌑</span><span class="feature-tag">Privacy</span>
+          <h3>System passkeys and security keys</h3><p>Passkeys are handled by your operating system and web engine. Orbit does not see the passkey itself; availability depends on your platform.</p>
+        </article>
+
+        <article class="feature-card" data-category="sync" data-search="360 account login sign in avatar profile">
+          <span class="feature-icon">◎</span><span class="feature-tag">Accounts & sync</span>
+          <h3>Your 360 account, when you want it</h3><p>Sign in from your profile or Settings to use optional cross-device features. An account is not required for ordinary local browsing.</p>
+        </article>
+        <article class="feature-card" data-category="sync" data-search="sync bookmarks sealed password copy open tabs browsing history opt in encrypted">
+          <span class="feature-icon">⇄</span><span class="feature-tag">Accounts & sync</span>
+          <h3>Sync the things you choose</h3><p>Sync bookmarks, open tabs and a sealed copy of your password vault. Browsing history sync is optional. The server only holds the encrypted password copy, which needs your master password to open.</p>
+        </article>
+        <article class="feature-card" data-category="sync" data-search="send page to devices current tab other devices">
+          <span class="feature-icon">↗</span><span class="feature-tag">Accounts & sync</span>
+          <h3>Send a page to your devices</h3><p>Send the current page to another signed-in device. Your devices check for incoming pages periodically.</p>
+        </article>
+        <article class="feature-card" data-category="sync" data-search="multiple profiles people guest bookmarks history passwords settings">
+          <span class="feature-icon">◉</span><span class="feature-tag">Accounts & sync</span>
+          <h3>Separate people, separate profiles</h3><p>Each profile has its own bookmarks, history, passwords and settings. A Guest session is designed to leave nothing behind.</p>
+        </article>
+
+        <article class="feature-card" data-category="power" data-search="developer tools DevTools Elements Console Network Sources Storage Performance F12">
+          <span class="feature-icon">⌘</span><span class="feature-tag">Power users</span>
+          <h3>Orbit DevTools</h3><p>Inspect Elements, run Console commands, inspect Network requests, work with Sources and Storage, and profile Performance with tools written for Orbit.</p><span class="feature-shortcut">F12</span>
+        </article>
+        <article class="feature-card" data-category="power" data-search="task manager performance tabs memory end process">
+          <span class="feature-icon">▥</span><span class="feature-tag">Power users</span>
+          <h3>Task manager</h3><p>See open tabs with their reported memory use and end a tab that is no longer responding.</p><span class="feature-shortcut">Shift + Esc</span>
+        </article>
+        <article class="feature-card" data-category="power" data-search="user scripts custom JavaScript @match sites scripts folder extensions">
+          <span class="feature-icon">⌁</span><span class="feature-tag">Power users</span>
+          <h3>Your own user scripts</h3><p>Drop JavaScript files into Orbit's scripts folder and use @match lines to decide which sites they run on. Scripts run in the top frame.</p>
+        </article>
+        <article class="feature-card" data-category="power" data-search="WeBlock extension YouTube ads tracker annoyance blocking Windows all platforms rules">
+          <span class="feature-icon">▧</span><span class="feature-tag">Power users</span>
+          <h3>WeBlock integration</h3><p>WeBlock rules extend the built-in blocker across platforms. Its YouTube handling works to remove ad data and deal with some ad interruptions; YouTube changes can require ongoing updates.</p>
+        </article>
+        <article class="feature-card" data-category="power" data-search="ManyTweaks per site fonts dark light elements QuickTweaks cookie banners YouTube Shorts clean PNG">
+          <span class="feature-icon">✧</span><span class="feature-tag">Power users · Optional</span>
+          <h3>ManyTweaks</h3><p>Per-site appearance, fonts, hidden page elements, ready-made QuickTweaks, right-click options and clean PNG image saving. Off by default; enable it from Extensions.</p>
+        </article>
+        <article class="feature-card" data-category="power" data-search="Glide experimental caret pointer shake focus ring animation">
+          <span class="feature-icon">⌁</span><span class="feature-tag">Power users · Experimental</span>
+          <h3>Glide</h3><p>An optional smooth caret, custom pointer, shake-to-find effect, pointer trail and moving focus ring. Off by default and can be paused per site.</p>
+        </article>
+        <article class="feature-card" data-category="power" data-search="Writing assistant experimental spelling grammar repeated words capitals spacing local">
+          <span class="feature-icon">✎</span><span class="feature-tag">Power users · Experimental</span>
+          <h3>Writing assistant</h3><p>Local writing hints for spelling, repeated words, capitals and spacing in text boxes. Your text is not sent to a writing service.</p>
+        </article>
+        <article class="feature-card" data-category="power" data-search="TraceGlyph technology detector frameworks servers analytics experimental">
+          <span class="feature-icon">⌁</span><span class="feature-tag">Power users · Experimental</span>
+          <h3>TraceGlyph</h3><p>Inspect hints about the frameworks, servers and analytics used by a website. Reports can be faked by page scripts, so treat them as clues, not proof.</p>
+        </article>
+        <article class="feature-card" data-category="power" data-search="Chrome Web Store extensions Windows WebView2 Manifest V2 V3 browser APIs compatibility">
+          <span class="feature-icon">▦</span><span class="feature-tag">Power users · Windows</span>
+          <h3>Chrome Web Store extensions</h3><p>Install extensions from the Chrome Web Store on Windows. Orbit verifies CRX3 package identity and signatures before unpacking. WebView2 supports only part of Chrome's API, so some extensions will not work fully.</p>
+        </article>
+        <article class="feature-card" data-category="power" data-search="Firefox add-ons AMO experimental Windows conversion manifest Mozilla API limitations">
+          <span class="feature-icon">▦</span><span class="feature-tag">Power users · Windows · Experimental</span>
+          <h3>Firefox Add-ons</h3><p>Experimentally install eligible add-ons from Mozilla Add-ons on Windows. Orbit adapts parts of the extension package for Chromium; APIs that depend on Firefox-only features may not work.</p>
+        </article>
+        <article class="feature-card" data-category="power" data-search="extensions store scripts WeBlock ManyTweaks Glide">
+          <span class="feature-icon">▤</span><span class="feature-tag">Power users</span>
+          <h3>One place for extensions</h3><p>Manage built-in features, optional tools, browser-store extensions on supported Windows builds and your own scripts from Orbit's Extensions page.</p>
+        </article>
+        <article class="feature-card" data-category="browse" data-search="background tabs middle click control click open in background target blank new tabs">
+          <span class="feature-icon">↗</span><span class="feature-tag">Browsing</span>
+          <h3>Open pages without losing your place</h3><p>Open links in the background with a middle-click, Ctrl-click or the context menu. The page you are reading stays in front while the next one loads in its own tab.</p>
+        </article>
+        <article class="feature-card" data-category="browse" data-search="session restore reopen closed tabs duplicate tab close other tabs startup continue where left off">
+          <span class="feature-icon">⟲</span><span class="feature-tag">Browsing</span>
+          <h3>Pick up where you left off</h3><p>Restore your previous session or start fresh. Reopen the last closed tab, duplicate a tab or close the others from the tab menu.</p><span class="feature-shortcut">Ctrl + Shift + T</span>
+        </article>
+        <article class="feature-card" data-category="browse" data-search="theme themes system dark light blue teal violet rose amber graphite custom background gif animation reduce motion language region default browser">
+          <span class="feature-icon">◐</span><span class="feature-tag">Customization</span>
+          <h3>Make Orbit feel like yours</h3><p>Choose system, light or dark mode, one of six accent colours, a preset or custom picture/GIF background, and whether Orbit's animations run. Language and region settings also tune translation targets and spelling.</p>
+        </article>
+        <article class="feature-card" data-category="browse" data-search="import bookmarks history Chrome Edge Brave Vivaldi Opera Chromium HTML export default browser">
+          <span class="feature-icon">⇥</span><span class="feature-tag">Browsing</span>
+          <h3>Bring your bookmarks with you</h3><p>Import bookmarks and history from supported browsers or an exported bookmarks HTML file. Orbit can also be set as your system's default browser.</p>
+        </article>
+        <article class="feature-card" data-category="tools" data-search="own dialogs alerts confirm prompt file picker right click context menu popup dialogs">
+          <span class="feature-icon">▣</span><span class="feature-tag">Tools</span>
+          <h3>Browser-owned dialogs and menus</h3><p>Orbit draws its own JavaScript alert, confirm and prompt dialogs, file picker and context menus rather than handing those interactions to a generic browser-engine menu.</p>
+        </article>
+        <article class="feature-card" data-category="browse" data-search="audio tabs mute tab speaker playback hover card">
+          <span class="feature-icon">♫</span><span class="feature-tag">Browsing</span>
+          <h3>See and mute noisy tabs</h3><p>Tabs playing sound show a speaker control you can use to mute them. Hover a tab to see its title, site and page-provided preview.</p>
+        </article>
+      </div>
+      <div class="no-results" id="no-results" hidden>No matching features. Try a different search or clear the filters.</div>
+      <div class="feature-note"><span class="note-mark">i</span><p>Availability varies by platform. Windows has the broadest extension support. ManyTweaks and Glide are optional, and Writing assistant and TraceGlyph are experimental. The filter engine is not a one-for-one replacement for uBlock Origin.</p></div>
+    </section>
+
+    <section class="privacy-section" id="privacy">
+      <div class="section-wrap privacy-grid">
+        <div class="privacy-copy">
+          <div class="section-kicker">Privacy is part of the browser</div>
+          <h2>Less following.<br><em>More control.</em></h2>
+          <p>Orbit starts with a set of protections, not a blank settings page. Ads and trackers are blocked, links are cleaned, cookie banners are hidden where rules are available, and fingerprinting gets a little harder.</p>
+          <a class="arrow-link" href="https://github.com/360DigitalCo/Orbit/blob/master/docs/FEATURES.md#blocking-and-filters" target="_blank" rel="noreferrer">How the protections work <span>↗</span></a>
+        </div>
+        <div class="privacy-panel">
+          <div class="privacy-panel-head"><span>ORBIT · PRIVACY</span><span class="privacy-live"><i></i> On by default</span></div>
+          <div class="privacy-setting"><span class="privacy-symbol">⛨</span><div><strong>Ads and trackers</strong><small>Community filter lists</small></div><span class="switch-on"><i></i></span></div>
+          <div class="privacy-setting"><span class="privacy-symbol">↗</span><div><strong>Clean tracking links</strong><small>ClearURLs rules</small></div><span class="switch-on"><i></i></span></div>
+          <div class="privacy-setting"><span class="privacy-symbol">▱</span><div><strong>Cookie banners</strong><small>Where list rules are available</small></div><span class="switch-on"><i></i></span></div>
+          <div class="privacy-setting"><span class="privacy-symbol">◉</span><div><strong>Fingerprint protection</strong><small>Canvas, audio and device details</small></div><span class="switch-on"><i></i></span></div>
+          <div class="privacy-panel-foot">Your settings stay in your Orbit profile.</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section-wrap ecosystem-section">
+      <div class="ecosystem-top">
+        <div class="section-kicker">Part of 360</div>
+        <h2>Search, then keep<br><em>going.</em></h2>
+        <p>Orbit uses 360 Search by default and gives you a quick route to the wider 360 app collection. Prefer another search engine? Change it whenever you like.</p>
+        <a class="button button-outline" href="https://360-search.com" target="_blank" rel="noreferrer">Visit 360 Search <span>↗</span></a>
+      </div>
+      <div class="ecosystem-apps" aria-label="360 services available from Orbit">
+        <a class="ecosystem-app" href="https://360-search.com" target="_blank" rel="noreferrer"><span class="ecosystem-icon blue">S</span><strong>Search</strong><small>Find what matters</small></a>
+        <a class="ecosystem-app" href="https://360-search.com/news" target="_blank" rel="noreferrer"><span class="ecosystem-icon orange">N</span><strong>News</strong><small>Keep up to date</small></a>
+        <a class="ecosystem-app" href="https://360-search.com/weather" target="_blank" rel="noreferrer"><span class="ecosystem-icon cyan">W</span><strong>Weather</strong><small>Look ahead</small></a>
+        <a class="ecosystem-app" href="https://360-search.com/games" target="_blank" rel="noreferrer"><span class="ecosystem-icon violet">G</span><strong>Games</strong><small>Take a break</small></a>
+        <a class="ecosystem-app" href="https://360-search.com/apps" target="_blank" rel="noreferrer"><span class="ecosystem-icon charcoal">↗</span><strong>All apps</strong><small>See the collection</small></a>
+      </div>
+      <p class="ecosystem-note">The menu links to 360 Search, News, Weather, Stocks, Translator, URL shortener, Games, Chat, AI and All apps. Availability and destinations can change as 360 services evolve.</p>
+    </section>
+
+    <section class="android-section" id="android">
+      <div class="section-wrap android-wrap">
+        <div class="android-intro">
+          <div class="section-kicker">Orbit on the move</div>
+          <h2>A proper mobile browser.<br><em>Not a squeezed desktop.</em></h2>
+          <p>Orbit for Android has its own touch-first layout and native library screens, while keeping the core privacy tools and browsing features close.</p>
+        </div>
+        <div class="android-showcase">
+          <div class="phone-frame" aria-label="Illustration of Orbit's Android tab switcher">
+            <div class="phone-camera"></div>
+            <div class="phone-status"><span>10:24</span><span>◔ ◒ ▰</span></div>
+            <div class="phone-tabs-top"><strong>Tabs</strong><span>Private</span><b>＋</b></div>
+            <div class="phone-workspaces"><span class="selected">Main</span><span>Study</span><span>Personal</span><span>＋</span></div>
+            <div class="phone-tab-cards">
+              <div><span class="phone-tab-preview preview-one">360</span><b>360 Search</b><small>360-search.com</small><i>×</i></div>
+              <div><span class="phone-tab-preview preview-two">G</span><b>GitHub</b><small>github.com</small><i>×</i></div>
+              <div><span class="phone-tab-preview preview-three">A</span><b>Articles to read</b><small>example.com</small><i>×</i></div>
+            </div>
+            <div class="phone-tab-count">3 tabs open <span>Close all</span></div>
+            <div class="phone-bottom-bar"><span>‹</span><span>⌕</span><span>＋</span><span>▤</span><span>⋮</span></div>
+          </div>
+          <div class="android-detail-grid">
+            <article><span>01 · NAVIGATION</span><h3>Made for your hand</h3><p>Put the address bar at the top or bottom, let it hide while scrolling, swipe sideways to change tabs and swipe down to open the tab switcher.</p></article>
+            <article><span>02 · TABS</span><h3>Tabs in a card grid</h3><p>Switch between normal and private tabs, group pages, close all, and move tabs between up to 12 saved workspaces.</p></article>
+            <article><span>03 · NATIVE SCREENS</span><h3>Uses Android's own UI</h3><p>Settings, history, bookmarks, downloads, passwords, autofill, permissions, reading list, notes, About and TraceGlyph follow your phone's font and light or dark theme.</p></article>
+            <article><span>04 · QUICK ACCESS</span><h3>A new tab that fits</h3><p>Search with the microphone, keep up to eight shortcuts and press and hold to edit or remove one. A dashed tile adds another shortcut.</p></article>
+            <article><span>05 · TOOLS</span><h3>Useful tools, touch-ready</h3><p>Translate pages or selections, use Lens on images, share links and pictures, and find more tools such as reader mode, QR codes, notes, music and split view in the menu.</p></article>
+            <article><span>06 · CAPTURE</span><h3>Mark up what you see</h3><p>Capture the visible page and crop, draw, highlight, add shapes or text, blur details, undo and redo. Save to Pictures/Orbit on Android 10 and newer. Whole-page capture and clipboard copy are desktop features.</p></article>
+          </div>
+        </div>
+        <div class="android-footnotes">
+          <p><strong>Privacy follows you.</strong> Android includes ad and tracker blocking, HTTPS-only, link cleaning, per-site permissions, password vault and password checkup. Background tabs can sleep after ten minutes once more than four are open; private tabs and Orbit pages are excluded.</p>
+          <p><strong>Platform detail.</strong> Orbit reports Android's Private DNS setting and can guide you to Cloudflare's <code>one.one.one.one</code>, but Android WebView cannot select its own DNS. Fingerprint protection is applied as the page starts, so a script that reads fingerprint values first and scripts inside frames are not covered.</p>
+        </div>
+        <div class="android-download-links">
+          <a href="https://github.com/360DigitalCo/Orbit/actions/workflows/android.yml" target="_blank" rel="noreferrer">Android APK build workflow ↗</a>
+          <span>Android 8.0 or later · Android System WebView</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="platform-section" id="platforms">
+      <div class="section-wrap">
+        <div class="section-heading platform-heading">
+          <div><div class="section-kicker">Where Orbit runs</div><h2>One browser.<br><em>Your platform.</em></h2></div>
+          <p>Orbit uses the web engine already provided by each operating system. That keeps the browser shell lean and lets the system deliver web-platform updates.</p>
+        </div>
+        <div class="platform-grid">
+          <article class="platform-card">
+            <div class="platform-icon windows-icon">▦</div><div class="platform-name">Windows</div><p>Runs on Microsoft Edge WebView2 (Chromium). This is where Orbit's Chrome Web Store and experimental Firefox Add-ons support are available, along with bundled Windows extensions.</p><span class="platform-engine">WebView2 · x86-64</span><a href="https://github.com/360DigitalCo/Orbit/actions/workflows/build.yml" target="_blank" rel="noreferrer">View Windows builds ↗</a>
+          </article>
+          <article class="platform-card">
+            <div class="platform-icon mac-icon">◒</div><div class="platform-name">macOS</div><p>Uses the system WebKit engine. The build workflow creates a universal Orbit.dmg for Apple silicon and Intel Macs, plus separate binaries.</p><span class="platform-engine">System WebKit · Intel + Apple silicon</span><a href="https://github.com/360DigitalCo/Orbit/actions/workflows/build.yml" target="_blank" rel="noreferrer">View macOS builds ↗</a>
+          </article>
+          <article class="platform-card">
+            <div class="platform-icon linux-icon">◈</div><div class="platform-name">Linux</div><p>Uses WebKitGTK. Orbit runs through X11, including XWayland on Wayland desktops. Install the required GTK and WebKitGTK development/runtime libraries when building.</p><span class="platform-engine">WebKitGTK · x86-64</span><a href="https://github.com/360DigitalCo/Orbit/actions/workflows/build.yml" target="_blank" rel="noreferrer">View Linux builds ↗</a>
+          </article>
+          <article class="platform-card">
+            <div class="platform-icon android-icon">▣</div><div class="platform-name">Android</div><p>A mobile browser with native settings and library screens, a card-based tab switcher, bottom or top address bar, workspaces and touch-friendly screenshot markup.</p><span class="platform-engine">Android System WebView · Android 8.0+</span><a href="https://github.com/360DigitalCo/Orbit/actions/workflows/android.yml" target="_blank" rel="noreferrer">View Android builds ↗</a>
+          </article>
+        </div>
+        <div class="platform-footnote">The web engine supplies most web standards and rendering. Some features, such as Secure DNS and extension support, are platform-specific. Android uses the phone's Private DNS setting rather than controlling DNS directly.</div>
+      </div>
+    </section>
+
+    <section class="section-wrap built-section">
+      <div class="built-copy"><div class="section-kicker">Made to stay small</div><h2>Use the engine<br><em>you already have.</em></h2><p>Orbit is written in Rust and built on <a href="https://github.com/tauri-apps/wry" target="_blank" rel="noreferrer">wry</a>. Rather than shipping a second browser engine, it uses WebView2 on Windows, WebKit on macOS, WebKitGTK on Linux and Android System WebView on Android.</p><p>The result is a focused browser shell that follows the engine updates supplied by your operating system.</p></div>
+      <div class="built-code">
+        <div class="code-top"><span>orbit / architecture</span><span>RUST</span></div>
+        <div class="code-line"><span class="code-muted">01</span><span class="code-purple">browser</span><span class="code-muted"> = </span><span class="code-blue">Orbit</span><span class="code-muted">::new()</span></div>
+        <div class="code-line"><span class="code-muted">02</span><span class="code-green">browser</span><span class="code-muted">.use_system_engine();</span></div>
+        <div class="code-line"><span class="code-muted">03</span><span class="code-green">browser</span><span class="code-muted">.privacy_defaults(true);</span></div>
+        <div class="code-line"><span class="code-muted">04</span><span class="code-green">browser</span><span class="code-muted">.telemetry(false);</span></div>
+        <div class="code-line"><span class="code-muted">05</span><span class="code-purple">browser</span><span class="code-muted">.launch();</span></div>
+        <div class="code-divider"></div>
+        <div class="code-comment">// Windows: WebView2</div><div class="code-comment">// macOS / Linux: WebKit</div><div class="code-comment">// Android: System WebView</div>
+      </div>
+    </section>
+
+    <section class="section-wrap pages-section">
+      <div class="section-heading">
+        <div><div class="section-kicker">Inside the browser</div><h2>There is a page<br><em>for that.</em></h2></div>
+        <p>Orbit's built-in pages live at orbit:// addresses. Open them from the menu, address bar or command palette.</p>
+      </div>
+      <div class="pages-grid">
+        <div class="page-group"><span>YOUR LIBRARY</span><code>orbit://bookmarks</code><code>orbit://history</code><code>orbit://downloads</code><code>orbit://reading</code><code>orbit://notes</code></div>
+        <div class="page-group"><span>PRIVACY & SECURITY</span><code>orbit://passwords</code><code>orbit://autofill</code><code>orbit://permissions</code><code>orbit://privacy</code><code>orbit://ublock</code></div>
+        <div class="page-group"><span>YOUR ORBIT</span><code>orbit://settings</code><code>orbit://extensions</code><code>orbit://apps</code><code>orbit://profile</code><code>orbit://profiles</code></div>
+        <div class="page-group"><span>TOOLS & MORE</span><code>orbit://performance</code><code>orbit://music</code><code>orbit://games</code><code>orbit://traceglyph</code><code>orbit://welcome</code><code>orbit://version</code><code>orbit://credits</code></div>
+      </div>
+    </section>
+
+    <section class="section-wrap shortcuts-section">
+      <div class="shortcuts-heading"><div class="section-kicker">Keep your hands on the keys</div><h2>Shortcuts worth<br><em>knowing.</em></h2><p>These are the common defaults. On macOS, use Cmd in place of Ctrl.</p></div>
+      <div class="shortcuts-table">
+        <div><span>New tab</span><kbd>Ctrl</kbd><b>+</b><kbd>T</kbd></div>
+        <div><span>Focus address bar</span><kbd>Ctrl</kbd><b>+</b><kbd>L</kbd></div>
+        <div><span>New private window</span><kbd>Ctrl</kbd><b>+</b><kbd>Shift</kbd><b>+</b><kbd>N</kbd></div>
+        <div><span>Reopen closed tab</span><kbd>Ctrl</kbd><b>+</b><kbd>Shift</kbd><b>+</b><kbd>T</kbd></div>
+        <div><span>Open bookmarks</span><kbd>Ctrl</kbd><b>+</b><kbd>Shift</kbd><b>+</b><kbd>O</kbd></div>
+        <div><span>Open history</span><kbd>Ctrl</kbd><b>+</b><kbd>H</kbd></div>
+        <div><span>Open downloads</span><kbd>Ctrl</kbd><b>+</b><kbd>J</kbd></div>
+        <div><span>Find in page</span><kbd>Ctrl</kbd><b>+</b><kbd>F</kbd></div>
+        <div><span>Command palette</span><kbd>Ctrl</kbd><b>+</b><kbd>Shift</kbd><b>+</b><kbd>A</kbd></div>
+        <div><span>Developer tools</span><kbd>F12</kbd></div>
+        <div><span>Task manager</span><kbd>Shift</kbd><b>+</b><kbd>Esc</kbd></div>
+        <div><span>Clear browsing data</span><kbd>Ctrl</kbd><b>+</b><kbd>Shift</kbd><b>+</b><kbd>Del</kbd></div>
+      </div>
+      <a class="arrow-link" href="https://github.com/360DigitalCo/Orbit/blob/master/docs/FEATURES.md#keyboard-shortcuts" target="_blank" rel="noreferrer">See the full shortcut reference <span>↗</span></a>
+    </section>
+
+    <section class="get-section" id="get-orbit">
+      <div class="section-wrap get-wrap">
+        <div class="get-copy">
+          <div class="section-kicker">Ready when you are</div>
+          <h2>Make the web<br><em>feel like yours.</em></h2>
+          <p>Get Orbit, explore the source or build it yourself. The browser is licensed under the GNU Affero General Public License v3.0.</p>
+          <div class="get-actions"><a class="button button-light" href="https://github.com/360DigitalCo/Orbit/releases" target="_blank" rel="noreferrer">View release downloads <span>↗</span></a><a class="get-source-link" href="https://github.com/360DigitalCo/Orbit" target="_blank" rel="noreferrer">Browse the source <span>↗</span></a></div>
+          <p class="release-note">Release downloads are attached to tagged GitHub releases. When no release is published, use the build workflows or follow the build instructions in the repository.</p>
+        </div>
+        <div class="get-mark"><img src="assets/orbit.svg" alt="Orbit logo"><span>Orbit</span><small>From 360Digital Co.</small></div>
+      </div>
+    </section>
+
+    <section class="section-wrap faq-section" id="faq">
+      <div class="section-heading faq-heading">
+        <div><div class="section-kicker">A few good questions</div><h2>Before you<br><em>take off.</em></h2></div>
+        <p>Want the implementation details? The repository's feature guide explains how each part works and where the platform limits are.</p>
+      </div>
+      <div class="faq-list">
+        <details><summary>Does Orbit use Chromium?</summary><p>Orbit does not bundle its own Chromium. On Windows it uses Microsoft Edge WebView2, which is Chromium-based. On macOS and Linux it uses WebKit, and on Android it uses Android System WebView.</p></details>
+        <details><summary>Does Orbit send my browsing history anywhere?</summary><p>Orbit has no telemetry, analytics, crash reporter or usage ping. History is local by default. Optional 360 account sync can sync browsing history only when you turn that option on. Searches go to your chosen search engine, and page translation sends the text you ask to translate to 360 Translator.</p></details>
+        <details><summary>Is the built-in blocker the same as uBlock Origin?</summary><p>No. Orbit's own filter engine understands a substantial part of uBlock Origin's filter syntax and uses community lists, but it does not have the same visibility into every network request as a browser extension or native network layer. Treat it as a solid baseline, not a full replacement for uBlock Origin.</p></details>
+        <details><summary>Can I use Chrome extensions?</summary><p>Orbit supports Chrome Web Store extensions on Windows through WebView2. Some Chrome APIs are not available in WebView2, so compatibility varies. Experimental Firefox Add-on installation is also available on Windows, with similar compatibility limits. These store-install features are not available on macOS or Linux.</p></details>
+        <details><summary>What is different about Orbit for Android?</summary><p>Android has native library and settings screens, a touch-first tab grid, a top or bottom address bar, swipe gestures, saved workspaces, up to eight new-tab shortcuts and a mobile screenshot editor. The editor captures the visible screen rather than the whole page. Android uses its system Private DNS setting and System WebView.</p></details>
+        <details><summary>Does Orbit work without an account?</summary><p>Yes. You can browse, use local bookmarks and history, manage passwords and use built-in pages without signing in. A 360 account is only needed for optional cross-device sync and sending pages to your other devices.</p></details>
+        <details><summary>Are the games and music offline?</summary><p>Orbit bundles 45 games that can be opened offline. Online leaderboards and cloud features need a connection. Music streams from Audius and Radio Browser, so it requires an internet connection and is not stored by Orbit.</p></details>
+        <details><summary>Is Orbit open source?</summary><p>Yes. Orbit is licensed under GNU AGPL v3.0. Its source, feature guide, credits and security policy are available in the public GitHub repository.</p></details>
+        <details><summary>Where can I find the full feature and build documentation?</summary><p>Read <a href="https://github.com/360DigitalCo/Orbit/blob/master/docs/FEATURES.md" target="_blank" rel="noreferrer">the feature guide</a>, <a href="https://github.com/360DigitalCo/Orbit/blob/master/README.md" target="_blank" rel="noreferrer">the README</a> and <a href="https://github.com/360DigitalCo/Orbit/blob/master/CREDITS.md" target="_blank" rel="noreferrer">the credits</a> on GitHub.</p></details>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="section-wrap footer-top">
+      <a class="brand footer-brand" href="#top"><img src="assets/orbit.svg" alt="" width="34" height="34"><span>orbit</span></a>
+      <p>A browser for the way you browse.</p>
+      <a class="back-top" href="#top">Back to top ↑</a>
+    </div>
+    <div class="section-wrap footer-bottom">
+      <span>© 360Digital Co. · Orbit is open source under AGPL-3.0.</span>
+      <div><a href="https://github.com/360DigitalCo/Orbit" target="_blank" rel="noreferrer">GitHub</a><a href="https://360-search.com" target="_blank" rel="noreferrer">360 Search</a><a href="https://github.com/360DigitalCo/Orbit/blob/master/SECURITY.md" target="_blank" rel="noreferrer">Security</a><a href="https://github.com/360DigitalCo/Orbit/blob/master/CREDITS.md" target="_blank" rel="noreferrer">Credits</a></div>
+    </div>
+  </footer>
+</body>
+</html>
