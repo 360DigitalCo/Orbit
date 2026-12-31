@@ -92,6 +92,7 @@ function updateStoryScenes() {
     scene.style.setProperty("--story-image-y", ((.5 - progress) * 42).toFixed(2) + "px");
     scene.style.setProperty("--story-image-scale", (1.12 - progress * .055).toFixed(4));
     scene.style.setProperty("--story-copy-y", ((1 - progress) * 24).toFixed(2) + "px");
+    scene.style.setProperty("--story-copy-opacity", (.78 + progress * .22).toFixed(4));
     scene.style.setProperty("--story-frame-y", ((.5 - progress) * 26).toFixed(2) + "px");
   });
 }
@@ -124,8 +125,11 @@ if (typeof reducedMotion.addEventListener === "function") {
           target.classList.remove("is-visible");
           revealObserver.observe(target);
         });
+        document.documentElement.classList.add("motion-ready");
+      } else {
+        document.documentElement.classList.remove("motion-ready");
+        showAllMotionTargets();
       }
-      document.documentElement.classList.add("motion-ready");
       window.addEventListener("scroll", scheduleStoryUpdate, { passive: true });
       window.addEventListener("resize", scheduleStoryUpdate);
       scheduleStoryUpdate();

@@ -2514,7 +2514,7 @@ body {
 
 .story-copy {
   max-width: 650px;
-  opacity: calc(.78 + var(--story-progress, 0) * .22);
+  opacity: var(--story-copy-opacity, 1);
   transform: translate3d(0, var(--story-copy-y, 24px), 0);
 }
 
