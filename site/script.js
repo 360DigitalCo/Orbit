@@ -1,4 +1,3 @@
-
 const navToggle = document.querySelector(".nav-toggle");
 const siteNav = document.querySelector(".site-nav");
 
@@ -13,11 +12,13 @@ if (navToggle && siteNav) {
   navToggle.addEventListener("click", function () {
     setNavigation(!siteNav.classList.contains("is-open"));
   });
+
   siteNav.querySelectorAll("a").forEach(function (link) {
     link.addEventListener("click", function () {
       setNavigation(false);
     });
   });
+
   document.addEventListener("pointerdown", function (event) {
     if (siteNav.classList.contains("is-open") &&
         !siteNav.contains(event.target) &&
@@ -25,128 +26,105 @@ if (navToggle && siteNav) {
       setNavigation(false);
     }
   });
+
+  document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape" && siteNav.classList.contains("is-open")) {
+      setNavigation(false);
+      navToggle.focus();
+    }
+  });
 }
 
-document.addEventListener("keydown", function (event) {
-  if (event.key === "Escape" && siteNav && siteNav.classList.contains("is-open")) {
-    setNavigation(false);
-    navToggle.focus();
-  }
-});
+const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+const storyScenes = Array.from(document.querySelectorAll("[data-story-scene]"));
+const revealTargets = Array.from(document.querySelectorAll(
+  "[data-scroll-item], [data-reveal], .detail-rows article, .platform-engine, " +
+  ".privacy-ledger-row, .resource-list a, .build-steps > p, .explore-intro > *, " +
+  ".demo-explainer > *, .feature-overview-grid, .feature-detail-heading, .source-intro > *"
+));
 
-const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-const scenes = Array.from(document.querySelectorAll("main > section[data-scroll-scene]"));
-const revealItems = Array.from(document.querySelectorAll("[data-scroll-item]"));
-const heroContours = document.querySelector(".hero-contours");
-const privacyPhoto = document.querySelector(".privacy-photo");
-let scrollFrame = 0;
-let lastScrollY = window.scrollY;
-
-function setAllVisible() {
-  revealItems.forEach(function (item) {
-    item.classList.add("is-visible");
+function showAllMotionTargets() {
+  revealTargets.forEach(function (target) {
+    target.classList.add("is-visible");
   });
 }
 
-function updateScrollScenes() {
-  scrollFrame = 0;
-  const viewportHeight = window.innerHeight || document.documentElement.clientHeight;
-  const scrollY = window.scrollY;
-  const direction = scrollY >= lastScrollY ? 1 : -1;
-  lastScrollY = scrollY;
+let revealObserver = null;
 
-  scenes.forEach(function (scene) {
-    const rect = scene.getBoundingClientRect();
-    const travel = viewportHeight + rect.height;
-    const progress = Math.max(0, Math.min(1, (viewportHeight - rect.top) / travel));
-    const centered = (rect.top + rect.height * .5 - viewportHeight * .5) / viewportHeight;
-    scene.style.setProperty("--scene-progress", progress.toFixed(4));
-    scene.style.setProperty("--scene-shift", (centered * -34).toFixed(2) + "px");
-    if (scene.classList.contains("page-hero")) {
-      scene.style.setProperty("--hero-depth", (progress * 1.8).toFixed(3));
-      scene.style.setProperty("--hero-lift", (progress * -28).toFixed(2) + "px");
-      scene.style.setProperty("--hero-scale", (1 - progress * .055).toFixed(4));
-    } else {
-      scene.style.setProperty("--section-rise", (Math.sin(progress * Math.PI) * -32).toFixed(2) + "px");
-    }
-  });
-
-  if (privacyPhoto) {
-    const rect = privacyPhoto.getBoundingClientRect();
-    const progress = Math.max(-1, Math.min(1, (viewportHeight - rect.top) / (viewportHeight + rect.height)));
-    privacyPhoto.style.setProperty("--photo-shift", ((progress - .5) * -42).toFixed(2) + "px");
-  }
-
-  if (heroContours) {
-    const hero = heroContours.closest(".page-hero");
-    if (hero) {
-      const rect = hero.getBoundingClientRect();
-      heroContours.style.setProperty("--contour-shift", (Math.max(-1, Math.min(1, rect.top / viewportHeight)) * 34).toFixed(2) + "px");
-    }
-  }
-
-  // Direction is intentionally read here so the scroll pass stays deterministic.
-  document.documentElement.dataset.scrollDirection = direction > 0 ? "down" : "up";
-}
-
-function scheduleScrollUpdate() {
-  if (!scrollFrame) {
-    scrollFrame = requestAnimationFrame(updateScrollScenes);
-  }
-}
-
-if (!reduceMotion.matches) {
-  document.documentElement.classList.add("has-scroll-effects");
-}
-
-if (!reduceMotion.matches && "IntersectionObserver" in window) {
-  const revealObserver = new IntersectionObserver(function (entries) {
+if (!reducedMotion.matches && "IntersectionObserver" in window && revealTargets.length) {
+  revealObserver = new IntersectionObserver(function (entries) {
     entries.forEach(function (entry) {
       entry.target.classList.toggle("is-visible", entry.isIntersecting);
     });
-  }, { threshold: 0.08, rootMargin: "0px 0px -9% 0px" });
-
-  revealItems.forEach(function (item, index) {
-    const siblingIndex = Array.prototype.indexOf.call(item.parentElement.children, item);
-    item.style.setProperty("--scroll-delay", Math.min(siblingIndex % 4, 3) * 115 + "ms");
-    revealObserver.observe(item);
+  }, {
+    threshold: 0.04,
+    rootMargin: "0px 0px -8% 0px"
   });
+
+  revealTargets.forEach(function (target, index) {
+    const siblingIndex = Array.prototype.indexOf.call(target.parentElement.children, target);
+    target.style.setProperty("--reveal-delay", (Math.min(siblingIndex, 4) * 70) + "ms");
+    revealObserver.observe(target);
+  });
+
+  document.documentElement.classList.add("motion-ready");
 } else {
-  setAllVisible();
+  showAllMotionTargets();
 }
 
-if (heroContours) {
-  if (reduceMotion.matches) {
-    heroContours.classList.add("is-drawn");
-  } else {
-    document.documentElement.classList.add("has-motion");
-    requestAnimationFrame(function () {
-      requestAnimationFrame(function () {
-        heroContours.classList.add("is-drawn");
-      });
-    });
+let storyFrame = 0;
+
+function updateStoryScenes() {
+  storyFrame = 0;
+
+  const viewportHeight = window.innerHeight || document.documentElement.clientHeight;
+  const headerHeight = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--header-height")) || 76;
+
+  storyScenes.forEach(function (scene) {
+    const panel = scene.querySelector(".story-panel");
+    if (!panel) return;
+
+    const rect = scene.getBoundingClientRect();
+    const panelHeight = panel.getBoundingClientRect().height;
+    const travel = Math.max(1, rect.height - panelHeight + viewportHeight - headerHeight);
+    const progress = Math.max(0, Math.min(1, (viewportHeight - rect.top - headerHeight) / travel));
+    scene.style.setProperty("--story-progress", progress.toFixed(4));
+  });
+}
+
+function scheduleStoryUpdate() {
+  if (!storyFrame && !reducedMotion.matches && storyScenes.length) {
+    storyFrame = requestAnimationFrame(updateStoryScenes);
   }
 }
 
-if (reduceMotion.matches) {
-  setAllVisible();
-} else {
-  window.addEventListener("scroll", scheduleScrollUpdate, { passive: true });
-  window.addEventListener("resize", scheduleScrollUpdate);
-  scheduleScrollUpdate();
+if (!reducedMotion.matches && storyScenes.length) {
+  window.addEventListener("scroll", scheduleStoryUpdate, { passive: true });
+  window.addEventListener("resize", scheduleStoryUpdate);
+  scheduleStoryUpdate();
 }
 
-if (typeof reduceMotion.addEventListener === "function") {
-  reduceMotion.addEventListener("change", function (event) {
+if (typeof reducedMotion.addEventListener === "function") {
+  reducedMotion.addEventListener("change", function (event) {
     if (event.matches) {
-      setAllVisible();
-      document.documentElement.style.removeProperty("--scene-shift");
-      window.removeEventListener("scroll", scheduleScrollUpdate);
-      window.removeEventListener("resize", scheduleScrollUpdate);
+      document.documentElement.classList.remove("motion-ready");
+      showAllMotionTargets();
+      storyScenes.forEach(function (scene) {
+        scene.style.setProperty("--story-progress", "0");
+      });
+      window.removeEventListener("scroll", scheduleStoryUpdate);
+      window.removeEventListener("resize", scheduleStoryUpdate);
     } else {
-      window.addEventListener("scroll", scheduleScrollUpdate, { passive: true });
-      window.addEventListener("resize", scheduleScrollUpdate);
-      scheduleScrollUpdate();
+      if (revealObserver) {
+        revealTargets.forEach(function (target) {
+          target.classList.remove("is-visible");
+          revealObserver.observe(target);
+        });
+      }
+      document.documentElement.classList.add("motion-ready");
+      window.addEventListener("scroll", scheduleStoryUpdate, { passive: true });
+      window.addEventListener("resize", scheduleStoryUpdate);
+      scheduleStoryUpdate();
     }
   });
 }
