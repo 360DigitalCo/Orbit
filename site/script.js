@@ -71,6 +71,8 @@ function activeTab() {
 
 function setStatus(message) {
   statusText.textContent = message;
+  undoButton.hidden = true;
+  undoButton.onclick = null;
 }
 
 function showFeedback(message, undoAction) {
@@ -179,16 +181,34 @@ function closeTab(tabId) {
   const index = tabs.findIndex(function (tab) { return tab.id === tabId; });
   if (index < 0) return;
 
+  const closedTab = tabs[index];
+  const previousActiveTabId = activeTabId;
+  let replacementTabId = null;
+
   tabs.splice(index, 1);
   if (!tabs.length) {
     createTab();
-    return;
+    replacementTabId = activeTabId;
+  } else {
+    if (activeTabId === tabId) {
+      activeTabId = tabs[Math.max(0, index - 1)].id;
+    }
+    renderActiveTab(false);
   }
 
-  if (activeTabId === tabId) {
-    activeTabId = tabs[Math.max(0, index - 1)].id;
-  }
-  renderActiveTab(false);
+  showFeedback("Closed " + closedTab.title, function () {
+    if (replacementTabId !== null) {
+      const replacementIndex = tabs.findIndex(function (tab) {
+        return tab.id === replacementTabId;
+      });
+      if (replacementIndex !== -1) tabs.splice(replacementIndex, 1);
+    }
+
+    tabs.splice(Math.min(index, tabs.length), 0, closedTab);
+    activeTabId = previousActiveTabId === tabId ? tabId : previousActiveTabId;
+    renderActiveTab(false);
+    setStatus("Tab restored");
+  });
 }
 
 function navigate(tab, value, addToHistory) {
@@ -435,9 +455,30 @@ document.querySelectorAll("[data-demo-hint]").forEach(function (button) {
 });
 
 document.addEventListener("keydown", function (event) {
-  if (event.key === "Escape" && !menu.hidden) {
+  if (event.key !== "Escape") return;
+
+  if (!menu.hidden) {
     setMenu(false);
     menuButton.focus();
+  }
+
+  if (siteNav.classList.contains("is-open")) {
+    siteNav.classList.remove("is-open");
+    navToggle.setAttribute("aria-expanded", "false");
+    navToggle.setAttribute("aria-label", "Open navigation");
+    navToggle.focus();
+  }
+});
+
+document.addEventListener("click", function (event) {
+  if (
+    siteNav.classList.contains("is-open") &&
+    !siteNav.contains(event.target) &&
+    !navToggle.contains(event.target)
+  ) {
+    siteNav.classList.remove("is-open");
+    navToggle.setAttribute("aria-expanded", "false");
+    navToggle.setAttribute("aria-label", "Open navigation");
   }
 });
 
