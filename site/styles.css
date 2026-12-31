@@ -2417,3 +2417,167 @@ svg {
     transition: none;
   }
 }
+
+
+/* Scroll choreography: the landscape and each content scene move as one composition. */
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 82px;
+}
+
+main > section[data-scroll-scene] {
+  position: relative;
+  isolation: isolate;
+}
+
+main > section[data-scroll-scene]:not(.page-hero) {
+  z-index: 1;
+}
+
+.page-hero {
+  background-position: center calc(48% + var(--scene-shift, 0px));
+  transition: background-position .08s linear;
+}
+
+.page-hero::after {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(8, 19, 22, .06) 20%, rgba(8, 19, 22, .36) 100%);
+  content: "";
+  pointer-events: none;
+}
+
+.hero-inner,
+.hero-caption {
+  z-index: 1;
+}
+
+.hero-copy h1 {
+  text-wrap: balance;
+}
+
+main > section:not(.page-hero) {
+  transform: translate3d(0, var(--section-rise, 0px), 0);
+  will-change: transform;
+}
+
+main > section:not(.page-hero) > .content-width,
+main > section:not(.page-hero) > .feature-band-inner,
+main > section:not(.page-hero) > .boundary-grid,
+main > section:not(.page-hero) > .platform-note-grid {
+  position: relative;
+}
+
+[data-scroll-item] {
+  opacity: 0;
+  transform: translate3d(0, 58px, 0) scale(.985);
+  transform-origin: 50% 100%;
+  transition:
+    opacity .85s cubic-bezier(.2,.72,.2,1),
+    transform 1.05s cubic-bezier(.16,1,.3,1);
+  transition-delay: var(--scroll-delay, 0ms);
+  will-change: opacity, transform;
+}
+
+[data-scroll-item].is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+.feature-line[data-scroll-item] {
+  transform: translate3d(0, 48px, 0);
+}
+
+.feature-line[data-scroll-item].is-visible {
+  transform: translate3d(0, 0, 0);
+}
+
+.privacy-photo,
+.source-stamp,
+.hero-side-note,
+.hero-contours {
+  will-change: transform;
+}
+
+.privacy-photo {
+  transform: translate3d(0, var(--photo-shift, 0px), 0) scale(1.08);
+  transition: transform .1s linear;
+}
+
+.home-features,
+.home-privacy,
+.home-platforms,
+.home-close,
+.feature-band,
+.privacy-boundary,
+.platform-note,
+.source-resources {
+  position: relative;
+  z-index: 2;
+  box-shadow: 0 -22px 56px rgba(22, 39, 35, .075);
+}
+
+.home-features,
+.feature-band,
+.privacy-boundary,
+.source-resources {
+  border-top: 1px solid rgba(28, 41, 40, .09);
+}
+
+.home-features {
+  padding-top: 112px;
+}
+
+.feature-line {
+  transition: padding-left .45s cubic-bezier(.2,.72,.2,1), background-color .35s ease;
+}
+
+.feature-line:hover {
+  padding-left: 14px;
+  background: linear-gradient(90deg, rgba(40, 70, 64, .055), transparent 72%);
+}
+
+.feature-line > a,
+.text-link,
+.resource-list a,
+.platform-engine a {
+  transition: gap .3s cubic-bezier(.2,.72,.2,1), color .25s ease, transform .3s ease;
+}
+
+.resource-list a:hover {
+  transform: translateX(7px);
+}
+
+.hero-contours {
+  transform: translate3d(0, var(--contour-shift, 0px), 0);
+}
+
+@media (max-width: 760px) {
+  [data-scroll-item] {
+    transform: translate3d(0, 34px, 0);
+    transition-duration: .7s;
+  }
+
+  main > section:not(.page-hero) {
+    transform: none;
+  }
+
+  .privacy-photo {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  [data-scroll-item],
+  [data-scroll-item].is-visible,
+  main > section:not(.page-hero),
+  .privacy-photo,
+  .hero-contours {
+    opacity: 1;
+    transform: none;
+    transition: none;
+    will-change: auto;
+  }
+}
