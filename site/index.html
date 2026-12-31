@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f7f8fb">
+  <meta name="theme-color" content="#edf0eb">
   <meta name="description" content="Orbit is an open-source web browser written in Rust, using the web engine supplied by your operating system.">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Orbit Browser">
-  <meta property="og:description" content="An open-source browser with privacy controls and useful tools built in.">
+  <meta property="og:description" content="An open-source browser shaped around your system, with privacy controls and useful tools built in.">
   <meta property="og:image" content="assets/orbit.svg">
   <title>Orbit Browser</title>
   <link rel="icon" href="assets/orbit.svg" type="image/svg+xml">
@@ -39,6 +39,20 @@
 
   <main id="main">
     <section class="hero section-wrap" id="top">
+      <svg class="hero-contours" viewBox="0 0 640 520" aria-hidden="true" focusable="false">
+        <g fill="none" stroke="#3e6561" stroke-width="1.15" stroke-linecap="round">
+          <path d="M-42 408C45 363 68 302 134 296c58-6 84 46 135 38 50-8 59-79 122-83 47-3 64 41 107 39 48-2 70-73 159-103"/>
+          <path d="M-38 430C43 391 78 329 139 322c61-7 87 44 133 35 51-10 68-78 125-78 51 0 66 39 111 34 49-5 79-77 155-100"/>
+          <path d="M-34 452C42 419 87 356 145 348c61-9 89 41 133 31 52-12 77-77 129-72 53 5 70 36 116 28 51-9 89-80 150-96"/>
+          <path d="M-30 474C45 446 98 385 151 374c62-12 91 38 132 27 54-14 86-75 132-65 55 11 75 33 121 22 53-13 99-81 144-91"/>
+          <path d="M-26 496C49 473 108 414 158 400c63-16 93 34 131 22 56-17 95-72 136-58 56 18 79 29 127 16 54-16 107-80 138-84"/>
+          <path d="M16 342C71 312 98 254 153 248c53-6 77 34 121 28 44-6 64-61 114-66 43-4 60 29 98 26 43-3 73-57 130-76"/>
+          <path d="M62 278C104 254 124 213 166 209c45-4 68 25 105 20 40-6 59-45 100-50 39-5 54 20 88 16 40-4 64-40 105-55"/>
+          <path d="M120 210C148 191 162 164 194 161c32-3 49 18 77 14 30-5 45-29 75-34 27-4 40 12 64 9 29-4 44-23 74-34"/>
+        </g>
+        <path d="M423 123l10-18 10 18" fill="none" stroke="#3e6561" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="433" cy="123" r="3.2" fill="#3e6561"/>
+      </svg>
       <div class="hero-copy">
         <p class="eyebrow"><span></span> Open-source web browser</p>
         <h1>A clearer view of the web.</h1>
@@ -54,16 +68,16 @@
         </div>
       </div>
       <aside class="hero-note">
-        <div class="orbit-mark" aria-hidden="true">
-          <svg viewBox="-2 -2 28 28">
-            <g transform="rotate(-24 12 12)">
-              <ellipse cx="12" cy="12" rx="10.5" ry="3.7" fill="none" stroke="currentColor" stroke-width="1.1" opacity=".42"/>
-              <circle cx="12" cy="12" r="5.8" fill="currentColor"/>
-              <path d="M1.5 12 A10.5 3.7 0 0 0 22.5 12" fill="none" stroke="currentColor" stroke-width="1.1" opacity=".55"/>
-              <circle r="1.9" fill="currentColor">
-                <animateMotion dur="5s" repeatCount="indefinite" path="M22.5 12 A10.5 3.7 0 1 1 1.5 12 A10.5 3.7 0 1 1 22.5 12"/>
-              </circle>
+        <div class="relief-mark" aria-hidden="true">
+          <svg viewBox="0 0 168 76">
+            <g fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round">
+              <path d="M3 61 28 43l15 8 24-31 18 24 13-12 20 28 18-16 29 18"/>
+              <path d="m3 68 25-16 15 8 24-24 18 18 13-7 20 22 18-12 29 12"/>
+              <path d="m15 75 18-9 12 5 22-16 18 12 13-3 19 11 18-7 18 7"/>
+              <path d="m54 37 13-17 18 24 13-12 20 28"/>
             </g>
+            <path d="M110 12v12m-6-6h12" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+            <circle cx="110" cy="18" r="2.5" fill="currentColor"/>
           </svg>
         </div>
         <p class="hero-note-title">The engine is already there.</p>
@@ -89,7 +103,7 @@
             <button class="new-tab-button" id="demo-new-tab" type="button" title="New tab" aria-label="New tab">
               <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg>
             </button>
-            <span class="preview-label">LIVE PREVIEW</span>
+            <span class="preview-label">Local demo</span>
           </div>
 
           <div class="browser-toolbar">
@@ -142,6 +156,7 @@
           <div class="browser-status">
             <span class="status-indicator" aria-hidden="true"></span>
             <span id="demo-status" aria-live="polite">New tab · Interactive preview</span>
+            <button class="status-undo" id="demo-undo" type="button" hidden>Undo</button>
             <span class="status-explainer">Local demo only. No Orbit process or browser profile is connected.</span>
           </div>
         </div>
@@ -171,44 +186,44 @@
           <span class="feature-number">01</span>
           <h3>Tabs that fit your work</h3>
           <p>Pin tabs, group related pages and keep separate workspaces. Use vertical tabs or split view, and let background tabs sleep after a period of inactivity.</p>
-          <a data-reveal href="https://github.com/360DigitalCo/Orbit/blob/master/docs/FEATURES.md#tabs-and-windows" target="_blank" rel="noreferrer">Tabs and windows ↗</a>
+          <a href="https://github.com/360DigitalCo/Orbit/blob/master/docs/FEATURES.md#tabs-and-windows" target="_blank" rel="noreferrer">Tabs and windows ↗</a>
         </article>
         <article class="feature-card" data-reveal>
           <span class="feature-number">02</span>
           <h3>One place to search</h3>
           <p>Enter a website or search terms in the address bar. 360 Search is the default, and other search engines can be configured with their own shortcuts.</p>
-          <a data-reveal href="https://github.com/360DigitalCo/Orbit/blob/master/docs/SEARCH-ENGINES.md" target="_blank" rel="noreferrer">Search engine setup ↗</a>
+          <a href="https://github.com/360DigitalCo/Orbit/blob/master/docs/SEARCH-ENGINES.md" target="_blank" rel="noreferrer">Search engine setup ↗</a>
         </article>
         <article class="feature-card" data-reveal>
           <span class="feature-number">03</span>
           <h3>Protection built in</h3>
           <p>Block known ad and tracker hosts, hide supported consent banners, clean tracking parameters from links and reduce fingerprinting signals.</p>
-          <a data-reveal href="https://github.com/360DigitalCo/Orbit/blob/master/docs/FEATURES.md#blocking-and-filters" target="_blank" rel="noreferrer">Blocking and filters ↗</a>
+          <a href="https://github.com/360DigitalCo/Orbit/blob/master/docs/FEATURES.md#blocking-and-filters" target="_blank" rel="noreferrer">Blocking and filters ↗</a>
         </article>
         <article class="feature-card" data-reveal>
           <span class="feature-number">04</span>
           <h3>Read and capture</h3>
           <p>Use reader mode, picture-in-picture, page translation, a built-in PDF viewer and screenshot markup. Print and save pages from the browser menu.</p>
-          <a data-reveal href="https://github.com/360DigitalCo/Orbit/blob/master/docs/FEATURES.md#pages-and-reading" target="_blank" rel="noreferrer">Pages and reading ↗</a>
+          <a href="https://github.com/360DigitalCo/Orbit/blob/master/docs/FEATURES.md#pages-and-reading" target="_blank" rel="noreferrer">Pages and reading ↗</a>
         </article>
         <article class="feature-card" data-reveal>
           <span class="feature-number">05</span>
           <h3>Your own passwords</h3>
           <p>Orbit includes an encrypted password vault and autofill. Saved logins are offered for matching sites while the vault is unlocked; addresses and cards require your approval.</p>
-          <a data-reveal href="https://github.com/360DigitalCo/Orbit/blob/master/docs/FEATURES.md#passwords-and-autofill" target="_blank" rel="noreferrer">Passwords and autofill ↗</a>
+          <a href="https://github.com/360DigitalCo/Orbit/blob/master/docs/FEATURES.md#passwords-and-autofill" target="_blank" rel="noreferrer">Passwords and autofill ↗</a>
         </article>
         <article class="feature-card" data-reveal>
           <span class="feature-number">06</span>
           <h3>Pages and small utilities</h3>
           <p>Bookmarks, history, downloads, reading list, notes, music and 45 built-in games are available from Orbit's own pages. Games can run offline.</p>
-          <a data-reveal href="https://github.com/360DigitalCo/Orbit/blob/master/docs/FEATURES.md#built-in-pages-and-apps" target="_blank" rel="noreferrer">Built-in pages and apps ↗</a>
+          <a href="https://github.com/360DigitalCo/Orbit/blob/master/docs/FEATURES.md#built-in-pages-and-apps" target="_blank" rel="noreferrer">Built-in pages and apps ↗</a>
         </article>
       </div>
 
       <div class="feature-footnote">
         <span>Worth knowing</span>
         <p>The built-in blocker is a practical baseline, not a full replacement for uBlock Origin. Orbit documents what its filter engine can and cannot enforce.</p>
-        <a data-reveal href="https://github.com/360DigitalCo/Orbit#what-the-blocker-is-and-is-not" target="_blank" rel="noreferrer">Read the limitations ↗</a>
+        <a href="https://github.com/360DigitalCo/Orbit#what-the-blocker-is-and-is-not" target="_blank" rel="noreferrer">Read the limitations ↗</a>
       </div>
     </section>
 
@@ -273,7 +288,7 @@
           <h3>Android</h3>
           <p>Android System WebView</p>
           <span class="platform-detail">Native Android app</span>
-          <a data-reveal href="https://github.com/360DigitalCo/Orbit/tree/master/android" target="_blank" rel="noreferrer">Android source ↗</a>
+          <a href="https://github.com/360DigitalCo/Orbit/tree/master/android" target="_blank" rel="noreferrer">Android source ↗</a>
         </article>
       </div>
     </section>
@@ -289,7 +304,7 @@
           <a href="https://github.com/360DigitalCo/Orbit" target="_blank" rel="noreferrer">
             <span><strong>Source code</strong><small>Browse the repository on GitHub</small></span><b aria-hidden="true">↗</b>
           </a>
-          <a data-reveal href="https://github.com/360DigitalCo/Orbit/blob/master/docs/FEATURES.md" target="_blank" rel="noreferrer">
+          <a href="https://github.com/360DigitalCo/Orbit/blob/master/docs/FEATURES.md" target="_blank" rel="noreferrer">
             <span><strong>Feature documentation</strong><small>What each part does and how it works</small></span><b aria-hidden="true">↗</b>
           </a>
           <a href="https://github.com/360DigitalCo/Orbit#building" target="_blank" rel="noreferrer">

@@ -19,6 +19,6 @@ External destinations are shown in a restricted iframe. Some sites refuse embedd
 
 ## Site
 
-The site has no build step, framework, web font or third-party JavaScript dependency. Six mountain photographs are used as decorative section backgrounds and load from the supplied Google image thumbnail URLs; each section also has a CSS color fallback. Open `index.html` directly or serve this folder as a static website.
+The site has no build step, framework, web font or third-party JavaScript dependency. Its visual direction uses six distinct mountain photographs, a restrained alpine palette, topographic linework and editorial typography. The supplied image thumbnail URLs are used as section backgrounds, with solid-color fallbacks. Motion is limited to subtle section reveals and interface feedback, and reduced-motion preferences are respected. Open `index.html` directly or serve this folder as a static website.
 
 Descriptions of Orbit's features and platform support are based on the repository README and `docs/FEATURES.md`. Check those documents when updating this site.

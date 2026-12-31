@@ -30,6 +30,7 @@ const bookmarkButton = document.querySelector("#demo-bookmark");
 const menuButton = document.querySelector("#demo-menu-button");
 const menu = document.querySelector("#demo-menu");
 const statusText = document.querySelector("#demo-status");
+const undoButton = document.querySelector("#demo-undo");
 
 let nextTabId = 2;
 let activeTabId = 1;
@@ -72,8 +73,15 @@ function setStatus(message) {
   statusText.textContent = message;
 }
 
-function showFeedback(message) {
+function showFeedback(message, undoAction) {
   setStatus(message);
+  undoButton.hidden = typeof undoAction !== "function";
+  undoButton.onclick = typeof undoAction === "function" ? function () {
+    undoAction();
+    undoButton.hidden = true;
+    undoButton.onclick = null;
+  } : null;
+
   const statusBar = document.querySelector(".browser-status");
   statusBar.classList.remove("status-pulse");
   void statusBar.offsetWidth;
@@ -318,16 +326,27 @@ bookmarkButton.addEventListener("click", function () {
   const tab = activeTab();
   const index = bookmarks.indexOf(tab.url);
 
-  if (index === -1) {
+  const wasBookmarked = index !== -1;
+
+  if (!wasBookmarked) {
     bookmarks.push(tab.url);
-    showFeedback("Added to demo bookmarks");
   } else {
     bookmarks.splice(index, 1);
-    showFeedback("Removed from demo bookmarks");
   }
 
   saveBookmarks();
   bookmarkButton.setAttribute("aria-pressed", String(bookmarks.indexOf(tab.url) !== -1));
+  showFeedback(
+    wasBookmarked ? "Removed from demo bookmarks" : "Added to demo bookmarks",
+    function () {
+      const currentIndex = bookmarks.indexOf(tab.url);
+      if (wasBookmarked && currentIndex === -1) bookmarks.push(tab.url);
+      if (!wasBookmarked && currentIndex !== -1) bookmarks.splice(currentIndex, 1);
+      saveBookmarks();
+      bookmarkButton.setAttribute("aria-pressed", String(bookmarks.indexOf(tab.url) !== -1));
+      setStatus("Bookmark change undone");
+    }
+  );
 });
 
 function setMenu(open) {
@@ -425,19 +444,45 @@ document.addEventListener("keydown", function (event) {
 renderTabs();
 renderActiveTab(false);
 
-if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches && "IntersectionObserver" in window) {
-  const observer = new IntersectionObserver(function (entries) {
-    entries.forEach(function (entry) {
-      if (entry.isIntersecting) {
-        entry.target.classList.add("is-visible");
-        observer.unobserve(entry.target);
-      }
-    });
-  }, { threshold: 0.08 });
+if ("IntersectionObserver" in window) {
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  document.querySelectorAll("[data-reveal]").forEach(function (element, index) {
-    element.style.transitionDelay = Math.min(index % 6, 5) * 45 + "ms";
-    element.classList.add("reveal");
-    observer.observe(element);
-  });
+  if (!reduceMotion) {
+    const revealObserver = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("is-visible");
+          revealObserver.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.12, rootMargin: "0px 0px -6% 0px" });
+
+    document.querySelectorAll(".feature-card, .privacy-row, .platform-item, .project-links > a, .feature-footnote").forEach(function (element, index) {
+      const siblingIndex = Array.prototype.indexOf.call(element.parentElement.children, element);
+      element.style.transitionDelay = Math.min(siblingIndex % 3, 2) * 35 + "ms";
+      element.classList.add("reveal");
+      revealObserver.observe(element);
+    });
+  }
+
+  const sectionLinks = Array.from(document.querySelectorAll('.site-nav a[href^="#"]'));
+  const sections = document.querySelectorAll("main section[id]");
+  if (sectionLinks.length && sections.length) {
+    const sectionObserver = new IntersectionObserver(function (entries) {
+      const visible = entries.filter(function (entry) { return entry.isIntersecting; });
+      if (!visible.length) return;
+
+      visible.sort(function (a, b) { return b.intersectionRatio - a.intersectionRatio; });
+      const currentId = visible[0].target.id;
+      sectionLinks.forEach(function (link) {
+        if (link.hash === "#" + currentId) {
+          link.setAttribute("aria-current", "location");
+        } else {
+          link.removeAttribute("aria-current");
+        }
+      });
+    }, { rootMargin: "-18% 0px -68% 0px", threshold: [0, 0.12, 0.3, 0.55] });
+
+    sections.forEach(function (section) { sectionObserver.observe(section); });
+  }
 }
