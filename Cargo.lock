@@ -1803,6 +1803,7 @@ dependencies = [
  "log",
  "ndk-sys",
  "num_enum",
+ "raw-window-handle",
  "thiserror 1.0.69",
 ]
 
@@ -2245,7 +2246,6 @@ dependencies = [
 name = "orbit"
 version = "0.1.0"
 dependencies = [
- "raw-window-handle",
  "argon2",
  "base64 0.22.1",
  "chacha20poly1305",
