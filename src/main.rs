@@ -1930,6 +1930,8 @@ struct App {
     plain: bool,
     /// Started with --background: the window stays hidden until a link or a second launch asks for it.
     background: bool,
+    /// Started by 360 OS to be reparented into its browser window.
+    embedded: bool,
     /// Custom background image, as a data address: (file name, data).
     bg_cache: std::cell::RefCell<Option<(String, String)>>,
 }
@@ -1999,6 +2001,7 @@ impl App {
             setup: false,
             plain: false,
             background: false,
+            embedded: false,
             bg_cache: std::cell::RefCell::new(None),
         };
         app.reload_scripts();
@@ -4979,7 +4982,7 @@ impl ApplicationHandler<UserEvent> for App {
                 WinSize::new(1280.0, 820.0)
             })
             .with_min_inner_size(WinSize::new(480.0, 320.0))
-            .with_visible(!(self.background && self.settings.keep_ready))
+            .with_visible(!self.embedded && !(self.background && self.settings.keep_ready))
             .with_window_icon(window_icon());
         let window = Arc::new(
             el.create_window(attrs)
@@ -5638,7 +5641,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let fresh = args.iter().any(|a| a == "--new-instance");
     if plain && !fresh {
         let link = link_arg(&args).unwrap_or_default();
-        if single::forward(&link) {
+        if single::forward(&link, args.iter().any(|a| a == "--360os-embedded")) {
             return Ok(());
         }
     }
@@ -5703,7 +5706,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let proxy = event_loop.create_proxy();
     if plain {
         let p = proxy.clone();
-        single::listen(move |u| {
+        single::listen(args.iter().any(|a| a == "--360os-embedded"), move |u| {
             let _ = p.send_event(UserEvent::Remote(u));
         });
     }
@@ -5730,6 +5733,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     app.background = args.iter().any(|a| a == "--background");
     app.plain = plain;
     app.launch_url = link_arg(&args);
+    app.embedded = args.iter().any(|a| a == "--360os-embedded");
     event_loop.run_app(&mut app)?;
     Ok(())
 }

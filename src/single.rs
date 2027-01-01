@@ -6,6 +6,7 @@ use std::net::{Ipv4Addr, SocketAddr, TcpListener, TcpStream};
 use std::time::Duration;
 
 const PORT: u16 = 47361;
+const EMBEDDED_PORT: u16 = 47362;
 const HELLO: &str = "ORBIT1 ";
 
 /// A random secret kept in this person's own settings folder. A second launch reads it and
@@ -38,14 +39,15 @@ fn secret(create: bool) -> Option<String> {
     Some(s)
 }
 
-fn addr() -> SocketAddr {
-    SocketAddr::from((Ipv4Addr::LOCALHOST, PORT))
+fn addr(embedded: bool) -> SocketAddr {
+    let port = if embedded { EMBEDDED_PORT } else { PORT };
+    SocketAddr::from((Ipv4Addr::LOCALHOST, port))
 }
 
 /// Tries to hand `url` (may be empty) to an Orbit that is already running.
 /// Returns true when it answered, so the caller can exit.
-pub fn forward(url: &str) -> bool {
-    let Ok(mut s) = TcpStream::connect_timeout(&addr(), Duration::from_millis(300)) else {
+pub fn forward(url: &str, embedded: bool) -> bool {
+    let Ok(mut s) = TcpStream::connect_timeout(&addr(embedded), Duration::from_millis(300)) else {
         return false;
     };
     let _ = s.set_read_timeout(Some(Duration::from_millis(1500)));
@@ -62,12 +64,12 @@ pub fn forward(url: &str) -> bool {
 
 /// Listens for later launches. `on_url` gets the link (empty when there was none).
 /// If the port is taken the browser simply runs without this feature.
-pub fn listen<F: Fn(String) + Send + 'static>(on_url: F) {
+pub fn listen<F: Fn(String) + Send + 'static>(embedded: bool, on_url: F) {
     std::thread::spawn(move || {
         // A replaced Orbit may still hold the port for a moment, so try for a few seconds.
         let mut l = None;
         for _ in 0..20 {
-            if let Ok(x) = TcpListener::bind(addr()) {
+            if let Ok(x) = TcpListener::bind(addr(embedded)) {
                 l = Some(x);
                 break;
             }
