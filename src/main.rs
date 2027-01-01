@@ -45,11 +45,10 @@ use store::Store;
 use url::Url;
 use winit::{
     application::ApplicationHandler,
-    dpi::LogicalSize as WinSize,
+    dpi::{LogicalSize as WinSize, PhysicalPosition, PhysicalSize, Position},
     event::WindowEvent,
     event_loop::{ActiveEventLoop, ControlFlow, EventLoop, EventLoopProxy},
-    window::{Fullscreen, Icon, Position, Window, WindowId},
-    dpi::{PhysicalPosition, PhysicalSize},
+    window::{Fullscreen, Icon, Window, WindowId},
 };
 use wry::{
     dpi::{LogicalPosition, LogicalSize},
