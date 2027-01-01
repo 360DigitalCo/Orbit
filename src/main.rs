@@ -48,7 +48,8 @@ use winit::{
     dpi::LogicalSize as WinSize,
     event::WindowEvent,
     event_loop::{ActiveEventLoop, ControlFlow, EventLoop, EventLoopProxy},
-    window::{Fullscreen, Icon, Window, WindowId},
+    window::{Fullscreen, Icon, Position, Window, WindowId},
+    dpi::{PhysicalPosition, PhysicalSize},
 };
 use wry::{
     dpi::{LogicalPosition, LogicalSize},
@@ -1854,6 +1855,15 @@ struct Workspace {
     name: String,
 }
 
+#[derive(Clone, Copy)]
+struct EmbedWindow {
+    parent: isize,
+    x: i32,
+    y: i32,
+    width: u32,
+    height: u32,
+}
+
 struct App {
     proxy: EventLoopProxy<UserEvent>,
     settings: Arc<Settings>,
@@ -1930,6 +1940,8 @@ struct App {
     plain: bool,
     /// Started with --background: the window stays hidden until a link or a second launch asks for it.
     background: bool,
+    /// Native child window hosted inside 360 OS.
+    embed_window: Option<EmbedWindow>,
     /// Custom background image, as a data address: (file name, data).
     bg_cache: std::cell::RefCell<Option<(String, String)>>,
 }
@@ -1999,6 +2011,7 @@ impl App {
             setup: false,
             plain: false,
             background: false,
+            embed_window: None,
             bg_cache: std::cell::RefCell::new(None),
         };
         app.reload_scripts();
@@ -4981,6 +4994,27 @@ impl ApplicationHandler<UserEvent> for App {
             .with_min_inner_size(WinSize::new(480.0, 320.0))
             .with_visible(!(self.background && self.settings.keep_ready))
             .with_window_icon(window_icon());
+
+        #[cfg(windows)]
+        let attrs = if let Some(embed) = self.embed_window {
+            use raw_window_handle::{RawWindowHandle, Win32WindowHandle};
+            use std::num::NonZeroIsize;
+
+            let parent = NonZeroIsize::new(embed.parent)
+                .expect("the 360 OS parent window handle is not valid");
+            let parent = RawWindowHandle::Win32(Win32WindowHandle::new(parent));
+
+            // The Tauri main HWND is kept alive for the lifetime of this child window.
+            let attrs = unsafe { attrs.with_parent_window(Some(parent)) };
+            attrs
+                .with_position(Position::Physical(PhysicalPosition::new(embed.x, embed.y)))
+                .with_inner_size(PhysicalSize::new(embed.width, embed.height))
+                .with_decorations(false)
+                .with_resizable(false)
+                .with_visible(false)
+        } else {
+            attrs
+        };
         let window = Arc::new(
             el.create_window(attrs)
                 .expect("could not create the window"),
@@ -5587,6 +5621,24 @@ fn link_arg(args: &[String]) -> Option<String> {
     })
 }
 
+fn parse_embed_window(args: &[String]) -> Option<EmbedWindow> {
+    let value = |name: &str| {
+        args.iter().find_map(|argument| argument.strip_prefix(name))
+    };
+
+    let parent = value("--360os-parent-hwnd=")?.parse::<isize>().ok()?;
+    let x = value("--360os-x=")?.parse::<i32>().ok()?;
+    let y = value("--360os-y=")?.parse::<i32>().ok()?;
+    let width = value("--360os-width=")?.parse::<u32>().ok()?;
+    let height = value("--360os-height=")?.parse::<u32>().ok()?;
+
+    if parent == 0 || width == 0 || height == 0 {
+        return None;
+    }
+
+    Some(EmbedWindow { parent, x, y, width, height })
+}
+
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     updates::exe_path();
     updates::cleanup();
@@ -5638,7 +5690,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let fresh = args.iter().any(|a| a == "--new-instance");
     if plain && !fresh {
         let link = link_arg(&args).unwrap_or_default();
-        if single::forward(&link) {
+        if single::forward(&link, args.iter().any(|a| a == "--360os-embedded")) {
             return Ok(());
         }
     }
@@ -5703,7 +5755,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let proxy = event_loop.create_proxy();
     if plain {
         let p = proxy.clone();
-        single::listen(move |u| {
+        single::listen(args.iter().any(|a| a == "--360os-embedded"), move |u| {
             let _ = p.send_event(UserEvent::Remote(u));
         });
     }
@@ -5730,6 +5782,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     app.background = args.iter().any(|a| a == "--background");
     app.plain = plain;
     app.launch_url = link_arg(&args);
+    app.embed_window = parse_embed_window(&args);
     event_loop.run_app(&mut app)?;
     Ok(())
 }
